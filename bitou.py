@@ -33,7 +33,7 @@ class Bitou:
 
   def charger_memoire(self):
     if not SUPABASE_URL or not SUPABASE_KEY:
-      print("[Supabase] Clés manquantes dans Render")
+      print("Supabase: cles manquantes")
       return
     try:
       url = f"{SUPABASE_URL}/rest/v1/etat_bitou?id=eq.1&select=*"
@@ -43,11 +43,11 @@ class Bitou:
       }
       r = requests.get(url, headers=headers, timeout=10)
       if r.status_code != 200:
-        print(f"[Supabase Erreur Lecture] Code {r.status_code} : {r.text}")
+        print(f"Supabase lecture erreur {r.status_code}: {r.text}")
         return
       data = r.json()
       if data and isinstance(data, list) and len(data) > 0:
-        etat = data[0]
+        etat = next(iter(data))
         self.niveau = etat.get("niveau", 1)
         self.xp = etat.get("xp", 0)
         self.sante = etat.get("sante", 100)
@@ -62,11 +62,9 @@ class Bitou:
           self.solde_btc = float(etat["solde_btc"])
         if etat.get("prix_moyen_achat") is not None:
           self.prix_moyen_achat = float(etat["prix_moyen_achat"])
-        print("[Supabase] Mémoire chargée avec succès !")
-      else:
-        print("[Supabase] Aucune ligne id=1 trouvée.")
+        print("Supabase: memoire chargee !")
     except Exception as e:
-      print(f"[Supabase Exception] {e}")
+      print(f"Supabase exception: {e}")
 
   def sauvegarder_memoire(self):
     if not SUPABASE_URL or not SUPABASE_KEY:
@@ -93,27 +91,44 @@ class Bitou:
       }
       r = requests.post(url, headers=headers, json=payload, timeout=10)
       if r.status_code >= 400:
-        print(f"[Supabase Erreur Écriture] Code {r.status_code} : {r.text}")
+        print(f"Supabase ecriture erreur {r.status_code}: {r.text}")
       else:
-        print("[Supabase] Sauvegarde réussie !")
+        print("Supabase: sauvegarde OK !")
     except Exception as e:
-      print(f"[Supabase Exception Écriture] {e}")
+      print(f"Supabase ecriture exception: {e}")
 
   def lire_marche(self):
-    try:
-      # 1. Source principale : CryptoCompare (très fiable sur Render)
-      url = "https://cryptocompare.com"
-      r = requests.get(url, timeout=10)
-      self.prix_btc = float(r.json()["USD"])
-    except Exception:
+    headers = {"User-Agent": "Mozilla/5.0"}
+    # Liste de 3 sources publiques fiables
+    sources = [
+        (
+            "https://binance.vision",
+            lambda d: float(d["price"]),
+        ),
+        (
+            "https://cryptocompare.com",
+            lambda d: float(d["USD"]),
+        ),
+        (
+            "https://coindesk.com",
+            lambda d: float(d["bpi"]["USD"]["rate_float"]),
+        ),
+    ]
+
+    dernier_statut = ""
+    for url, extracteur in sources:
       try:
-        # 2. Source de secours : Blockchain.info
-        url_bc = "https://blockchain.info"
-        r = requests.get(url_bc, timeout=10)
-        self.prix_btc = float(r.json()["USD"]["last"])
+        r = requests.get(url, headers=headers, timeout=10)
+        dernier_statut = f"HTTP {r.status_code} ({r.text[:60]})"
+        if r.status_code == 200 and r.text.strip():
+          self.prix_btc = extracteur(r.json())
+          break
       except Exception as e:
-        self.info_marche = f"Erreur marché : {e}"
-        return self.info_marche
+        dernier_statut = f"{type(e).__name__}: {e}"
+
+    if self.prix_btc == 0:
+      self.info_marche = f"Indisponible [{dernier_statut}]"
+      return self.info_marche
 
     self.historique_prix.append(self.prix_btc)
     if len(self.historique_prix) > 10:
@@ -121,7 +136,7 @@ class Bitou:
 
     variation = 0.0
     if len(self.historique_prix) > 1:
-      premier = self.historique_prix[0]
+      premier = next(iter(self.historique_prix))
       variation = ((self.prix_btc - premier) / premier) * 100
 
     self.info_marche = (
@@ -204,8 +219,8 @@ class Bitou:
         return
 
       res = r.json()
-      candidat = res["candidates"][0]
-      partie = candidat["content"]["parts"][0]
+      candidat = next(iter(res["candidates"]))
+      partie = next(iter(candidat["content"]["parts"]))
       decision = json.loads(partie["text"])
 
       self.pensee = decision.get("pensee", "...")
@@ -275,4 +290,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-        
+      
