@@ -19,9 +19,17 @@ class Bitou:
     self.xp = 0
     self.sante = 100
     self.satiete = 80
-    self.pensee = "Je me réveille dans le cloud !"
+    self.pensee = "Prêt à analyser le marché avec mes 1 000 $ virtuels !"
     self.derniere_action = "Initialisation"
+
+    # Portefeuille Paper Trading
+    self.solde_usd = 1000.0
+    self.solde_btc = 0.0
+    self.prix_moyen_achat = 0.0
+
+    # Données de marché
     self.prix_btc = 0.0
+    self.historique_prix = []
     self.info_marche = "En attente..."
     self.charger_memoire()
 
@@ -46,6 +54,13 @@ class Bitou:
         self.derniere_action = etat.get(
             "derniere_action", self.derniere_action
         )
+        # Récupération du portefeuille s'il existe dans la table
+        if "solde_usd" in etat and etat["solde_usd"] is not None:
+          self.solde_usd = float(etat["solde_usd"])
+        if "solde_btc" in etat and etat["solde_btc"] is not None:
+          self.solde_btc = float(etat["solde_btc"])
+        if "prix_moyen_achat" in etat and etat["prix_moyen_achat"] is not None:
+          self.prix_moyen_achat = float(etat["prix_moyen_achat"])
     except Exception:
       pass
 
@@ -68,42 +83,112 @@ class Bitou:
           "satiete": self.satiete,
           "pensee": self.pensee,
           "derniere_action": self.derniere_action,
+          "solde_usd": round(self.solde_usd, 2),
+          "solde_btc": round(self.solde_btc, 8),
+          "prix_moyen_achat": round(self.prix_moyen_achat, 2),
       }
-      requests.post(url, headers=headers, json=payload, timeout=10)
+      r = requests.post(url, headers=headers, json=payload, timeout=10)
+      # Si les nouvelles colonnes n'existent pas encore dans Supabase, on sauvegarde au moins l'état de base
+      if r.status_code >= 400:
+        payload_base = {
+            "id": 1,
+            "niveau": self.niveau,
+            "xp": self.xp,
+            "sante": self.sante,
+            "satiete": self.satiete,
+            "pensee": self.pensee,
+            "derniere_action": self.derniere_action,
+        }
+        requests.post(url, headers=headers, json=payload_base, timeout=10)
     except Exception:
       pass
 
   def lire_marche(self):
     try:
-      url = "".join(
-          ["https://api.coinbase", ".com/v2/prices/BTC-USD/spot"]
-      ).strip()
+      url = "https://coinbase.com"
       r = requests.get(url, timeout=10)
       res = r.json()
       self.prix_btc = float(res["data"]["amount"])
-      self.info_marche = f"Bitcoin : {self.prix_btc} $"
+
+      self.historique_prix.append(self.prix_btc)
+      if len(self.historique_prix) > 10:
+        self.historique_prix.pop(0)
+
+      variation = 0.0
+      if len(self.historique_prix) > 1:
+        premier = self.historique_prix[0]
+        variation = ((self.prix_btc - premier) / premier) * 100
+
+      self.info_marche = (
+          f"Bitcoin : {self.prix_btc:,.2f} $ (Tendance récente :"
+          f" {variation:+.2f}%)"
+      )
     except Exception as e:
       self.info_marche = f"Erreur marché : {e}"
     return self.info_marche
 
+  def executer_ordre(self, action):
+    frais = 0.001  # 0.1% de frais simulés
+    if action == "acheter" and self.solde_usd >= 20.0 and self.prix_btc > 0:
+      montant_investi = self.solde_usd * 0.25  # Investit 25% du cash disponible
+      btc_achetes = (montant_investi * (1 - frais)) / self.prix_btc
+
+      # Calcul du nouveau prix moyen d'achat
+      valeur_totale_btc = (
+          self.solde_btc * self.prix_moyen_achat
+      ) + montant_investi
+      self.solde_btc += btc_achetes
+      self.prix_moyen_achat = valeur_totale_btc / self.solde_btc
+      self.solde_usd -= montant_investi
+
+      self.derniere_action = (
+          f"ACHAT de {btc_achetes:.6f} BTC à {self.prix_btc:,.2f} $"
+      )
+      self.satiete = min(100, self.satiete + 5)
+
+    elif action == "vendre" and self.solde_btc > 0.00001 and self.prix_btc > 0:
+      valeur_vente = (self.solde_btc * self.prix_btc) * (1 - frais)
+      cout_achat = self.solde_btc * self.prix_moyen_achat
+      profit = valeur_vente - cout_achat
+
+      self.solde_usd += valeur_vente
+      self.solde_btc = 0.0
+      self.prix_moyen_achat = 0.0
+
+      if profit > 0:
+        self.derniere_action = f"VENTE GAGNANTE (+{profit:.2f} $)"
+        self.satiete = min(100, self.satiete + 15)
+        self.sante = min(100, self.sante + 5)
+        self.xp += 25
+      else:
+        self.derniere_action = f"VENTE À PERTE ({profit:.2f} $)"
+        self.sante = max(10, self.sante - 10)
+        self.xp += 5
+    else:
+      self.derniere_action = "Attente (Observation)"
+      self.satiete = max(0, self.satiete - 1)  # Il a un peu faim avec le temps
+
   def reflechir(self, info_marche):
-    if not GEMINI_API_KEY:
-      self.pensee = "Il me manque ma clé GEMINI_API_KEY !"
+    if not GEMINI_API_KEY or self.prix_btc == 0:
+      self.pensee = "En attente de connexion API..."
       return
 
+    valeur_btc_usd = self.solde_btc * self.prix_btc
     prompt = (
-        f"Tu es Bitou, une créature virtuelle autonome (Niv.{self.niveau},"
+        f"Tu es Bitou, un bot de trading Tamagotchi (Niv.{self.niveau},"
         f" Santé:{self.sante}%, Satiété:{self.satiete}%). {info_marche}."
-        " Réponds uniquement en JSON valide avec deux clés : 'pensee' (une"
-        " phrase courte et vivante sur ce que tu ressens ou observes) et"
-        " 'action' (choisis parmi : observer, se_reposer, analyser)."
+        f" Portefeuille : {self.solde_usd:.2f} $ en cash et {self.solde_btc:.6f}"
+        f" BTC (valeur {valeur_btc_usd:.2f} $, prix moyen d'achat"
+        f" {self.prix_moyen_achat:.2f} $). Réponds uniquement en JSON valide"
+        " avec deux clés : 'pensee' (une phrase courte et vivante sur ta"
+        " décision) et 'action' (choisis strictement parmi : acheter, vendre,"
+        " attendre)."
     )
 
-    url = "".join([
-        "https://generativelanguage.googleapis",
-        ".com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=",
-        GEMINI_API_KEY,
-    ]).strip()
+    url = (
+        "https://googleapis.com"
+        f"gemini-2.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
+    )
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -113,7 +198,7 @@ class Bitou:
     try:
       r = requests.post(url, json=payload, timeout=15)
       if r.status_code != 200:
-        self.pensee = f"Code {r.status_code} : {r.text[:120]}"
+        self.pensee = f"Code {r.status_code} : {r.text[:100]}"
         return
 
       res = r.json()
@@ -122,14 +207,17 @@ class Bitou:
       decision = json.loads(partie["text"])
 
       self.pensee = decision.get("pensee", "...")
-      self.derniere_action = decision.get("action", "observer")
-      self.xp += 10
+      action_choisie = decision.get("action", "attendre").lower().strip()
+
+      self.executer_ordre(action_choisie)
+
+      self.xp += 5
       if self.xp >= 100:
         self.niveau += 1
         self.xp = 0
       self.sauvegarder_memoire()
     except Exception as e:
-      self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
+      self.pensee = f"Pause réflexion ({type(e).__name__})"
 
 
 bitou = Bitou()
@@ -139,21 +227,43 @@ def boucle_autonome():
   while True:
     marche = bitou.lire_marche()
     bitou.reflechir(marche)
-    time.sleep(180)
+    time.sleep(300)  # Analyse toutes les 5 minutes (288 fois/jour)
+
+
+@app.route("/ping")
+def ping():
+  return "OK", 200
 
 
 @app.route("/")
 def accueil():
+  valeur_btc = bitou.solde_btc * bitou.prix_btc
+  total_portefeuille = bitou.solde_usd + valeur_btc
+  pnl = total_portefeuille - 1000.0
+  couleur_pnl = "#4ade80" if pnl >= 0 else "#f87171"
+
   return f"""
     <html>
-    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-    <body style="background:#111; color:#eee; font-family:monospace; padding:20px;">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta http-equiv="refresh" content="60">
+        <title>Bitou Trading</title>
+    </head>
+    <body style="background:#111; color:#eee; font-family:monospace; padding:20px; max-width:500px; margin:auto;">
         <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
         <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}%</p>
-        <p>💰 {bitou.info_marche}</p>
-        <hr>
+        <hr style="border-color:#333;">
+        <p>💰 <b>Marché :</b> {bitou.info_marche}</p>
+        <div style="background:#1e1e1e; padding:12px; border-radius:8px; margin:15px 0;">
+            <p style="margin:4px 0;">💵 <b>Cash :</b> {bitou.solde_usd:,.2f} $</p>
+            <p style="margin:4px 0;">🪙 <b>Bitcoin :</b> {bitou.solde_btc:.6f} BTC ({valeur_btc:,.2f} $)</p>
+            <p style="margin:8px 0 0 0; font-size:1.1em;">📊 <b>Total : {total_portefeuille:,.2f} $</b> (<span style="color:{couleur_pnl};">{pnl:+.2f} $</span>)</p>
+        </div>
+        <hr style="border-color:#333;">
         <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
-        <p>⚡ <b>Action :</b> {bitou.derniere_action}</p>
+        <p>⚡ <b>Dernière action :</b> {bitou.derniere_action}</p>
+        <p style="color:#666; font-size:0.8em; margin-top:20px;">Actualisation auto toutes les 60s • Cycle IA : 5 min</p>
     </body>
     </html>
     """
@@ -163,4 +273,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-  
+    
