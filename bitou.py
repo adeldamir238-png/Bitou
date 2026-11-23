@@ -2,8 +2,8 @@ import json
 import os
 import threading
 import time
-import urllib.request
 from flask import Flask
+import requests
 
 app = Flask(__name__)
 
@@ -24,12 +24,11 @@ class Bitou:
   def lire_kraken(self):
     try:
       url = "https://kraken.com"
-      req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-      with urllib.request.urlopen(req, timeout=10) as r:
-        res = json.loads(r.read().decode())
-        donnees = next(iter(res["result"].values()))
-        self.prix_btc = float(next(iter(donnees["c"])))
-        return f"Prix actuel du Bitcoin : {self.prix_btc} $"
+      r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+      res = r.json()
+      donnees = next(iter(res["result"].values()))
+      self.prix_btc = float(next(iter(donnees["c"])))
+      return f"Prix actuel du Bitcoin : {self.prix_btc} $"
     except Exception as e:
       return f"Erreur lecture marché : {e}"
 
@@ -53,24 +52,22 @@ class Bitou:
     }
 
     try:
-      req = urllib.request.Request(
-          url,
-          data=json.dumps(payload).encode("utf-8"),
-          headers={"Content-Type": "application/json"},
-          method="POST",
-      )
-      with urllib.request.urlopen(req, timeout=15) as r:
-        res = json.loads(r.read().decode())
-        candidat = next(iter(res["candidates"]))
-        partie = next(iter(candidat["content"]["parts"]))
-        decision = json.loads(partie["text"])
+      r = requests.post(url, json=payload, timeout=15)
+      res = r.json()
+      if "error" in res:
+        self.pensee = f"Erreur API : {res['error'].get('message', '')}"
+        return
 
-        self.pensee = decision.get("pensee", "...")
-        self.derniere_action = decision.get("action", "observer")
-        self.xp += 10
-        if self.xp >= 100:
-          self.niveau += 1
-          self.xp = 0
+      candidat = next(iter(res["candidates"]))
+      partie = next(iter(candidat["content"]["parts"]))
+      decision = json.loads(partie["text"])
+
+      self.pensee = decision.get("pensee", "...")
+      self.derniere_action = decision.get("action", "observer")
+      self.xp += 10
+      if self.xp >= 100:
+        self.niveau += 1
+        self.xp = 0
     except Exception as e:
       self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
 
@@ -106,4 +103,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-        
+  
