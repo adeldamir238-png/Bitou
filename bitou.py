@@ -20,17 +20,21 @@ class Bitou:
     self.pensee = "Je me réveille dans le cloud !"
     self.derniere_action = "Initialisation"
     self.prix_btc = 0.0
+    self.info_marche = "En attente..."
 
   def lire_kraken(self):
     try:
-      url = "https://kraken.com"
+      url = "https://kraken.com".replace(
+          " ", ""
+      )
       r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
       res = r.json()
       donnees = next(iter(res["result"].values()))
       self.prix_btc = float(next(iter(donnees["c"])))
-      return f"Prix actuel du Bitcoin : {self.prix_btc} $"
+      self.info_marche = f"Prix actuel du Bitcoin : {self.prix_btc} $"
     except Exception as e:
-      return f"Erreur lecture marché : {e}"
+      self.info_marche = f"Erreur Kraken : {e}"
+    return self.info_marche
 
   def reflechir(self, info_marche):
     if not GEMINI_API_KEY:
@@ -45,9 +49,10 @@ class Bitou:
         " 'action' (choisis parmi : observer, se_reposer, analyser)."
     )
 
-    base = "https://googleapis.com"
-    chemin = "/v1beta/models/gemini-2.5-flash:generateContent"
-    url = f"{base}{chemin}?key={GEMINI_API_KEY}"
+    url = (
+        "https://googleapis.com"
+        + GEMINI_API_KEY
+    ).replace(" ", "")
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -56,11 +61,11 @@ class Bitou:
 
     try:
       r = requests.post(url, json=payload, timeout=15)
-      res = r.json()
-      if "error" in res:
-        self.pensee = f"Erreur API : {res['error'].get('message', '')}"
+      if r.status_code != 200:
+        self.pensee = f"Code {r.status_code} : {r.text[:120]}"
         return
 
+      res = r.json()
       candidat = next(iter(res["candidates"]))
       partie = next(iter(candidat["content"]["parts"]))
       decision = json.loads(partie["text"])
@@ -93,7 +98,7 @@ def accueil():
     <body style="background:#111; color:#eee; font-family:monospace; padding:20px;">
         <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
         <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}%</p>
-        <p>💰 BTC : {bitou.prix_btc} $</p>
+        <p>💰 BTC : {bitou.prix_btc} $ ({bitou.info_marche})</p>
         <hr>
         <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
         <p>⚡ <b>Action :</b> {bitou.derniere_action}</p>
