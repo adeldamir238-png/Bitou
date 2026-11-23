@@ -103,34 +103,32 @@ class Bitou:
 
   def lire_marche(self):
     sources = [
-        (
-            "https://blockchain.info",
-            lambda t: float(t),
-        ),
-        (
-            "https://gemini.com",
-            lambda t: float(json.loads(t)["last"]),
-        ),
-        (
-            "https://coincap.io",
-            lambda t: float(json.loads(t)["data"]["priceUsd"]),
-        ),
+        ("https://bitpay.com", "bitpay"),
+        ("https://blockchain.info", "texte"),
+        ("https://coinbase.com", "coinbase"),
     ]
 
-    dernier_statut = ""
-    for url, extracteur in sources:
+    info_debug = ""
+    for url, mode in sources:
       try:
         r = requests.get(url, timeout=10)
-        texte = r.text.strip()
-        dernier_statut = f"{r.status_code}:{texte[:40]}"
-        if r.status_code == 200 and texte:
-          self.prix_btc = extracteur(texte)
-          break
+        txt = r.text.strip()
+        info_debug = f"{mode}:{r.status_code}:{txt[:30]}"
+        if r.status_code == 200 and txt:
+          if mode == "bitpay":
+            self.prix_btc = float(json.loads(txt)["rate"])
+            break
+          elif mode == "texte":
+            self.prix_btc = float(txt)
+            break
+          elif mode == "coinbase":
+            self.prix_btc = float(json.loads(txt)["data"]["amount"])
+            break
       except Exception as e:
-        dernier_statut = f"{type(e).__name__}"
+        info_debug = f"{mode}:{type(e).__name__}"
 
     if self.prix_btc == 0:
-      self.info_marche = f"Indisponible [{dernier_statut}]"
+      self.info_marche = f"Erreur [{info_debug}]"
       return self.info_marche
 
     self.historique_prix.append(self.prix_btc)
@@ -293,3 +291,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
+          
