@@ -27,8 +27,8 @@ class Bitou:
       req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
       with urllib.request.urlopen(req, timeout=10) as r:
         res = json.loads(r.read().decode())
-        donnees = list(res["result"].values())[0]
-        self.prix_btc = float(donnees["c"][0])
+        donnees = next(iter(res["result"].values()))
+        self.prix_btc = float(next(iter(donnees["c"])))
         return f"Prix actuel du Bitcoin : {self.prix_btc} $"
     except Exception as e:
       return f"Erreur lecture marché : {e}"
@@ -61,8 +61,9 @@ class Bitou:
       )
       with urllib.request.urlopen(req, timeout=15) as r:
         res = json.loads(r.read().decode())
-        texte_ia = res["candidates"][0]["content"]["parts"][0]["text"]
-        decision = json.loads(texte_ia)
+        candidat = next(iter(res["candidates"]))
+        partie = next(iter(candidat["content"]["parts"]))
+        decision = json.loads(partie["text"])
 
         self.pensee = decision.get("pensee", "...")
         self.derniere_action = decision.get("action", "observer")
@@ -71,7 +72,7 @@ class Bitou:
           self.niveau += 1
           self.xp = 0
     except Exception as e:
-      self.pensee = f"Pause réflexion ({e})"
+      self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
 
 
 bitou = Bitou()
