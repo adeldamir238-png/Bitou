@@ -4,6 +4,7 @@ import threading
 import time
 from flask import Flask
 import requests
+import yfinance as yf
 
 app = Flask(__name__)
 
@@ -102,33 +103,15 @@ class Bitou:
       pass
 
   def lire_marche(self):
-    sources = [
-        ("https://bitpay.com", "bitpay"),
-        ("https://blockchain.info", "texte"),
-        ("https://coinbase.com", "coinbase"),
-    ]
-
-    info_debug = ""
-    for url, mode in sources:
-      try:
-        r = requests.get(url, timeout=10)
-        txt = r.text.strip()
-        info_debug = f"{mode}:{r.status_code}:{txt[:30]}"
-        if r.status_code == 200 and txt:
-          if mode == "bitpay":
-            self.prix_btc = float(json.loads(txt)["rate"])
-            break
-          elif mode == "texte":
-            self.prix_btc = float(txt)
-            break
-          elif mode == "coinbase":
-            self.prix_btc = float(json.loads(txt)["data"]["amount"])
-            break
-      except Exception as e:
-        info_debug = f"{mode}:{type(e).__name__}"
-
-    if self.prix_btc == 0:
-      self.info_marche = f"Erreur [{info_debug}]"
+    try:
+      ticker = yf.Ticker("BTC-USD")
+      prix = ticker.fast_info.get("lastPrice")
+      if not prix:
+        hist = ticker.history(period="1d", interval="1m")
+        prix = float(hist["Close"].iloc[-1])
+      self.prix_btc = float(prix)
+    except Exception as e:
+      self.info_marche = f"Erreur Yahoo Finance : {type(e).__name__}"
       return self.info_marche
 
     self.historique_prix.append(self.prix_btc)
@@ -291,4 +274,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-          
+        
