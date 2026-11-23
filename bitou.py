@@ -102,27 +102,22 @@ class Bitou:
       pass
 
   def lire_marche(self):
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-        ),
-        "Accept": "application/json",
-    }
     sources = [
-        (
-            "https://bitstamp.net",
-            lambda d: float(d["last"]),
-        ),
         (
             "https://coinbase.com",
             lambda d: float(d["data"]["amount"]),
         ),
+        (
+            "https://coinpaprika.com",
+            lambda d: float(d["quotes"]["USD"]["price"]),
+        ),
+        ("https://mempool.space", lambda d: float(d["USD"])),
     ]
 
     dernier_statut = ""
     for url, extracteur in sources:
       try:
-        r = requests.get(url, headers=headers, timeout=10)
+        r = requests.get(url, timeout=10)
         dernier_statut = f"HTTP {r.status_code}"
         if r.status_code == 200 and r.text.strip():
           self.prix_btc = extracteur(r.json())
@@ -294,4 +289,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-        
+      
