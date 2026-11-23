@@ -7,7 +7,7 @@ import requests
 
 app = Flask(__name__)
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 
 class Bitou:
@@ -45,7 +45,10 @@ class Bitou:
         " 'action' (choisis parmi : observer, se_reposer, analyser)."
     )
 
-    url = f"https://googleapis.com{GEMINI_API_KEY}"
+    base = "https://googleapis.com"
+    chemin = "/v1beta/models/gemini-2.5-flash:generateContent"
+    url = f"{base}{chemin}?key={GEMINI_API_KEY}"
+
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json"},
