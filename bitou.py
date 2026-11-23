@@ -1,52 +1,56 @@
-  def reflechir(self, info_marche):
-    if not GEMINI_API_KEY:
-      self.pensee = "Il me manque ma clé GEMINI_API_KEY !"
-      return
+import os
+import time
+import threading
+from flask import Flask
 
-    prompt = (
-        f"Tu es Bitou, une créature virtuelle autonome (Niv.{self.niveau},"
-        f" Santé:{self.sante}%, Satiété:{self.satiete}%). {info_marche}."
-        " Réponds uniquement en JSON valide avec deux clés : 'pensee' (une"
-        " phrase courte et vivante sur ce que tu ressens ou observes) et"
-        " 'action' (choisis parmi : observer, se_reposer, analyser)."
-    )
+# 1. Définition de la classe Bitou (collée à gauche, 0 espace)
+class Bitou:
+    def __init__(self, nom="Bitou"):
+        self.nom = nom
+        self.sante = 100      # 0 à 100
+        self.faim = 0         # 0 (rassasié) à 100 (affamé)
+        self.humeur = "Heureux"
 
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json"},
-    }
+    # 4 espaces d'indentation pour les méthodes de la classe
+    def reflechir(self, info_marche):
+        # --- COLLEZ VOTRE LOGIQUE DE TRADING ICI ---
+        # Exemple :
+        variation = info_marche.get("variation", 0)
+        
+        if variation > 0:
+            self.humeur = "En pleine forme 🚀"
+            self.faim = max(0, self.faim - 10)
+        elif variation < -2:
+            self.humeur = "Stressé 😰"
+            self.sante = max(0, self.sante - 5)
+        else:
+            self.humeur = "Calme 😴"
+            self.faim = min(100, self.faim + 2)
 
-    # Modèles testés par ordre de priorité (avec secours en cas de saturation)
-    modeles = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+        print(f"[{self.nom}] Humeur: {self.humeur} | Santé: {self.sante}% | Faim: {self.faim}%")
 
-    for tentative in range(3):
-      modele_actuel = modeles[tentative % len(modeles)]
-      url = f"https://googleapis.com{modele_actuel}:generateContent?key={GEMINI_API_KEY}"
+# 2. Boucle principale du bot en arrière-plan
+def lancer_bot():
+    bot = Bitou()
+    while True:
+        # Remplacez ceci par la récupération réelle de vos données de marché
+        donnees_test = {"variation": 1.2}
+        bot.reflechir(donnees_test)
+        time.sleep(60)  # Analyse toutes les 60 secondes
 
-      try:
-        r = requests.post(url, json=payload, timeout=15)
+# 3. Petit serveur web obligatoire pour que Render garde le service actif
+app = Flask(__name__)
 
-        if r.status_code == 200:
-          res = r.json()
-          texte_brut = res["candidates"][0]["content"]["parts"][0]["text"]
-          decision = json.loads(texte_brut)
-          self.pensee = decision.get("pensee", "Je regarde les graphiques...")
-          self.derniere_action = decision.get("action", "observer")
-          return  # Succès, on sort de la fonction !
+@app.route("/")
+def accueil():
+    return "Bitou est en ligne et surveille les marchés !"
 
-        elif r.status_code in:
-          # Serveur occupé : on attend 4 secondes et on réessaie avec l'autre modèle
-          time.sleep(4)
-          continue
-
-      except Exception:
-        time.sleep(2)
-        continue
-
-    # Si les 3 essais échouent, Bitou garde une pensée naturelle sans afficher de bug
-    self.pensee = (
-        "Les serveurs saturent un peu, je reprends mon souffle avant la"
-        " prochaine analyse..."
-    )
-    self.derniere_action = "se_reposer"
+if __name__ == "__main__":
+    # Lancement du bot dans un thread séparé
+    thread_bot = threading.Thread(target=lancer_bot, daemon=True)
+    thread_bot.start()
     
+    # Démarrage du serveur web sur le port attribué par Render
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+  
