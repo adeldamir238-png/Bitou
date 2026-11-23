@@ -100,17 +100,17 @@ class Bitou:
       print(f"[Supabase Exception Écriture] {e}")
 
   def lire_marche(self):
-    headers = {"User-Agent": "BitouBot/1.0"}
     try:
-      url = "https://kraken.com"
-      r = requests.get(url, headers=headers, timeout=10)
-      data = r.json()
-      self.prix_btc = float(data["result"]["XXBTZUSD"]["c"][0])
+      # 1. Source principale : CryptoCompare (très fiable sur Render)
+      url = "https://cryptocompare.com"
+      r = requests.get(url, timeout=10)
+      self.prix_btc = float(r.json()["USD"])
     except Exception:
       try:
-        url_cg = "https://coingecko.com"
-        r = requests.get(url_cg, headers=headers, timeout=10)
-        self.prix_btc = float(r.json()["bitcoin"]["usd"])
+        # 2. Source de secours : Blockchain.info
+        url_bc = "https://blockchain.info"
+        r = requests.get(url_bc, timeout=10)
+        self.prix_btc = float(r.json()["USD"]["last"])
       except Exception as e:
         self.info_marche = f"Erreur marché : {e}"
         return self.info_marche
@@ -219,7 +219,7 @@ class Bitou:
         self.xp = 0
       self.sauvegarder_memoire()
     except Exception as e:
-      self.pensee = f"Pause réflexion ({type(e).__name__})"
+      self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
 
 
 bitou = Bitou()
