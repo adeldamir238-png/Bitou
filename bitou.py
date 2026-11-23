@@ -22,18 +22,17 @@ class Bitou:
     self.prix_btc = 0.0
     self.info_marche = "En attente..."
 
-  def lire_kraken(self):
+  def lire_marche(self):
     try:
-      url = "https://kraken.com".replace(
-          " ", ""
-      )
-      r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+      url = "".join(
+          ["https://api.coinbase", ".com/v2/prices/BTC-USD/spot"]
+      ).strip()
+      r = requests.get(url, timeout=10)
       res = r.json()
-      donnees = next(iter(res["result"].values()))
-      self.prix_btc = float(next(iter(donnees["c"])))
-      self.info_marche = f"Prix actuel du Bitcoin : {self.prix_btc} $"
+      self.prix_btc = float(res["data"]["amount"])
+      self.info_marche = f"Bitcoin : {self.prix_btc} $"
     except Exception as e:
-      self.info_marche = f"Erreur Kraken : {e}"
+      self.info_marche = f"Erreur marché : {e}"
     return self.info_marche
 
   def reflechir(self, info_marche):
@@ -49,10 +48,11 @@ class Bitou:
         " 'action' (choisis parmi : observer, se_reposer, analyser)."
     )
 
-    url = (
-        "https://googleapis.com"
-        + GEMINI_API_KEY
-    ).replace(" ", "")
+    url = "".join([
+        "https://generativelanguage.googleapis",
+        ".com/v1beta/models/gemini-2.5-flash:generateContent?key=",
+        GEMINI_API_KEY,
+    ]).strip()
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -85,7 +85,7 @@ bitou = Bitou()
 
 def boucle_autonome():
   while True:
-    marche = bitou.lire_kraken()
+    marche = bitou.lire_marche()
     bitou.reflechir(marche)
     time.sleep(180)
 
@@ -98,7 +98,7 @@ def accueil():
     <body style="background:#111; color:#eee; font-family:monospace; padding:20px;">
         <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
         <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}%</p>
-        <p>💰 BTC : {bitou.prix_btc} $ ({bitou.info_marche})</p>
+        <p>💰 {bitou.info_marche}</p>
         <hr>
         <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
         <p>⚡ <b>Action :</b> {bitou.derniere_action}</p>
@@ -111,4 +111,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-  
+      
