@@ -22,12 +22,10 @@ class Bitou:
     self.pensee = "Prêt à analyser le marché avec mes 1 000 $ virtuels !"
     self.derniere_action = "Initialisation"
 
-    # Portefeuille Paper Trading
     self.solde_usd = 1000.0
     self.solde_btc = 0.0
     self.prix_moyen_achat = 0.0
 
-    # Données de marché
     self.prix_btc = 0.0
     self.historique_prix = []
     self.info_marche = "En attente..."
@@ -48,8 +46,8 @@ class Bitou:
         print(f"[Supabase Erreur Lecture] Code {r.status_code} : {r.text}")
         return
       data = r.json()
-      if data and isinstance(data, list):
-        etat = data
+      if data and isinstance(data, list) and len(data) > 0:
+        etat = data[0]
         self.niveau = etat.get("niveau", 1)
         self.xp = etat.get("xp", 0)
         self.sante = etat.get("sante", 100)
@@ -107,7 +105,7 @@ class Bitou:
       url = "https://kraken.com"
       r = requests.get(url, headers=headers, timeout=10)
       data = r.json()
-      self.prix_btc = float(data["result"]["XXBTZUSD"]["c"])
+      self.prix_btc = float(data["result"]["XXBTZUSD"]["c"][0])
     except Exception:
       try:
         url_cg = "https://coingecko.com"
@@ -123,7 +121,7 @@ class Bitou:
 
     variation = 0.0
     if len(self.historique_prix) > 1:
-      premier = self.historique_prix
+      premier = self.historique_prix[0]
       variation = ((self.prix_btc - premier) / premier) * 100
 
     self.info_marche = (
@@ -206,8 +204,8 @@ class Bitou:
         return
 
       res = r.json()
-      candidat = next(iter(res["candidates"]))
-      partie = next(iter(candidat["content"]["parts"]))
+      candidat = res["candidates"][0]
+      partie = candidat["content"]["parts"][0]
       decision = json.loads(partie["text"])
 
       self.pensee = decision.get("pensee", "...")
@@ -277,4 +275,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-          
+        
