@@ -8,6 +8,8 @@ import requests
 app = Flask(__name__)
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 
 
 class Bitou:
@@ -21,6 +23,55 @@ class Bitou:
     self.derniere_action = "Initialisation"
     self.prix_btc = 0.0
     self.info_marche = "En attente..."
+    self.charger_memoire()
+
+  def charger_memoire(self):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+      return
+    try:
+      url = f"{SUPABASE_URL}/rest/v1/etat_bitou?id=eq.1&select=*"
+      headers = {
+          "apikey": SUPABASE_KEY,
+          "Authorization": f"Bearer {SUPABASE_KEY}",
+      }
+      r = requests.get(url, headers=headers, timeout=10)
+      data = r.json()
+      if data and isinstance(data, list):
+        etat = next(iter(data))
+        self.niveau = etat.get("niveau", 1)
+        self.xp = etat.get("xp", 0)
+        self.sante = etat.get("sante", 100)
+        self.satiete = etat.get("satiete", 80)
+        self.pensee = etat.get("pensee", self.pensee)
+        self.derniere_action = etat.get(
+            "derniere_action", self.derniere_action
+        )
+    except Exception:
+      pass
+
+  def sauvegarder_memoire(self):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+      return
+    try:
+      url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
+      headers = {
+          "apikey": SUPABASE_KEY,
+          "Authorization": f"Bearer {SUPABASE_KEY}",
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates",
+      }
+      payload = {
+          "id": 1,
+          "niveau": self.niveau,
+          "xp": self.xp,
+          "sante": self.sante,
+          "satiete": self.satiete,
+          "pensee": self.pensee,
+          "derniere_action": self.derniere_action,
+      }
+      requests.post(url, headers=headers, json=payload, timeout=10)
+    except Exception:
+      pass
 
   def lire_marche(self):
     try:
@@ -51,9 +102,6 @@ class Bitou:
     url = "".join([
         "https://generativelanguage.googleapis",
         ".com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=",
-      
-      
-        
         GEMINI_API_KEY,
     ]).strip()
 
@@ -79,6 +127,7 @@ class Bitou:
       if self.xp >= 100:
         self.niveau += 1
         self.xp = 0
+      self.sauvegarder_memoire()
     except Exception as e:
       self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
 
@@ -114,4 +163,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-      
+  
