@@ -188,7 +188,7 @@ class Bitou:
 
     url = "".join([
         "https://generativelanguage.googleapis",
-        ".com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=",
+        ".com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=",
         GEMINI_API_KEY,
     ]).strip()
 
@@ -275,4 +275,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-    
+        
