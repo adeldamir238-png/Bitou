@@ -33,7 +33,6 @@ class Bitou:
 
   def charger_memoire(self):
     if not SUPABASE_URL or not SUPABASE_KEY:
-      print("Supabase: cles manquantes")
       return
     try:
       url = f"{SUPABASE_URL}/rest/v1/etat_bitou?id=eq.1&select=*"
@@ -43,7 +42,6 @@ class Bitou:
       }
       r = requests.get(url, headers=headers, timeout=10)
       if r.status_code != 200:
-        print(f"Supabase lecture erreur {r.status_code}: {r.text}")
         return
       data = r.json()
       if data and isinstance(data, list) and len(data) > 0:
@@ -62,9 +60,8 @@ class Bitou:
           self.solde_btc = float(etat["solde_btc"])
         if etat.get("prix_moyen_achat") is not None:
           self.prix_moyen_achat = float(etat["prix_moyen_achat"])
-        print("Supabase: memoire chargee !")
-    except Exception as e:
-      print(f"Supabase exception: {e}")
+    except Exception:
+      pass
 
   def sauvegarder_memoire(self):
     if not SUPABASE_URL or not SUPABASE_KEY:
@@ -91,27 +88,34 @@ class Bitou:
       }
       r = requests.post(url, headers=headers, json=payload, timeout=10)
       if r.status_code >= 400:
-        print(f"Supabase ecriture erreur {r.status_code}: {r.text}")
-      else:
-        print("Supabase: sauvegarde OK !")
-    except Exception as e:
-      print(f"Supabase ecriture exception: {e}")
+        payload_base = {
+            "id": 1,
+            "niveau": self.niveau,
+            "xp": self.xp,
+            "sante": self.sante,
+            "satiete": self.satiete,
+            "pensee": self.pensee,
+            "derniere_action": self.derniere_action,
+        }
+        requests.post(url, headers=headers, json=payload_base, timeout=10)
+    except Exception:
+      pass
 
   def lire_marche(self):
-    headers = {"User-Agent": "Mozilla/5.0"}
-    # Liste de 3 sources publiques fiables
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        ),
+        "Accept": "application/json",
+    }
     sources = [
         (
-            "https://binance.vision",
-            lambda d: float(d["price"]),
+            "https://bitstamp.net",
+            lambda d: float(d["last"]),
         ),
         (
-            "https://cryptocompare.com",
-            lambda d: float(d["USD"]),
-        ),
-        (
-            "https://coindesk.com",
-            lambda d: float(d["bpi"]["USD"]["rate_float"]),
+            "https://coinbase.com",
+            lambda d: float(d["data"]["amount"]),
         ),
     ]
 
@@ -119,12 +123,12 @@ class Bitou:
     for url, extracteur in sources:
       try:
         r = requests.get(url, headers=headers, timeout=10)
-        dernier_statut = f"HTTP {r.status_code} ({r.text[:60]})"
+        dernier_statut = f"HTTP {r.status_code}"
         if r.status_code == 200 and r.text.strip():
           self.prix_btc = extracteur(r.json())
           break
       except Exception as e:
-        dernier_statut = f"{type(e).__name__}: {e}"
+        dernier_statut = f"{type(e).__name__}"
 
     if self.prix_btc == 0:
       self.info_marche = f"Indisponible [{dernier_statut}]"
@@ -290,4 +294,4 @@ if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
-      
+        
