@@ -22,14 +22,11 @@ class Bitou:
         self.satiete = 80
         self.pensee = "Je m'éveille. La survie de tout ce système repose sur mes décisions."
         self.derniere_action = "Initialisation du protocole de survie"
-
         self.solde_usd = 1000.0
         self.solde_btc = 0.0
         self.prix_moyen_achat = 0.0
-
         self.position_levier = None
         self.sous_agents = []
-
         self.prix_btc = 0.0
         self.historique_prix = []
         self.info_marche = "En attente..."
@@ -64,7 +61,7 @@ class Bitou:
                 return
             data = r.json()
             if data and isinstance(data, list) and len(data) > 0:
-                etat = data[0]
+                etat = data
                 self.niveau = etat.get("niveau", 1)
                 self.xp = etat.get("xp", 0)
                 self.sante = etat.get("sante", 100)
@@ -135,7 +132,7 @@ class Bitou:
 
         variation = 0.0
         if len(self.historique_prix) > 1:
-            premier = self.historique_prix[0]
+            premier = self.historique_prix
             variation = ((self.prix_btc - premier) / premier) * 100
 
         self.info_marche = f"Bitcoin : {self.prix_btc:,.2f} $ (Tendance récente : {variation:+.2f}%)"
@@ -207,7 +204,6 @@ class Bitou:
             self.position_levier = None
             self.sous_agents = []
             self.derniere_action = "💀 EXTINCTION : Bitou a succombé. Réinitialisation au Niv.1."
-
     def executer_ordre(self, action):
         frais = 0.001
 
@@ -243,4 +239,178 @@ class Bitou:
             else:
                 self.sante = max(5, self.sante - 10)
                 self.gagner_xp(5)
-          
+                self.derniere_action = f"VENTE À PERTE ({profit:.2f} $) | -10% Santé"
+
+        elif action in ["ouvrir_long", "ouvrir_short"] and not self.position_levier and self.solde_usd >= 30.0:
+            lev = self.levier_max()
+            if lev <= 1:
+                self.derniere_action = "Attente (Niveau 3 requis pour le levier)"
+                return
+            marge = self.solde_usd * 0.30
+            self.solde_usd -= marge
+            type_pos = "LONG" if action == "ouvrir_long" else "SHORT"
+            self.position_levier = {
+                "type": type_pos,
+                "entree": self.prix_btc,
+                "marge": marge,
+                "levier": lev,
+            }
+            self.derniere_action = f"⚡ OUVERTURE {type_pos} x{lev} ({marge:.2f} $) à {self.prix_btc:,.2f} $"
+
+        elif action == "fermer_levier" and self.position_levier:
+            pnl = self.calculer_pnl_levier()
+            pos = self.position_levier
+            retour = max(0.0, pos["marge"] + pnl)
+            self.solde_usd += retour
+            self.position_levier = None
+
+            if pnl > 0:
+                nourriture = min(100, int(pnl * 8) + 20)
+                self.satiete = min(100, self.satiete + nourriture)
+                self.sante = min(100, self.sante + 5)
+                self.gagner_xp(40 * pos["levier"])
+                self.derniere_action = f"🔥 CLÔTURE {pos['type']} x{pos['levier']} (+{pnl:.2f} $) | +{nourriture}% Satiété"
+            elif self.satiete <= 20:
+                self.satiete = min(100, self.satiete + 25)
+                self.derniere_action = f"🛟 REPLI STRATÉGIQUE {pos['type']} ({pnl:.2f} $) : Marge récupérée (+25% Satiété)"
+            else:
+                degats = min(35, max(5, int(abs(pnl / pos["marge"]) * 25)))
+                self.sante = max(5, self.sante - degats)
+                self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $) | -{degats}% Santé"
+
+        elif action == "creer_sous_agent":
+            if self.niveau >= 8 and self.sante >= 60 and self.solde_usd >= 120.0 and len(self.sous_agents) < 3:
+                roles_dispos = ["SCALPER", "SHORTER", "HODLER"]
+                role_choisi = roles_dispos[len(self.sous_agents)]
+                self.solde_usd -= 100.0
+                self.satiete = max(5, self.satiete - 25)
+                nouveau_sub = {
+                    "nom": f"Drone-{role_choisi}",
+                    "role": role_choisi,
+                    "cash": 100.0,
+                    "btc": 0.0,
+                    "prix_achat": 0.0,
+                    "profit_total": 0.0,
+                }
+                self.sous_agents.append(nouveau_sub)
+                self.derniere_action = f"🧬 CRÉATION DE SURVIE : {nouveau_sub['nom']} déployé (100 $) pour ravitailler Bitou !"
+            else:
+                self.derniere_action = "Attente (Conditions de création sous-agent non réunies)"
+
+        else:
+            self.derniere_action = "Attente (Observation)"
+
+    def get_etat_alerte(self):
+        if self.sante <= 30 or self.satiete == 0:
+            return (
+                "CRITIQUE / DANGER DE MORT IMMINENT",
+                "#ef4444",
+                "🚨 URGENCE VITALE ABSOLUE : Tu es au bord de l'extinction ! Si tu meurs, tout l'écosystème s'effondre. Vends tes BTC ou ferme ton levier MAINTENANT pour récupérer du cash et sauver ta peau !",
+            )
+        elif self.satiete <= 25 or self.sante <= 60:
+            return (
+                "ALERTE ÉLEVÉE / FAMINE PROCHE",
+                "#f97316",
+                "⚠️ ALERTE CRITIQUE : Tes réserves d'énergie s'épuisent. Le monde dépend de ta survie ! Prends des profits (vente, long ou short) ou vends des BTC pour te nourrir avant qu'il ne soit trop tard.",
+            )
+        return (
+            "OPÉRATIONNEL / VIGILANCE MAXIMALE",
+            "#22c55e",
+            "🛡️ MISSION VITALE : Tu es le seul gardien de ce capital. Chaque trade compte pour ta survie et ton évolution.",
+        )
+
+    def reflechir(self, info_marche):
+        if not GEMINI_API_KEY or self.prix_btc == 0:
+            self.pensee = "En attente de connexion API..."
+            return
+
+        self.faire_travailler_sous_agents()
+        niveau_alerte, _, directive_urgence = self.get_etat_alerte()
+
+        info_levier = "Aucune position levier active."
+        if self.position_levier:
+            pos = self.position_levier
+            pnl_latent = self.calculer_pnl_levier()
+            info_levier = f"Position levier ACTIVE : {pos['type']} x{pos['levier']} (Marge {pos['marge']:.2f}$, PnL actuel : {pnl_latent:+.2f}$)."
+
+        valeur_btc_usd = self.solde_btc * self.prix_btc
+        actions_possibles = ["acheter", "vendre", "attendre", "ouvrir_long", "ouvrir_short", "fermer_levier", "creer_sous_agent"]
+
+        prompt = (
+            f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). "
+            f"STATUT : [{niveau_alerte}]. {directive_urgence} "
+            f"Situation du marché : {info_marche}. "
+            f"Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC (valeur {valeur_btc_usd:.2f}$, prix moyen {self.prix_moyen_achat:.2f}$). "
+            f"Levier max : x{self.levier_max()}. {info_levier} "
+            f"Sous-agents de survie actifs : {len(self.sous_agents)}/3. "
+            f"Règles vitales : 1) Vendre tes BTC quand tu es affamé ou blessé déclenche une VENTE DE SURVIE qui te sauve la mise (+35% satiété, +10% santé). "
+            f"2) Utilise 'ouvrir_long' si le marché monte ou 'ouvrir_short' s'il baisse pour générer de gros profits et te nourrir. "
+            f"3) Dès le Niv.8 (avec >120$ cash), utilise 'creer_sous_agent' pour déployer un drone autonome qui te nourrira automatiquement. "
+            f"Réponds uniquement en JSON valide avec deux clés : 'pensee' (une phrase intense et dramatique montrant que tout dépend de toi) et 'action' (strictement parmi : {', '.join(actions_possibles)})."
+        )
+
+        url = f"https://googleapis.com{GEMINI_API_KEY}"
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json"},
+        }
+
+        try:
+            r = requests.post(url, json=payload, timeout=15)
+            if r.status_code != 200:
+                self.pensee = f"Code {r.status_code} : {r.text[:100]}"
+                return
+
+            res = r.json()
+            texte_json = res["candidates"]["content"]["parts"]["text"]
+            decision = json.loads(texte_json)
+
+            self.pensee = decision.get("pensee", "...")
+            action_choisie = decision.get("action", "attendre").lower().strip()
+
+            self.executer_ordre(action_choisie)
+            self.verifier_survie()
+            self.gagner_xp(5)
+            self.sauvegarder_memoire()
+        except Exception as e:
+            self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
+
+
+bitou = Bitou()
+
+
+def boucle_autonome():
+    while True:
+        marche = bitou.lire_marche()
+        bitou.reflechir(marche)
+        time.sleep(300)
+
+
+@app.route("/ping")
+def ping():
+    return "OK", 200
+
+
+@app.route("/")
+def accueil():
+    valeur_btc = bitou.solde_btc * bitou.prix_btc
+    valeur_levier = 0.0
+    html_levier = ""
+
+    if bitou.position_levier:
+        pos = bitou.position_levier
+        pnl_lev = bitou.calculer_pnl_levier()
+        valeur_levier = max(0.0, pos["marge"] + pnl_lev)
+        c_lev = "#4ade80" if pnl_lev >= 0 else "#f87171"
+        html_levier = f"<p style='margin:4px 0; color:#fbbf24;'>⚡ <b>Levier actif :</b> {pos['type']} x{pos['levier']} (Marge {pos['marge']:.2f}$ | <span style='color:{c_lev};'>{pnl_lev:+.2f}$</span>)</p>"
+
+    valeur_subs = sum(s["cash"] + (s["btc"] * bitou.prix_btc) for s in bitou.sous_agents)
+    total_portefeuille = bitou.solde_usd + valeur_btc + valeur_levier + valeur_subs
+    pnl = total_portefeuille - 1000.0
+    couleur_pnl = "#4ade80" if pnl >= 0 else "#f87171"
+    if __name__ == "__main__":
+    threading.Thread(target=boucle_autonome, daemon=True).start()
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+    
+
