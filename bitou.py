@@ -204,7 +204,7 @@ class Bitou:
             self.position_levier = None
             self.sous_agents = []
             self.derniere_action = "💀 EXTINCTION : Bitou a succombé. Réinitialisation au Niv.1."
-    def executer_ordre(self, action):
+            def executer_ordre(self, action):
         frais = 0.001
 
         if action == "acheter" and self.solde_usd >= 20.0 and self.prix_btc > 0:
@@ -408,9 +408,4 @@ def accueil():
     total_portefeuille = bitou.solde_usd + valeur_btc + valeur_levier + valeur_subs
     pnl = total_portefeuille - 1000.0
     couleur_pnl = "#4ade80" if pnl >= 0 else "#f87171"
-    if __name__ == "__main__":
-    threading.Thread(target=boucle_autonome, daemon=True).start()
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
-    
 
