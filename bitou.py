@@ -1,4 +1,101 @@
-  def executer_ordre(self, action):
+import json, os, threading, time
+from flask import Flask
+import requests
+import yfinance as yf
+
+app = Flask(__name__)
+
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
+
+
+class Bitou:
+
+  def __init__(self):
+    self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
+    self.pensee = "Je m'éveille. La survie de tout ce système repose sur mes décisions."
+    self.derniere_action = "Initialisation"
+    self.solde_usd, self.solde_btc, self.prix_moyen_achat = 1000.0, 0.0, 0.0
+    self.position_levier, self.sous_agents = None, []
+    self.prix_btc, self.historique_prix, self.info_marche = 0.0, [], "En attente..."
+    self.charger_memoire()
+
+  def levier_max(self):
+    if self.niveau >= 15: return 10
+    if self.niveau >= 7: return 5
+    if self.niveau >= 3: return 2
+    return 1
+
+  def charger_memoire(self):
+    if not SUPABASE_URL or not SUPABASE_KEY: return
+    try:
+      r = requests.get(f"{SUPABASE_URL}/rest/v1/etat_bitou?id=eq.1&select=*", headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"}, timeout=10)
+      if r.status_code == 200 and r.json():
+        e = next(iter(r.json()))
+        self.niveau, self.xp = e.get("niveau", 1), e.get("xp", 0)
+        self.sante, self.satiete = e.get("sante", 100), e.get("satiete", 80)
+        self.pensee = e.get("pensee", self.pensee)
+        self.derniere_action = e.get("derniere_action", self.derniere_action)
+        if e.get("solde_usd") is not None: self.solde_usd = float(e["solde_usd"])
+        if e.get("solde_btc") is not None: self.solde_btc = float(e["solde_btc"])
+        if e.get("prix_moyen_achat") is not None: self.prix_moyen_achat = float(e["prix_moyen_achat"])
+        if e.get("position_levier"): self.position_levier = e["position_levier"]
+        if e.get("sous_agents"): self.sous_agents = e["sous_agents"]
+    except Exception:
+      pass
+
+  def sauvegarder_memoire(self):
+    if not SUPABASE_URL or not SUPABASE_KEY: return
+    try:
+      url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
+      headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates"}
+      payload = {"id": 1, "niveau": self.niveau, "xp": self.xp, "sante": self.sante, "satiete": self.satiete, "pensee": self.pensee, "derniere_action": self.derniere_action, "solde_usd": round(self.solde_usd, 2), "solde_btc": round(self.solde_btc, 8), "prix_moyen_achat": round(self.prix_moyen_achat, 2), "position_levier": self.position_levier, "sous_agents": self.sous_agents}
+      r = requests.post(url, headers=headers, json=payload, timeout=10)
+      if r.status_code >= 400:
+        payload.pop("position_levier", None)
+        payload.pop("sous_agents", None)
+        requests.post(url, headers=headers, json=payload, timeout=10)
+    except Exception:
+      pass
+
+  def lire_marche(self):
+    try:
+      ticker = yf.Ticker("BTC-USD")
+      prix = ticker.fast_info.get("lastPrice") or float(ticker.history(period="1d", interval="1m")["Close"].iloc[-1])
+      self.prix_btc = float(prix)
+    except Exception as e:
+      self.info_marche = f"Erreur Yahoo Finance : {type(e).__name__}"
+      return self.info_marche
+    self.historique_prix.append(self.prix_btc)
+    if len(self.historique_prix) > 10: self.historique_prix.pop(0)
+    var = ((self.prix_btc - next(iter(self.historique_prix))) / next(iter(self.historique_prix))) * 100 if len(self.historique_prix) > 1 else 0.0
+    self.info_marche = f"Bitcoin : {self.prix_btc:,.2f} $ (Tendance récente : {var:+.2f}%)"
+    return self.info_marche
+
+  def calculer_pnl_levier(self):
+    if not self.position_levier or self.prix_btc <= 0: return 0.0
+    pos = self.position_levier
+    diff = (self.prix_btc - pos["entree"]) / pos["entree"]
+    if pos["type"] == "SHORT": diff = -diff
+    return pos["marge"] * diff * pos["levier"]
+
+  def faire_travailler_sous_agents(self):
+    if not self.sous_agents or self.prix_btc <= 0: return
+    for sub in self.sous_agents:
+      if sub["cash"] > 15 and len(self.historique_prix) >= 2 and self.prix_btc <= self.historique_prix[-2]:
+        mise = sub["cash"] * 0.6
+        sub["btc"] += mise / self.prix_btc
+        sub["prix_achat"] = self.prix_btc
+        sub["cash"] -= mise
+      elif sub["btc"] > 0 and self.prix_btc > sub["prix_achat"] * 1.002:
+        vente = sub["btc"] * self.prix_btc
+        profit = vente - (sub["btc"] * sub["prix_achat"])
+        sub["cash"] += vente
+        sub["btc"] = 0.0
+        sub["profit"] += profit
+        self.satiete = min(100, self.satiete + max(3, int(profit * 8)))
+    def executer_ordre(self, action):
     frais = 0.001
     if action == "acheter" and self.solde_usd >= 20.0 and self.prix_btc > 0:
       mise = self.solde_usd * 0.25
@@ -142,4 +239,4 @@ def accueil():
 if __name__ == "__main__":
   threading.Thread(target=boucle_autonome, daemon=True).start()
   app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-      
+    
