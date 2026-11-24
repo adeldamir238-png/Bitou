@@ -53,17 +53,32 @@ class Bitou:
   def lire_marche(self):
     try:
       ticker = yf.Ticker("BTC-USD")
-      prix = ticker.fast_info.get("lastPrice") or float(ticker.history(period="1d", interval="1m")["Close"].iloc[-1])
-      self.prix_btc = float(prix)
-    except Exception as e:
-      self.info_marche = f"Erreur Yahoo Finance : {type(e).__name__}"
-      return self.info_marche
-    self.historique_prix.append(self.prix_btc)
-    if len(self.historique_prix) > 10: self.historique_prix.pop(0)
-    var = ((self.prix_btc - next(iter(self.historique_prix))) / next(iter(self.historique_prix))) * 100 if len(self.historique_prix) > 1 else 0.0
-    self.info_marche = f"Bitcoin : {self.prix_btc:,.2f} $ (Tendance : {var:+.2f}%)"
-    return self.info_marche
+      hist = ticker.history(period="2d", interval="15m")
+      closes = hist["Close"].dropna()
+      self.prix_btc = float(closes.iloc[-1])
 
+      # Calcul du RSI (14 périodes)
+      delta = closes.diff()
+      gain = delta.clip(lower=0).rolling(14).mean()
+      perte = (-delta.clip(upper=0)).rolling(14).mean()
+      rs = gain / perte
+      rsi = float(100 - (100 / (1 + rs.iloc[-1])))
+
+      # Moyenne mobile (SMA 20) & Variation 24h (96 bougies de 15m)
+      sma20 = float(closes.rolling(20).mean().iloc[-1])
+      prix_24h = float(closes.iloc[-96]) if len(closes) >= 96 else float(closes.iloc[0])
+      var_24h = ((self.prix_btc - prix_24h) / prix_24h) * 100
+      tendance_sma = "HAUSSIÈRE (Prix > SMA20)" if self.prix_btc > sma20 else "BAISSIÈRE (Prix < SMA20)"
+
+      self.historique_prix.append(self.prix_btc)
+      if len(self.historique_prix) > 10: self.historique_prix.pop(0)
+
+      self.info_marche = f"BTC: {self.prix_btc:,.2f}$ | 24h: {var_24h:+.2f}% | RSI: {rsi:.1f} | {tendance_sma}"
+      return self.info_marche
+    except Exception as e:
+      self.info_marche = f"Erreur marché : {type(e).__name__}"
+      return self.info_marche
+      
   def calculer_pnl_levier(self):
     if not self.position_levier or self.prix_btc <= 0: return 0.0
     pos = self.position_levier
@@ -146,6 +161,15 @@ class Bitou:
       self.pensee = "En attente de connexion API..."
       return
     self.faire_travailler_sous_agents()
+    if self.position_levier:
+      pnl_pct = (self.calculer_pnl_levier() / self.position_levier["marge"]) * 100
+      if pnl_pct >= 12.0 or pnl_pct <= -15.0:
+        self.executer_ordre("fermer_levier")
+    if self.solde_btc > 0.00001 and self.prix_moyen_achat > 0:
+      var_spot = ((self.prix_btc - self.prix_moyen_achat) / self.prix_moyen_achat) * 100
+      if var_spot >= 4.0 or var_spot <= -2.5:
+        self.executer_ordre("vendre")
+        
     alerte = "🚨 DANGER DE MORT IMMINENT !" if (self.sante <= 30 or self.satiete == 0) else ("⚠️ FAMINE PROCHE !" if self.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
     prompt = f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {alerte} Tout l'écosystème dépend de ta survie ! {info_marche}. Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f} ({self.solde_btc*self.prix_btc:.2f}$). {info_lev} Sous-agents: {len(self.sous_agents)}/3. Vendre tes BTC quand tu as faim te sauve la mise (+35% satiété). Réponds en JSON valide avec 'pensee' (phrase intense montrant que le monde dépend de toi) et 'action' (parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
