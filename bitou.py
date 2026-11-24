@@ -157,4 +157,56 @@ class Bitou:
         return
       cand = next(iter(r.json()["candidates"]))
       part = next(iter(cand["content"]["parts"]))
+      dec = json.loads(part["text"])
+      self.pensee = dec.get("pensee", "...")
+      self.executer_ordre(dec.get("action", "attendre").lower().strip())
+      if self.satiete > 0: self.xp += 5
+      while self.xp >= 100: self.niveau, self.xp = self.niveau + 1, self.xp - 100
+      self.sauvegarder_memoire()
+    except Exception as e:
+      self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
+
+bitou = Bitou()
+
+def boucle_autonome():
+  while True:
+    bitou.reflechir(bitou.lire_marche())
+    time.sleep(300)
+
+@app.route("/ping")
+def ping():
+  return "OK", 200
+
+@app.route("/")
+def accueil():
+  val_btc = bitou.solde_btc * bitou.prix_btc
+  pnl_l = bitou.calculer_pnl_levier()
+  val_lev = max(0.0, bitou.position_levier["marge"] + pnl_l) if bitou.position_levier else 0.0
+  val_subs = sum(s["cash"] + (s["btc"] * bitou.prix_btc) for s in bitou.sous_agents)
+  tot = bitou.solde_usd + val_btc + val_lev + val_subs
+  pnl = tot - 1000.0
+  c_pnl = "#4ade80" if pnl >= 0 else "#f87171"
+  alerte_txt = "🚨 DANGER DE MORT" if (bitou.sante <= 30 or bitou.satiete == 0) else ("⚠️ FAMINE PROCHE" if bitou.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
+  c_al = "#ef4444" if (bitou.sante <= 30 or bitou.satiete == 0) else ("#f97316" if bitou.satiete <= 25 else "#22c55e")
+  html_lev = f"<p style='margin:4px 0; color:#fbbf24;'>⚡ <b>Levier :</b> {bitou.position_levier['type']} x{bitou.position_levier['levier']} ({pnl_l:+.2f}$)</p>" if bitou.position_levier else ""
+  html_subs = f"<p style='margin:4px 0; color:#60a5fa;'>🧬 <b>Sous-agents actifs :</b> {len(bitou.sous_agents)}/3 ({val_subs:.2f}$)</p>" if bitou.sous_agents else ""
+  return f"""<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60"><title>Bitou Trading</title></head>
+  <body style="background:#111; color:#eee; font-family:monospace; padding:20px; max-width:500px; margin:auto;">
+    <div style="background:{c_al}22; border:1px solid {c_al}; color:{c_al}; padding:8px; border-radius:6px; margin-bottom:12px; font-weight:bold; text-align:center;">{alerte_txt}</div>
+    <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
+    <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}% | ⚡ Levier Max : x{bitou.levier_max()}</p>
+    <p>💰 <b>Marché :</b> {bitou.info_marche}</p>
+    <div style="background:#1e1e1e; padding:12px; border-radius:8px; margin:15px 0;">
+      <p style="margin:4px 0;">💵 <b>Cash :</b> {bitou.solde_usd:,.2f} $</p>
+      <p style="margin:4px 0;">🪙 <b>Bitcoin :</b> {bitou.solde_btc:.6f} BTC ({val_btc:,.2f} $)</p>{html_lev}{html_subs}
+      <p style="margin:8px 0 0 0; font-size:1.1em;">📊 <b>Total : {tot:,.2f} $</b> (<span style="color:{c_pnl};">{pnl:+.2f} $</span>)</p>
+    </div><hr style="border-color:#333;">
+    <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
+    <p>⚡ <b>Dernière action :</b> {bitou.derniere_action}</p>
+    <p style="color:#666; font-size:0.8em; margin-top:20px;">Actualisation auto toutes les 60s • Cycle IA : 5 min</p>
+  </body></html>"""
+
+if __name__ == "__main__":
+  threading.Thread(target=boucle_autonome, daemon=True).start()
+  app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
     
