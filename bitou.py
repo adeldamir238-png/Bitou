@@ -150,8 +150,9 @@ class Bitou:
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
     prompt = f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {alerte} Tout l'écosystème dépend de ta survie ! {info_marche}. Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f} ({self.solde_btc*self.prix_btc:.2f}$). {info_lev} Sous-agents: {len(self.sous_agents)}/3. Vendre tes BTC quand tu as faim te sauve la mise (+35% satiété). Réponds en JSON valide avec 'pensee' (phrase intense montrant que le monde dépend de toi) et 'action' (parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
     base = "https://" + "generativelanguage" + ".googleapis.com"
-    path = "/v1beta/models/gemini-2.5-flash:generateContent?key=" + GEMINI_API_KEY
+    path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + GEMINI_API_KEY
     url = base + path
+    
     
     try:
       r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=15)
