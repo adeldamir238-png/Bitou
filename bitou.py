@@ -185,7 +185,7 @@ class Bitou:
         " décision) et 'action' (choisis strictement parmi : acheter, vendre,"
         " attendre)."
     )
-        self.faire_travailler_sous_agents()
+    self.faire_travailler_sous_agents()
     alerte = "🚨 DANGER DE MORT IMMINENT !" if (self.sante <= 30 or self.satiete == 0) else ("⚠️ FAMINE PROCHE !" if self.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
     prompt = (
