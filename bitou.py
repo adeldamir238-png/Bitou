@@ -185,6 +185,30 @@ class Bitou:
         " décision) et 'action' (choisis strictement parmi : acheter, vendre,"
         " attendre)."
     )
+        self.faire_travailler_sous_agents()
+    alerte = "🚨 DANGER DE MORT IMMINENT !" if (self.sante <= 30 or self.satiete == 0) else ("⚠️ FAMINE PROCHE !" if self.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
+    info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {alerte} "
+        f"Tout l'écosystème dépend de ta survie ! {info_marche}. "
+        f"Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f} ({valeur_btc_usd:.2f}$). {info_lev} "
+        f"Sous-agents: {len(self.sous_agents)}/3 (génèrent de la nourriture). "
+        "Règles: Vendre tes BTC quand tu as faim te sauve la mise (+35% satiété, +10% santé). "
+        "Réponds en JSON valide avec 'pensee' (phrase intense montrant que le monde dépend de toi) et 'action' "
+        "(strictement parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
+    )    self.faire_travailler_sous_agents()
+    alerte = "🚨 DANGER DE MORT IMMINENT !" if (self.sante <= 30 or self.satiete == 0) else ("⚠️ FAMINE PROCHE !" if self.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
+    info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {alerte} "
+        f"Tout l'écosystème dépend de ta survie ! {info_marche}. "
+        f"Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f} ({valeur_btc_usd:.2f}$). {info_lev} "
+        f"Sous-agents: {len(self.sous_agents)}/3 (génèrent de la nourriture). "
+        "Règles: Vendre tes BTC quand tu as faim te sauve la mise (+35% satiété, +10% santé). "
+        "Réponds en JSON valide avec 'pensee' (phrase intense montrant que le monde dépend de toi) et 'action' "
+        "(strictement parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
+    )
+    
 
     url = "".join([
         "https://generativelanguage.googleapis",
