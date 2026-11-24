@@ -1,278 +1,198 @@
-import json
-import os
-import threading
 import time
-from flask import Flask
-import requests
-import yfinance as yf
+from dataclasses import dataclass, field
+from typing import List, Optional
 
-app = Flask(__name__)
+@dataclass
+class Position:
+    type: str          # "LONG" ou "SHORT"
+    entry_price: float
+    amount_usd: float  # Marge engagée
+    leverage: int = 1
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
+@dataclass
+class BitouAgent:
+    name: str
+    role: str = "ALPHA"          # ALPHA, SCALPER, SHORTER, HODLER
+    level: int = 1
+    xp: int = 0
+    health: float = 100.0
+    satiety: float = 100.0
+    cash: float = 1000.0
+    btc_balance: float = 0.0
+    avg_buy_price: float = 0.0
+    position: Optional[Position] = None
+    sub_agents: List['BitouAgent'] = field(default_factory=list)
+    is_alive: bool = True
 
+    def max_leverage(self) -> int:
+        """Débloque le levier selon le niveau."""
+        if self.level >= 15: return 10
+        if self.level >= 7: return 5
+        if self.level >= 3: return 2
+        return 1
 
-class Bitou:
+    def add_xp(self, amount: int):
+        """Gère la montée de niveau."""
+        if self.satiety <= 0:
+            return  # Pas d'XP si affamé
+        self.xp += amount
+        while self.xp >= 100:
+            self.xp -= 100
+            self.level += 1
+            self.health = min(100.0, self.health + 20.0) # Soin au passage de niveau
 
-  def __init__(self):
-    self.niveau = 1
-    self.xp = 0
-    self.sante = 100
-    self.satiete = 80
-    self.pensee = "Prêt à analyser le marché avec mes 1 000 $ virtuels !"
-    self.derniere_action = "Initialisation"
+    # --- 1. CYCLE DE SURVIE (Toutes les 5 min) ---
+    def run_survival_cycle(self, btc_price: float) -> str:
+        if not self.is_alive:
+            return f"{self.name} est mort."
 
-    self.solde_usd = 1000.0
-    self.solde_btc = 0.0
-    self.prix_moyen_achat = 0.0
+        # Coût métabolique (x2 si une position à levier est ouverte)
+        drain = 2.0 if (self.position and self.position.leverage > 1) else 1.0
+        self.satiety = max(0.0, self.satiety - drain)
 
-    self.prix_btc = 0.0
-    self.historique_prix = []
-    self.info_marche = "En attente..."
-    self.charger_memoire()
+        status_msg = "Cycle normal."
 
-  def charger_memoire(self):
-    if not SUPABASE_URL or not SUPABASE_KEY:
-      return
-    try:
-      url = f"{SUPABASE_URL}/rest/v1/etat_bitou?id=eq.1&select=*"
-      headers = {
-          "apikey": SUPABASE_KEY,
-          "Authorization": f"Bearer {SUPABASE_KEY}",
-      }
-      r = requests.get(url, headers=headers, timeout=10)
-      if r.status_code != 200:
-        return
-      data = r.json()
-      if data and isinstance(data, list) and len(data) > 0:
-        etat = next(iter(data))
-        self.niveau = etat.get("niveau", 1)
-        self.xp = etat.get("xp", 0)
-        self.sante = etat.get("sante", 100)
-        self.satiete = etat.get("satiete", 80)
-        self.pensee = etat.get("pensee", self.pensee)
-        self.derniere_action = etat.get(
-            "derniere_action", self.derniere_action
-        )
-        if etat.get("solde_usd") is not None:
-          self.solde_usd = float(etat["solde_usd"])
-        if etat.get("solde_btc") is not None:
-          self.solde_btc = float(etat["solde_btc"])
-        if etat.get("prix_moyen_achat") is not None:
-          self.prix_moyen_achat = float(etat["prix_moyen_achat"])
-    except Exception:
-      pass
+        # Conséquences si satiété à 0
+        if self.satiety == 0:
+            self.health = max(0.0, self.health - 5.0)
+            status_msg = "ALERTE FAMINE : Perte de 5% de santé !"
 
-  def sauvegarder_memoire(self):
-    if not SUPABASE_URL or not SUPABASE_KEY:
-      return
-    try:
-      url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
-      headers = {
-          "apikey": SUPABASE_KEY,
-          "Authorization": f"Bearer {SUPABASE_KEY}",
-          "Content-Type": "application/json",
-          "Prefer": "resolution=merge-duplicates",
-      }
-      payload = {
-          "id": 1,
-          "niveau": self.niveau,
-          "xp": self.xp,
-          "sante": self.sante,
-          "satiete": self.satiete,
-          "pensee": self.pensee,
-          "derniere_action": self.derniere_action,
-          "solde_usd": round(self.solde_usd, 2),
-          "solde_btc": round(self.solde_btc, 8),
-          "prix_moyen_achat": round(self.prix_moyen_achat, 2),
-      }
-      r = requests.post(url, headers=headers, json=payload, timeout=10)
-      if r.status_code >= 400:
-        payload_base = {
-            "id": 1,
-            "niveau": self.niveau,
-            "xp": self.xp,
-            "sante": self.sante,
-            "satiete": self.satiete,
-            "pensee": self.pensee,
-            "derniere_action": self.derniere_action,
-        }
-        requests.post(url, headers=headers, json=payload_base, timeout=10)
-    except Exception:
-      pass
+            # Mode Panique sous 20% de santé : vente forcée de BTC pour survivre
+            if self.health <= 20.0 and self.btc_balance > 0:
+                self.sell_spot(btc_price, fraction=0.5, panic=True)
+                status_msg = "PANIQUE : Vente forcée de 50% des BTC pour acheter de la nourriture !"
 
-  def lire_marche(self):
-    try:
-      ticker = yf.Ticker("BTC-USD")
-      prix = ticker.fast_info.get("lastPrice")
-      if not prix:
-        hist = ticker.history(period="1d", interval="1m")
-        prix = float(hist["Close"].iloc[-1])
-      self.prix_btc = float(prix)
-    except Exception as e:
-      self.info_marche = f"Erreur Yahoo Finance : {type(e).__name__}"
-      return self.info_marche
+        if self.health <= 0:
+            self.is_alive = False
+            status_msg = f"GAME OVER : {self.name} a succombé."
 
-    self.historique_prix.append(self.prix_btc)
-    if len(self.historique_prix) > 10:
-      self.historique_prix.pop(0)
+        # Faire tourner les sous-agents
+        for sub in self.sub_agents:
+            if sub.is_alive:
+                sub.run_survival_cycle(btc_price)
 
-    variation = 0.0
-    if len(self.historique_prix) > 1:
-      premier = next(iter(self.historique_prix))
-      variation = ((self.prix_btc - premier) / premier) * 100
+        return status_msg
 
-    self.info_marche = (
-        f"Bitcoin : {self.prix_btc:,.2f} $ (Tendance récente :"
-        f" {variation:+.2f}%)"
-    )
-    return self.info_marche
-
-  def executer_ordre(self, action):
-    frais = 0.001
-    if action == "acheter" and self.solde_usd >= 20.0 and self.prix_btc > 0:
-      montant_investi = self.solde_usd * 0.25
-      btc_achetes = (montant_investi * (1 - frais)) / self.prix_btc
-
-      valeur_totale_btc = (
-          self.solde_btc * self.prix_moyen_achat
-      ) + montant_investi
-      self.solde_btc += btc_achetes
-      self.prix_moyen_achat = valeur_totale_btc / self.solde_btc
-      self.solde_usd -= montant_investi
-
-      self.derniere_action = (
-          f"ACHAT de {btc_achetes:.6f} BTC à {self.prix_btc:,.2f} $"
-      )
-      self.satiete = min(100, self.satiete + 5)
-
-    elif action == "vendre" and self.solde_btc > 0.00001 and self.prix_btc > 0:
-      valeur_vente = (self.solde_btc * self.prix_btc) * (1 - frais)
-      cout_achat = self.solde_btc * self.prix_moyen_achat
-      profit = valeur_vente - cout_achat
-
-      self.solde_usd += valeur_vente
-      self.solde_btc = 0.0
-      self.prix_moyen_achat = 0.0
-
-      if profit > 0:
-        self.derniere_action = f"VENTE GAGNANTE (+{profit:.2f} $)"
-        self.satiete = min(100, self.satiete + 15)
-        self.sante = min(100, self.sante + 5)
-        self.xp += 25
-      else:
-        self.derniere_action = f"VENTE À PERTE ({profit:.2f} $)"
-        self.sante = max(10, self.sante - 10)
-        self.xp += 5
-    else:
-      self.derniere_action = "Attente (Observation)"
-      self.satiete = max(0, self.satiete - 1)
-
-  def reflechir(self, info_marche):
-    if not GEMINI_API_KEY or self.prix_btc == 0:
-      self.pensee = "En attente de connexion API..."
-      return
-
-    valeur_btc_usd = self.solde_btc * self.prix_btc
-    prompt = (
-        f"Tu es Bitou, un bot de trading Tamagotchi (Niv.{self.niveau},"
-        f" Santé:{self.sante}%, Satiété:{self.satiete}%). {info_marche}."
-        f" Portefeuille : {self.solde_usd:.2f} $ en cash et {self.solde_btc:.6f}"
-        f" BTC (valeur {valeur_btc_usd:.2f} $, prix moyen d'achat"
-        f" {self.prix_moyen_achat:.2f} $). Réponds uniquement en JSON valide"
-        " avec deux clés : 'pensee' (une phrase courte et vivante sur ta"
-        " décision) et 'action' (choisis strictement parmi : acheter, vendre,"
-        " attendre)."
-    )
-
-    url = "".join([
-        "https://generativelanguage.googleapis",
-        ".com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=",
-        GEMINI_API_KEY,
-    ]).strip()
-
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json"},
-    }
-
-    try:
-      r = requests.post(url, json=payload, timeout=15)
-      if r.status_code != 200:
-        self.pensee = f"Code {r.status_code} : {r.text[:100]}"
-        return
-
-      res = r.json()
-      candidat = next(iter(res["candidates"]))
-      partie = next(iter(candidat["content"]["parts"]))
-      decision = json.loads(partie["text"])
-
-      self.pensee = decision.get("pensee", "...")
-      action_choisie = decision.get("action", "attendre").lower().strip()
-
-      self.executer_ordre(action_choisie)
-
-      self.xp += 5
-      if self.xp >= 100:
-        self.niveau += 1
-        self.xp = 0
-      self.sauvegarder_memoire()
-    except Exception as e:
-      self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
-
-
-bitou = Bitou()
-
-
-def boucle_autonome():
-  while True:
-    marche = bitou.lire_marche()
-    bitou.reflechir(marche)
-    time.sleep(300)
-
-
-@app.route("/ping")
-def ping():
-  return "OK", 200
-
-
-@app.route("/")
-def accueil():
-  valeur_btc = bitou.solde_btc * bitou.prix_btc
-  total_portefeuille = bitou.solde_usd + valeur_btc
-  pnl = total_portefeuille - 1000.0
-  couleur_pnl = "#4ade80" if pnl >= 0 else "#f87171"
-
-  return f"""
-    <html>
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta http-equiv="refresh" content="60">
-        <title>Bitou Trading</title>
-    </head>
-    <body style="background:#111; color:#eee; font-family:monospace; padding:20px; max-width:500px; margin:auto;">
-        <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
-        <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}%</p>
-        <hr style="border-color:#333;">
-        <p>💰 <b>Marché :</b> {bitou.info_marche}</p>
-        <div style="background:#1e1e1e; padding:12px; border-radius:8px; margin:15px 0;">
-            <p style="margin:4px 0;">💵 <b>Cash :</b> {bitou.solde_usd:,.2f} $</p>
-            <p style="margin:4px 0;">🪙 <b>Bitcoin :</b> {bitou.solde_btc:.6f} BTC ({valeur_btc:,.2f} $)</p>
-            <p style="margin:8px 0 0 0; font-size:1.1em;">📊 <b>Total : {total_portefeuille:,.2f} $</b> (<span style="color:{couleur_pnl};">{pnl:+.2f} $</span>)</p>
-        </div>
-        <hr style="border-color:#333;">
-        <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
-        <p>⚡ <b>Dernière action :</b> {bitou.derniere_action}</p>
-        <p style="color:#666; font-size:0.8em; margin-top:20px;">Actualisation auto toutes les 60s • Cycle IA : 5 min</p>
-    </body>
-    </html>
-    """
-
-
-if __name__ == "__main__":
-  threading.Thread(target=boucle_autonome, daemon=True).start()
-  port = int(os.environ.get("PORT", 10000))
-  app.run(host="0.0.0.0", port=port)
+    # --- 2. TRADING SPOT (Achat / Revente classique) ---
+    def buy_spot(self, btc_price: float, usd_amount: float) -> str:
+        if usd_amount > self.cash or usd_amount <= 0:
+            return "Fonds insuffisants."
         
+        btc_bought = usd_amount / btc_price
+        total_cost = (self.btc_balance * self.avg_buy_price) + usd_amount
+        self.btc_balance += btc_bought
+        self.avg_buy_price = total_cost / self.btc_balance
+        self.cash -= usd_amount
+        
+        self.satiety = max(0.0, self.satiety - 1.0) # Chasser demande un peu d'énergie
+        self.add_xp(10)
+        return f"Achat Spot de {btc_bought:.6f} BTC à {btc_price}$."
+
+    def sell_spot(self, btc_price: float, fraction: float = 1.0, panic: bool = False) -> str:
+        if self.btc_balance <= 0:
+            return "Aucun BTC à vendre."
+        
+        btc_to_sell = self.btc_balance * fraction
+        usd_received = btc_to_sell * btc_price
+        profit = (btc_price - self.avg_buy_price) * btc_to_sell
+
+        self.btc_balance -= btc_to_sell
+        self.cash += usd_received
+
+        if panic:
+            # Nourriture d'urgence achetée avec le cash récupéré
+            self.satiety = min(100.0, self.satiety + 25.0)
+            return f"Vente panique : +{usd_received:.2f}$ récupérés, satiété remontée à {self.satiety}%."
+
+        if profit > 0:
+            # Le profit nourrit Bitou (ex: +10% satiété par dollar gagné)
+            food = min(100.0, profit * 10.0)
+            self.satiety = min(100.0, self.satiety + food)
+            self.add_xp(int(profit * 5) + 15)
+            self._pay_tribute_to_alpha(profit)
+            return f"Vente gagnante (+{profit:.2f}$) ! Satiété +{food:.1f}%."
+        else:
+            # Vendre à perte stresse Bitou
+            self.health = max(0.0, self.health - 5.0)
+            return f"Vente à perte ({profit:.2f}$). Stress : -5% santé."
+
+    # --- 3. TRADING À LEVIER (Long / Short) ---
+    def open_leverage(self, pos_type: str, btc_price: float, usd_margin: float, leverage: int) -> str:
+        if self.position is not None:
+            return "Une position est déjà ouverte."
+        if leverage > self.max_leverage():
+            return f"Niveau insuffisant pour le levier x{leverage} (Max: x{self.max_leverage()})."
+        if usd_margin > self.cash:
+            return "Cash insuffisant pour la marge."
+
+        self.cash -= usd_margin
+        self.position = Position(type=pos_type.upper(), entry_price=btc_price, amount_usd=usd_margin, leverage=leverage)
+        return f"Ouverture {pos_type} x{leverage} avec {usd_margin}$ à {btc_price}$."
+
+    def close_leverage(self, btc_price: float) -> str:
+        if not self.position:
+            return "Aucune position ouverte."
+
+        pos = self.position
+        price_diff_pct = (btc_price - pos.entry_price) / pos.entry_price
+        if pos.type == "SHORT":
+            price_diff_pct = -price_diff_pct
+
+        pnl = pos.amount_usd * price_diff_pct * pos.leverage
+        returned_cash = max(0.0, pos.amount_usd + pnl)
+        self.cash += returned_cash
+        self.position = None
+
+        if pnl > 0:
+            food = min(100.0, pnl * 12.0) # Le levier nourrit encore mieux
+            self.satiety = min(100.0, self.satiety + food)
+            self.add_xp(int(pnl * 10 * pos.leverage)) # Bonus d'XP adrénaline
+            self._pay_tribute_to_alpha(pnl)
+            return f"Fermeture {pos.type} gagnante (+{pnl:.2f}$) ! Satiété +{food:.1f}%."
+        else:
+            # Dégâts proportionnels à la perte
+            damage = min(40.0, abs(pnl / pos.amount_usd) * 30.0)
+            self.health = max(0.0, self.health - damage)
+            return f"Fermeture {pos.type} en perte ({pnl:.2f}$). Dégâts : -{damage:.1f}% santé !"
+
+    # --- 4. SOUS-AGENTS (Création & Synergie) ---
+    def spawn_sub_agent(self, name: str, role: str, seed_cash: float = 200.0) -> str:
+        if self.role != "ALPHA":
+            return "Seul le Bitou principal peut créer des sous-agents."
+        if self.level < 10 or self.health < 80 or self.satiety < 50:
+            return "Conditions non remplies (Requis : Niv.10, Santé > 80%, Satiété > 50%)."
+        if self.cash < seed_cash:
+            return "Cash insuffisant pour financer le sous-agent."
+
+        # Coût de création (Mitose)
+        self.cash -= seed_cash
+        self.satiety -= 40.0
+        
+        child = BitouAgent(name=name, role=role, cash=seed_cash)
+        # On lie une référence vers le père pour les taxes (simplifié ici)
+        child._alpha_ref = self 
+        self.sub_agents.append(child)
+        return f"Sous-agent {name} ({role}) créé avec {seed_cash}$ ! Satiété père -40%."
+
+    def _pay_tribute_to_alpha(self, profit: float):
+        """Les sous-agents reversent 10% de leurs profits en nourriture au père."""
+        if hasattr(self, '_alpha_ref') and self._alpha_ref.is_alive:
+            tribute_food = profit * 2.0
+            self._alpha_ref.satiety = min(100.0, self._alpha_ref.satiety + tribute_food)
+
+    # --- 5. GÉNÉRATEUR DE CONTEXTE POUR TON IA ---
+    def get_ai_prompt_context(self, btc_price: float, trend_pct: float) -> str:
+        total_val = self.cash + (self.btc_balance * btc_price)
+        pos_info = f"{self.position.type} x{self.position.leverage}" if self.position else "Aucune"
+        
+        return f"""
+        Tu es {self.name} (Rôle: {self.role}, Niveau {self.level}, XP {self.xp}/100).
+        État vital : Santé {self.health:.0f}% | Satiété {self.satiety:.0f}%.
+        Portefeuille : Cash {self.cash:.2f}$ | BTC {self.btc_balance:.6f} | Total {total_val:.2f}$.
+        Position levier active : {pos_info} (Levier max autorisé : x{self.max_leverage()}).
+        Marché actuel : Bitcoin à {btc_price}$ (Tendance récente : {trend_pct}%).
+        
+        Règles de survie : Si ta satiété tombe à 0%, tu perds de la santé. Faire du profit te nourrit.
+        Choisis ton action parmi : [ATTENDRE, ACHETER_SPOT, VENDRE_SPOT, OUVRIR_LONG, OUVRIR_SHORT, FERMER_POSITION, CREER_SOUS_AGENT] et exprime ta pensée en une phrase courte et vivante.
+        """
+      
