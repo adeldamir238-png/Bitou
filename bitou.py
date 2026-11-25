@@ -49,7 +49,7 @@ class Bitou:
         if r.status_code >= 400:
           self.pensee += f" [Err DB {r.status_code}]"
       except Exception:
-      pass
+       pass
 
       
 
