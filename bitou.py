@@ -38,8 +38,8 @@ class Bitou:
         self.solde_btc = float(e.get("solde_btc", 0.0))
         self.prix_moyen_achat = float(e.get("prix_moyen_achat", 0.0))
         self.derniere_action = f"💾 Mémoire restaurée (Niv.{self.niveau})"
-    except Exception:
-      pass
+      except Exception:
+        pass
       
 
   def sauvegarder_memoire(self):
