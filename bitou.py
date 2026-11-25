@@ -38,18 +38,36 @@ class Bitou:
         if e.get("sous_agents"): self.sous_agents = e["sous_agents"]
     except Exception: pass
 
-  def sauvegarder_memoire(self):
-    if not SUPABASE_URL or not SUPABASE_KEY: return
+    def sauvegarder_memoire(self):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+      return
     try:
       url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
-      headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates"}
-      payload = {"id": 1, "niveau": self.niveau, "xp": self.xp, "sante": self.sante, "satiete": self.satiete, "pensee": self.pensee, "derniere_action": self.derniere_action, "solde_usd": round(self.solde_usd, 2), "solde_btc": round(self.solde_btc, 8), "prix_moyen_achat": round(self.prix_moyen_achat, 2), "position_levier": self.position_levier, "sous_agents": self.sous_agents}
-      r = requests.post(url, headers=headers, json=payload, timeout=10)
+      headers = {
+          "apikey": SUPABASE_KEY,
+          "Authorization": f"Bearer {SUPABASE_KEY}",
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates",
+      }
+      # 1. Sauvegarde garantie des données vitales (Niveau, XP, Soldes)
+      payload_vital = {
+          "id": 1,
+          "niveau": self.niveau,
+          "xp": self.xp,
+          "sante": self.sante,
+          "satiete": self.satiete,
+          "pensee": self.pensee,
+          "derniere_action": self.derniere_action,
+          "solde_usd": round(self.solde_usd, 2),
+          "solde_btc": round(self.solde_btc, 8),
+          "prix_moyen_achat": round(self.prix_moyen_achat, 2),
+      }
+      r = requests.post(url, headers=headers, json=payload_vital, timeout=10)
       if r.status_code >= 400:
-        payload.pop("position_levier", None)
-        payload.pop("sous_agents", None)
-        requests.post(url, headers=headers, json=payload, timeout=10)
-    except Exception: pass
+        self.pensee += f" [Err DB {r.status_code}]"
+    except Exception:
+      pass
+      
 
   def lire_marche(self):
     try:
