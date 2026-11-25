@@ -48,7 +48,7 @@ class Bitou:
         r = requests.post(url, headers=headers, json=payload_vital, timeout=10)
         if r.status_code >= 400:
           self.pensee += f" [Err DB {r.status_code}]"
-     except Exception:
+      except Exception:
       pass
 
       
