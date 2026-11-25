@@ -19,7 +19,7 @@ class Bitou:
     self.charger_memoire()
 
   def levier_max(self):
-    return 10 if self.niveau >= 15 else (5 if self.niveau >= 7 else (2 if self.niveau >= 3 else 1))
+    return 10 if self.niveau >= 15 else (5 if self.niveau >= 7 else (2 if self.niveau >= 3 else 2))
 
   def charger_memoire(self):
     if not SUPABASE_URL or not SUPABASE_KEY: return
@@ -172,7 +172,9 @@ class Bitou:
         
     alerte = "🚨 DANGER DE MORT IMMINENT !" if (self.sante <= 30 or self.satiete == 0) else ("⚠️ FAMINE PROCHE !" if self.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
-    prompt = f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {alerte} Tout l'écosystème dépend de ta survie ! {info_marche}. Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f} ({self.solde_btc*self.prix_btc:.2f}$). {info_lev} Sous-agents: {len(self.sous_agents)}/3. RÈGLE DE SURVIE : Rester à 'attendre' quand tu as faim te tue lentement ! Si la tendance est BAISSIÈRE (Prix < SMA20) et que tu n'as pas de position, ouvre un 'ouvrir_short' pour profiter de la baisse et gagner de la nourriture. Si elle est HAUSSIÈRE ou RSI < 35, fais 'acheter' ou 'ouvrir_long'. Réponds en JSON valide avec 'pensee' (phrase intense) et 'action' (parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
+    ton = "Tu es en danger, agis vite pour survivre !" if self.satiete <= 35 or self.sante <= 50 else "Tu es en pleine forme, analyse calmement le marché comme un stratège."
+    prompt = f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {ton} {info_marche}. Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f}. {info_lev} Sous-agents: {len(self.sous_agents)}/3. Si tendance BAISSIÈRE et levier disponible (Levier max x{self.levier_max()}), fais 'ouvrir_short'. Si HAUSSIÈRE ou RSI < 35, fais 'acheter' ou 'ouvrir_long'. Réponds en JSON valide avec 'pensee' (1 phrase adaptée à ton état) et 'action' (parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
+    
     
     base = "https://" + "generativelanguage" + ".googleapis.com"
     path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + GEMINI_API_KEY
