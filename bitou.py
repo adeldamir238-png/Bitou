@@ -22,24 +22,18 @@ class Bitou:
   def levier_max(self):
     return 10 if self.niveau >= 15 else (5 if self.niveau >= 7 else (2 if self.niveau >= 3 else 2))
 
-    def charger_memoire(self):
-      if not SUPABASE_URL or not SUPABASE_KEY: return
-      try:
-      url = f"{SUPABASE_URL}/rest/v1/etat_bitou?select=*&limit=1"
-      headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"}
-      r = requests.get(url, headers=headers, timeout=10)
+  def charger_memoire(self):
+    if not SUPABASE_URL or not SUPABASE_KEY: return
+    try:
+      r = requests.get(f"{SUPABASE_URL}/rest/v1/etat_bitou?select=*&limit=1", headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"}, timeout=10)
       if r.status_code == 200 and len(r.json()) > 0:
         e = next(iter(r.json()))
-        self.niveau = int(e.get("niveau", 1))
-        self.xp = int(e.get("xp", 0))
-        self.sante = int(e.get("sante", 100))
-        self.satiete = int(e.get("satiete", 80))
-        self.solde_usd = float(e.get("solde_usd", 1000.0))
-        self.solde_btc = float(e.get("solde_btc", 0.0))
-        self.prix_moyen_achat = float(e.get("prix_moyen_achat", 0.0))
+        self.niveau, self.xp, self.sante, self.satiete = int(e.get("niveau", 1)), int(e.get("xp", 0)), int(e.get("sante", 100)), int(e.get("satiete", 80))
+        self.solde_usd, self.solde_btc, self.prix_moyen_achat = float(e.get("solde_usd", 1000.0)), float(e.get("solde_btc", 0.0)), float(e.get("prix_moyen_achat", 0.0))
         self.derniere_action = f"💾 Mémoire restaurée (Niv.{self.niveau})"
-      except Exception:
-        pass
+    except Exception:
+      pass
+      
       
 
   def sauvegarder_memoire(self):
