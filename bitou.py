@@ -16,6 +16,7 @@ class Bitou:
     self.solde_usd, self.solde_btc, self.prix_moyen_achat = 1000.0, 0.0, 0.0
     self.position_levier, self.sous_agents = None, []
     self.prix_btc, self.historique_prix, self.info_marche = 0.0, [], "En attente..."
+    self.regles_apprises = "Aucune règle apprise pour le moment. Observer avant d'agir."
     self.charger_memoire()
 
   def levier_max(self):
@@ -156,6 +157,24 @@ class Bitou:
       self.niveau, self.xp, self.sante, self.satiete, self.solde_usd, self.solde_btc, self.position_levier, self.sous_agents = 1, 0, 100, 80, 1000.0, 0.0, None, []
       self.derniere_action = "💀 EXTINCTION : Réinitialisation au Niv.1."
 
+  def lire_toutes_sources(self):
+    sources = []
+    try:
+      fg = requests.get("https://api.alternative." + "me/fng/?limit=1", timeout=5).json()["data"]
+      
+      sources.append(f"Indice Peur/Avidité : {fg['value']}/100 ({fg['value_classification']})")
+    except Exception:
+      pass
+    try:
+      rss = requests.get("https://news.google." + "com/rss/search?q=bitcoin+crypto&hl=fr&gl=FR&ceid=FR:fr", timeout=5).text
+      
+      import re
+      titres = re.findall(r"<title>(.*?)</title>", rss)[1:4]
+      if titres:
+        sources.append("Actus : " + " / ".join(titres))
+    except Exception:
+      pass
+    return " | ".join(sources) if sources else "Sources secondaires indisponibles."
   def reflechir(self, info_marche):
     if not GEMINI_API_KEY or self.prix_btc == 0:
       self.pensee = "En attente de connexion API..."
@@ -174,13 +193,24 @@ class Bitou:
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
     ton = "Tu es en danger, agis vite pour survivre !" if self.satiete <= 35 or self.sante <= 50 else "Tu es en pleine forme, analyse calmement le marché comme un stratège."
     prompt = f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {ton} {info_marche}. Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f}. {info_lev} Sous-agents: {len(self.sous_agents)}/3. Si tendance BAISSIÈRE et levier disponible (Levier max x{self.levier_max()}), fais 'ouvrir_short'. Si HAUSSIÈRE ou RSI < 35, fais 'acheter' ou 'ouvrir_long'. Réponds en JSON valide avec 'pensee' (1 phrase adaptée à ton état) et 'action' (parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
-    
-    
+    infos_externes = self.lire_toutes_sources()
+    memoire_lecons = " | ".join(getattr(self, "historique_trades", [])) or "Aucun trade passé."
+    ton = "Tu es en danger, agis vite pour survivre !" if self.satiete <= 35 or self.sante <= 50 else "Tu es en pleine forme, analyse calmement le marché comme un stratège."
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {ton} "
+        f"DONNÉES TECHNIQUES : {info_marche}. "
+        f"SOURCES EXTERNES : {infos_externes}. "
+        f"TA BIBLE DE TRADING (règles apprises) : {self.regles_apprises}. "
+        f"HISTORIQUE RÉCENT : {memoire_lecons}. "
+        f"Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}. "
+        "Croise toutes ces sources pour décider. Réponds en JSON valide avec 3 clés : "
+        "'pensee' (ton analyse croisée en 1 phrase), "
+        "'action' (parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent), "
+        "et 'nouvelle_regle' (une courte règle de trading mise à jour selon ce que tu viens d'observer)."
+    )
     base = "https://" + "generativelanguage" + ".googleapis.com"
     path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + GEMINI_API_KEY
     url = base + path
-    
-    
     try:
       r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=15)
       if r.status_code != 200:
@@ -190,6 +220,10 @@ class Bitou:
       part = next(iter(cand["content"]["parts"]))
       dec = json.loads(part["text"])
       self.pensee = dec.get("pensee", "...")
+      if dec.get("nouvelle_regle"):
+        self.regles_apprises = dec["nouvelle_regle"][:300]
+    
+        
       self.executer_ordre(dec.get("action", "attendre").lower().strip())
       if self.satiete > 0: self.xp += 5
       while self.xp >= 100: self.niveau, self.xp = self.niveau + 1, self.xp - 100
