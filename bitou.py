@@ -39,7 +39,7 @@ class Bitou:
     except Exception: pass
 
     def sauvegarder_memoire(self):
-    if not SUPABASE_URL or not SUPABASE_KEY:
+      if not SUPABASE_URL or not SUPABASE_KEY:
       return
     try:
       url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
