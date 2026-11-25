@@ -193,11 +193,12 @@ class Bitou:
         
     alerte = "🚨 DANGER DE MORT IMMINENT !" if (self.sante <= 30 or self.satiete == 0) else ("⚠️ FAMINE PROCHE !" if self.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
-    ton = "Tu es en danger, agis vite pour survivre !" if self.satiete <= 35 or self.sante <= 50 else "Tu es en pleine forme, analyse calmement le marché comme un stratège."
-    prompt = f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {ton} {info_marche}. Cash: {self.solde_usd:.2f}$, BTC: {self.solde_btc:.6f}. {info_lev} Sous-agents: {len(self.sous_agents)}/3. Si tendance BAISSIÈRE et levier disponible (Levier max x{self.levier_max()}), fais 'ouvrir_short'. Si HAUSSIÈRE ou RSI < 35, fais 'acheter' ou 'ouvrir_long'. Réponds en JSON valide avec 'pensee' (1 phrase adaptée à ton état) et 'action' (parmi : acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, creer_sous_agent)."
+    ton = "ALERTE MORTELLE : Tu n'as qu'UNE SEULE VIE, si ta santé ou satiété tombe à 0 tu disparaîtras à jamais ! Agis immédiatement !" if self.satiete <= 35 or self.sante <= 50 else "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE (zéro seconde chance). Protège ta santé et ta satiété comme un stratège d'élite."
+    
+    
     infos_externes = self.lire_toutes_sources()
     memoire_lecons = " | ".join(getattr(self, "historique_trades", [])) or "Aucun trade passé."
-    ton = "Tu es en danger, agis vite pour survivre !" if self.satiete <= 35 or self.sante <= 50 else "Tu es en pleine forme, analyse calmement le marché comme un stratège."
+    
     prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {ton} "
         f"DONNÉES TECHNIQUES : {info_marche}. "
