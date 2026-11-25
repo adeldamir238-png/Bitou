@@ -38,7 +38,7 @@ class Bitou:
         if e.get("sous_agents"): self.sous_agents = e["sous_agents"]
     except Exception: pass
 
-    def sauvegarder_memoire(self):
+  def sauvegarder_memoire(self):
       if not SUPABASE_URL or not SUPABASE_KEY:
         return
     try:
