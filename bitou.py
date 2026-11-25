@@ -22,7 +22,7 @@ class Bitou:
   def levier_max(self):
     return 10 if self.niveau >= 15 else (5 if self.niveau >= 7 else (2 if self.niveau >= 3 else 2))
 
-  def charger_memoire(self):
+ def charger_memoire(self):
     if not SUPABASE_URL or not SUPABASE_KEY: return
     try:
       r = requests.get(f"{SUPABASE_URL}/rest/v1/etat_bitou?id=eq.1&select=*", headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"}, timeout=10)
@@ -38,10 +38,10 @@ class Bitou:
         if e.get("sous_agents"): self.sous_agents = e["sous_agents"]
     except Exception: pass
 
-  def sauvegarder_memoire(self):
+ def sauvegarder_memoire(self):
       if not SUPABASE_URL or not SUPABASE_KEY:
         return
-    try:
+      try:
       url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
       headers = {
           "apikey": SUPABASE_KEY,
