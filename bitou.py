@@ -193,7 +193,8 @@ class Bitou:
         
     alerte = "🚨 DANGER DE MORT IMMINENT !" if (self.sante <= 30 or self.satiete == 0) else ("⚠️ FAMINE PROCHE !" if self.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']} (PnL {self.calculer_pnl_levier():+.2f}$)." if self.position_levier else f"Levier max: x{self.levier_max()}."
-    ton = "ALERTE MORTELLE : Tu n'as qu'UNE SEULE VIE, si ta santé ou satiété tombe à 0 tu disparaîtras à jamais ! Agis immédiatement !" if self.satiete <= 35 or self.sante <= 50 else "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE (zéro seconde chance). Protège ta santé et ta satiété comme un stratège d'élite."
+    ton = "URGENCE VITALE : Tu meurs de faim ! 'attendre' te tue à petit feu (0 nourriture). Tu DOIS obligatoirement lancer un trade ('acheter', 'ouvrir_long' ou 'ouvrir_short') pour gagner de la nourriture !" if self.satiete <= 35 else "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE. Protège ta santé et ne laisse jamais ta satiété tomber sous 35%."
+    
     
     
     infos_externes = self.lire_toutes_sources()
