@@ -42,7 +42,7 @@ class Bitou:
       if not SUPABASE_URL or not SUPABASE_KEY:
         return
       try:
-      url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
+        url = f"{SUPABASE_URL}/rest/v1/etat_bitou"
       headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates"}
       payload_vital = {"id": 1, "niveau": self.niveau, "xp": self.xp, "sante": self.sante, "satiete": self.satiete, "pensee": self.pensee, "derniere_action": self.derniere_action, "solde_usd": round(self.solde_usd, 2), "solde_btc": round(self.solde_btc, 8), "prix_moyen_achat": round(self.prix_moyen_achat, 2)}
       r = requests.post(url, headers=headers, json=payload_vital, timeout=10)
