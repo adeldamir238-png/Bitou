@@ -244,7 +244,7 @@ class Bitou:
         self.sante = max(5, self.sante - malus_sante)
         self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
         return False
-  else:
+else:
       self.derniere_action = "Attente (Observation)"
       self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
       if self.satiete == 0:
