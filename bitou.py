@@ -237,12 +237,7 @@ class Bitou:
         self.sante = min(100, self.sante + 10)
         self.xp += max(1, int(35 * pos["levier"] * coef_recompense))
         self.derniere_action = f"🔥 CLÔTURE {pos['type']} (+{pnl:.2f} $)"
-  def enregistrer_lecon(self, lecon):
-    lecon = lecon.strip()[:140]
-    if lecon and lecon not in self.bible_regles:
-      self.bible_regles.insert(0, lecon)
-      self.bible_regles = self.bible_regles[:8]
-      self.regles_apprises = " | ".join(self.bible_regles)
+  
       
         return True
     else:
@@ -260,6 +255,13 @@ class Bitou:
         self.solde_usd, self.solde_btc, self.position_levier, self.sous_agents = 1000.0, 0.0, None, []
         self.derniere_action = "💀 EXTINCTION : Réinitialisation au Niv.1."
       return False
+  def enregistrer_lecon(self, lecon):
+    lecon = lecon.strip()[:140]
+    if lecon and lecon not in self.bible_regles:
+      self.bible_regles.insert(0, lecon)
+      self.bible_regles = self.bible_regles[:8]
+      self.regles_apprises = " | ".join(self.bible_regles)
+        
 
   def reflechir(self, info_marche):
     if not GEMINI_API_KEY or self.prix_btc == 0:
