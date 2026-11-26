@@ -460,14 +460,18 @@ def ping():
   return "OK", 200
 
 def calculer_cursus(niveau, gagnes, totaux):
-  taux = (gagnes / totaux * 100) if totaux > 0 else 0
-  if niveau >= 15 and taux >= 60:
-    return f"🎓 Master Trading ({gagnes}/{totaux} • {taux:.0f}%)"
+  taux = (gagnes / totaux * 100) if totaux > 0 else 50.0
+  moyenne = round(min(20.0, max(5.0, (taux / 5.0) + (niveau * 0.4))), 1)
+  if niveau >= 15 and moyenne >= 14:
+    etape = "🎓 Master Finance & Algo"
   elif niveau >= 7:
-    return f"📘 Licence Finance ({gagnes}/{totaux} • {taux:.0f}%)"
+    etape = "📘 Licence Marchés"
   elif niveau >= 3:
-    return f"📙 DEUG Marchés ({gagnes}/{totaux} • {taux:.0f}%)"
-  return f"🎒 Première Année ({gagnes}/{totaux} • {taux:.0f}%)"
+    etape = "📙 DEUG Trading"
+  else:
+    etape = "🎒 Première Année"
+  return {"etape": etape, "moyenne": moyenne}
+  
   
 @app.route("/")
 def accueil():
