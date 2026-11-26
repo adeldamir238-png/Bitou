@@ -1,5 +1,5 @@
 import json, os, re, threading, time
-from flask import Flask
+from flask import Flask, request, redirect
 import requests
 import yfinance as yf
 
@@ -7,6 +7,13 @@ app = Flask(__name__)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
+
+THEMES_ETUDE = {
+    "chandeliers": {"nom": "🕯️ Chandeliers & Volume", "wiki": "Chandelier_japonais", "desc": "Pression acheteuse/vendeuse et volumes"},
+    "risque": {"nom": "🛡️ Gestion du Risque", "wiki": "Gestion_du_risque", "desc": "Stop-loss fin et réduction des pertes de Santé"},
+    "technique": {"nom": "📊 Analyse Technique", "wiki": "Bandes_de_Bollinger", "desc": "Bandes de Bollinger, MACD et filtres de signaux"},
+    "macro": {"nom": "🌍 Macro & Sentiment", "wiki": "Analyse_fondamentale", "desc": "Indice Peur/Avidité, actus et corrélation Dollar"},
+}
 
 
 def calculer_cursus(niveau, gagnes, totaux):
@@ -34,10 +41,50 @@ class Bitou:
     self.trades_gagnes, self.trades_totaux = 0, 0
     self.journal_actions = []
     self.courbe_capital = [1000.0]
-    
+    self.info_mentor = ""
+    self.bilan_mentor = "Aucune info envoyée pour le moment."
+    self.skills = {
+        "chandeliers": {"niv": 0, "xp": 0},
+        "risque": {"niv": 0, "xp": 0},
+        "technique": {"niv": 0, "xp": 0},
+        "macro": {"niv": 0, "xp": 0},
+    }
     self.dernier_tick = 0.0
     self.verrou = threading.Lock()
     self.charger_memoire()
+
+  def xp_requis_skill(self, code):
+    niv = self.skills[code]["niv"]
+    return 100 * (2 ** niv)
+
+  def etudier_theme(self, code):
+    if code not in self.skills or self.xp < 10 or self.skills[code]["niv"] >= 3:
+      return False
+    self.xp -= 10
+    sk = self.skills[code]
+    sk["xp"] += 10
+    req = self.xp_requis_skill(code)
+    up = False
+    if sk["xp"] >= req:
+      sk["niv"] += 1
+      sk["xp"] = 0
+      up = True
+    try:
+      w_title = THEMES_ETUDE[code]["wiki"]
+      r = requests.get(f"https://wikipedia.org{w_title}", headers={"User-Agent": "BitouBot/1.0"}, timeout=5)
+      if r.status_code == 200:
+        extrait = r.json().get("extract", "")[:180]
+        if extrait:
+          self.regles_apprises = f"[{THEMES_ETUDE[code]['nom']} Niv.{sk['niv']}] {extrait}..."
+    except Exception:
+      pass
+    heure = time.strftime("%H:%M")
+    msg = f"🎓 {THEMES_ETUDE[code]['nom']} passe Niv.{sk['niv']} !" if up else f"📖 Étude {THEMES_ETUDE[code]['nom']} ({int(sk['xp']/req*100)}%)"
+    self.derniere_action = msg
+    self.journal_actions.insert(0, f"[{heure}] {msg}")
+    self.journal_actions = self.journal_actions[:8]
+    self.sauvegarder_memoire()
+    return True
 
   def levier_max(self):
     return 10 if self.niveau >= 15 else (5 if self.niveau >= 7 else 2)
@@ -106,13 +153,24 @@ class Bitou:
       perte = (-delta.clip(upper=0)).rolling(14).mean()
       rsi = float(100 - (100 / (1 + (gain / perte).iloc[-1])))
       sma20 = float(closes.rolling(20).mean().iloc[-1])
+      std20 = float(closes.rolling(20).std().iloc[-1])
       prix_24h = float(closes.iloc[-96]) if len(closes) >= 96 else float(closes.iloc)
       var_24h = ((self.prix_btc - prix_24h) / prix_24h) * 100
-      tendance = "HAUSSIÈRE (Prix > SMA20)" if self.prix_btc > sma20 else "BAISSIÈRE (Prix < SMA20)"
+      tendance = "HAUSSIÈRE" if self.prix_btc > sma20 else "BAISSIÈRE"
+      extras = []
+      if self.skills["technique"]["niv"] >= 1:
+        extras.append(f"Boll:[{sma20 - 2*std20:,.0f}-{sma20 + 2*std20:,.0f}]")
+      if self.skills["macro"]["niv"] >= 1:
+        try:
+          fg = requests.get("https://alternative.me", timeout=4).json()["data"]
+          extras.append(f"Fear&Greed:{fg['value']}/100")
+        except Exception:
+          pass
       self.historique_prix.append(self.prix_btc)
       if len(self.historique_prix) > 10:
         self.historique_prix.pop(0)
-      self.info_marche = f"BTC: {self.prix_btc:,.2f}$ | 24h: {var_24h:+.2f}% | RSI: {rsi:.1f} | {tendance}"
+      sup = (" | " + " | ".join(extras)) if extras else ""
+      self.info_marche = f"BTC: {self.prix_btc:,.2f}$ | 24h: {var_24h:+.2f}% | RSI: {rsi:.1f} | {tendance}{sup}"
       return self.info_marche
     except Exception as e:
       self.info_marche = f"Erreur marché : {type(e).__name__}"
@@ -127,16 +185,18 @@ class Bitou:
       diff = -diff
     return pos["marge"] * diff * pos["levier"]
 
-  def executer_ordre(self, action):
+  def executer_ordre(self, action, coef_recompense=1.0):
     frais = 0.001
+    malus_sante = 7 if self.skills["risque"]["niv"] >= 3 else (12 if self.skills["risque"]["niv"] >= 1 else 15)
     if action == "acheter" and self.solde_usd >= 20.0 and self.prix_btc > 0:
       mise = self.solde_usd * 0.25
       btc = (mise * (1 - frais)) / self.prix_btc
       self.prix_moyen_achat = ((self.solde_btc * self.prix_moyen_achat) + mise) / (self.solde_btc + btc)
       self.solde_btc += btc
       self.solde_usd -= mise
-      self.satiete = min(100, self.satiete + 5)
+      self.satiete = min(100, self.satiete + max(1, int(5 * coef_recompense)))
       self.derniere_action = f"ACHAT de {btc:.6f} BTC à {self.prix_btc:,.2f} $"
+      return True
     elif action == "vendre" and self.solde_btc > 0.00001 and self.prix_btc > 0:
       vente = (self.solde_btc * self.prix_btc) * (1 - frais)
       profit = vente - (self.solde_btc * self.prix_moyen_achat)
@@ -145,11 +205,15 @@ class Bitou:
       self.trades_totaux += 1
       if profit > 0:
         self.trades_gagnes += 1
-        self.satiete, self.sante, self.xp = min(100, self.satiete + 20), min(100, self.sante + 5), self.xp + 25
+        self.satiete = min(100, self.satiete + max(1, int(20 * coef_recompense)))
+        self.sante = min(100, self.sante + 5)
+        self.xp += max(1, int(25 * coef_recompense))
         self.derniere_action = f"VENTE GAGNANTE (+{profit:.2f} $)"
+        return True
       else:
-        self.sante, self.xp = max(10, self.sante - 10), self.xp + 5
+        self.sante, self.xp = max(10, self.sante - (malus_sante - 5)), self.xp + 5
         self.derniere_action = f"VENTE À PERTE ({profit:.2f} $)"
+        return False
     elif action in ["ouvrir_long", "ouvrir_short"] and not self.position_levier and self.solde_usd >= 30.0:
       lev = self.levier_max()
       marge = self.solde_usd * 0.30
@@ -157,121 +221,41 @@ class Bitou:
       t = "LONG" if action == "ouvrir_long" else "SHORT"
       self.position_levier = {"type": t, "entree": self.prix_btc, "marge": marge, "levier": lev}
       self.derniere_action = f"⚡ OUVERTURE {t} x{lev} ({marge:.2f} $)"
+      return True
     elif action == "fermer_levier" and self.position_levier:
       pnl, pos = self.calculer_pnl_levier(), self.position_levier
       self.solde_usd += max(0.0, pos["marge"] + pnl)
       self.position_levier = None
       self.trades_totaux += 1
       if pnl > 0:
-        self.trades_gagnes += 1
-        self.satiete, self.sante, self.xp = min(100, self.satiete + 30), min(100, self.sante + 10), self.xp + (35 * pos["levier"])
-        self.derniere_action = f"🔥 CLÔTURE {pos['type']} (+{pnl:.2f} $)"
-      else:
-        self.sante = max(5, self.sante - 15)
-        self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
-    else:
-      self.derniere_action = "Attente (Observation)"
-      self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
-
-    if self.satiete == 0:
-      self.sante = max(0, self.sante - 5)
-      self.derniere_action = "🚨 ALERTE FAMINE : Satiété 0% (-5% Santé) !"
-    if self.sante <= 0:
-      self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
-      self.solde_usd, self.solde_btc, self.position_levier, self.sous_agents = 1000.0, 0.0, None, []
-      self.derniere_action = "💀 EXTINCTION : Réinitialisation au Niv.1."
-
-  def reflechir(self, info_marche):
-    if not GEMINI_API_KEY or self.prix_btc == 0:
-      self.pensee = "En attente de connexion API..."
-      return
-
-    if self.position_levier:
-      pnl_pct = (self.calculer_pnl_levier() / self.position_levier["marge"]) * 100
-      if pnl_pct >= 12.0 or pnl_pct <= -15.0:
-        self.executer_ordre("fermer_levier")
-    if self.solde_btc > 0.00001 and self.prix_moyen_achat > 0:
-      var_spot = ((self.prix_btc - self.prix_moyen_achat) / self.prix_moyen_achat) * 100
-      if var_spot >= 4.0 or var_spot <= -2.5:
-        self.executer_ordre("vendre")
-
-    info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']}." if self.position_levier else f"Aucun levier actif (Max: x{self.levier_max()})."
-    cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
-    prompt = (
-        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). "
-        f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). {cursus['conseil']} "
-        f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}. "
-        "Réponds en JSON valide avec 3 clés : 'pensee' (1 phrase), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle'."
-    )
-
-    for mod in ["gemini-3.5-flash-lite", "gemini-3.8-flash"]:
-          
-      url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
-      
-      
-      try:
-        r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=15)
-        if r.status_code == 503:
-          continue
-        if r.status_code != 200:
-          self.pensee = f"Code {r.status_code} ({mod}) : {r.text[:100]}"
-          break
-        dec = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-
-        self.pensee = dec.get("pensee", "...")     
-        if dec.get("nouvelle_regle"):
-          self.regles_apprises = dec["nouvelle_regle"][:300]
-        self.executer_ordre(dec.get("action", "attendre").lower().strip())
-        if self.satiete > 0:
-          self.xp += 5
-        while self.xp >= 100:
-          self.niveau, self.xp = self.niveau + 1, self.xp - 100
-        self.sauvegarder_memoire()
-        heure = time.strftime("%H:%M")
-        self.journal_actions.insert(0, f"[{heure}] {self.derniere_action}")
-        self.journal_actions = self.journal_actions[:8]
-        tot_actuel = self.solde_usd + (self.solde_btc * self.prix_btc) + (max(0.0, self.position_levier["marge"] + self.calculer_pnl_levier()) if self.position_levier else 0.0)
-        self.courbe_capital.append(round(tot_actuel, 2))
-        if len(self.courbe_capital) > 25:
-          self.courbe_capital.pop(0)
-          
-        break
-      except Exception as e:
-        self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
-        break
-
-  def executer_cycle_si_pret(self):
-    maintenant = time.time()
-    if maintenant - self.dernier_tick >= 240:
-      if self.verrou.acquire(blocking=False):
-        try:
-          self.dernier_tick = maintenant
-          self.reflechir(self.lire_marche())
-        finally:
-          self.verrou.release()
-
-
-bitou = Bitou()
-
-
-def boucle_autonome():
-  while True:
-    bitou.executer_cycle_si_pret()
-    time.sleep(60)
-
-
-threading.Thread(target=boucle_autonome, daemon=True).start()
-
-
-@app.route("/ping")
+    @app.route("/ping")
 def ping():
   bitou.executer_cycle_si_pret()
   return "OK", 200
 
 
+@app.route("/mentor", methods=["POST"])
+def envoyer_mentor():
+  msg = request.form.get("info_mentor", "").strip()
+  if msg:
+    bitou.info_mentor = msg[:220]
+    bitou.bilan_mentor = f"⏳ Info reçue : « {bitou.info_mentor} » (Analyse au prochain cycle)"
+    heure = time.strftime("%H:%M")
+    bitou.journal_actions.insert(0, f"[{heure}] 💬 Conseil envoyé à Bitou")
+    bitou.journal_actions = bitou.journal_actions[:8]
+  return redirect("/?tab=mentor")
+
+
+@app.route("/etudier/<code>", methods=["POST"])
+def route_etudier(code):
+  bitou.etudier_theme(code)
+  return redirect("/?tab=cursus")
+
+
 @app.route("/")
 def accueil():
   bitou.executer_cycle_si_pret()
+  tab_actif = request.args.get("tab", "accueil")
   cursus = calculer_cursus(bitou.niveau, bitou.trades_gagnes, bitou.trades_totaux)
   val_btc = bitou.solde_btc * bitou.prix_btc
   pnl_l = bitou.calculer_pnl_levier()
@@ -281,39 +265,104 @@ def accueil():
   c_pnl = "#4ade80" if pnl >= 0 else "#f87171"
   alerte_txt = "🚨 DANGER DE MORT" if (bitou.sante <= 30 or bitou.satiete == 0) else ("⚠️ FAMINE PROCHE" if bitou.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
   c_al = "#ef4444" if (bitou.sante <= 30 or bitou.satiete == 0) else ("#f97316" if bitou.satiete <= 25 else "#22c55e")
-  html_lev = f"<p style='margin:4px 0; color:#fbbf24;'>⚡ <b>Levier :</b> {bitou.position_levier['type']} x{bitou.position_levier['levier']} ({pnl_l:+.2f}$)</p>" if bitou.position_levier else ""
+  html_lev = f"<div style='margin-top:10px; padding:8px 12px; background:#fbbf2415; border:1px solid #fbbf2444; border-radius:10px; color:#fbbf24; font-size:0.85em;'>⚡ <b>Levier :</b> {bitou.position_levier['type']} x{bitou.position_levier['levier']} ({pnl_l:+.2f} $)</div>" if bitou.position_levier else ""
+
   pts = bitou.courbe_capital if len(bitou.courbe_capital) > 1 else [1000.0, tot]
   mn, mx = min(pts), max(pts)
   span = (mx - mn) if mx != mn else 1.0
-  coords = " ".join(f"{int(i * (440 / max(1, len(pts) - 1)))},{int(65 - ((v - mn) / span) * 55)}" for i, v in enumerate(pts))
-  html_graph = f"<svg viewBox='0 0 440 75' style='width:100%; height:75px; background:#18181b; border-radius:6px; margin-top:12px;'><polyline fill='none' stroke='{c_pnl}' stroke-width='2.5' points='{coords}'/></svg>"
-  lignes_j = "".join(f"<li style='margin:3px 0;'>{a}</li>" for a in bitou.journal_actions) or "<li>En attente du 1er cycle...</li>"
-  html_journal = f"<div style='background:#18181b; padding:10px; border-radius:6px; margin-top:12px;'><p style='margin:0 0 6px 0; color:#94a3b8;'>📜 <b>Historique récent :</b></p><ul style='margin:0; padding-left:18px; font-size:0.85em; color:#cbd5e1;'>{lignes_j}</ul></div>"
-  
-  return f"""<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60"><title>Bitou Trading</title></head>
-  <body style="background:#111; color:#eee; font-family:monospace; padding:20px; max-width:500px; margin:auto;">
-    <div style="background:{c_al}22; border:1px solid {c_al}; color:{c_al}; padding:8px; border-radius:6px; margin-bottom:12px; font-weight:bold; text-align:center;">{alerte_txt}</div>
-    <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
-    <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}% | ⚡ Levier Max : x{bitou.levier_max()}</p>
-    <p>🏫 <b>Scolarité :</b> {cursus['etape']} • Moyenne : <b>{cursus['moyenne']}/20</b></p>
-    <p>💰 <b>Marché :</b> {bitou.info_marche}</p>
-    <div style="background:#1e1e1e; padding:12px; border-radius:8px; margin:15px 0;">
-      <p style="margin:4px 0;">💵 <b>Cash :</b> {bitou.solde_usd:,.2f} $</p>
-      <p style="margin:4px 0;">🪙 <b>Bitcoin :</b> {bitou.solde_btc:.6f} BTC ({val_btc:,.2f} $)</p>{html_lev}
-      <p style="margin:8px 0 0 0; font-size:1.1em;">📊 <b>Total : {tot:,.2f} $</b> (<span style="color:{c_pnl};">{pnl:+.2f} $</span>)</p>
-    </div><hr style="border-color:#333;">
-    <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
-    <p>⚡ <b>Dernière action :</b> {bitou.derniere_action}</p>
-    <div style="background:#18181b; border-left:3px solid #a855f7; padding:10px; margin-top:12px; border-radius:4px;">
-      <p style="margin:0; color:#c084fc;">📖 <b>Règle apprise :</b> {bitou.regles_apprises}</p>
+  coords_list = [(int(i * (440 / max(1, len(pts) - 1))), int(65 - ((v - mn) / span) * 50)) for i, v in enumerate(pts)]
+  coords = " ".join(f"{x},{y}" for x, y in coords_list)
+  area = f"0,75 {coords} 440,75"
+  lx, ly = coords_list[-1]
+  lignes_j = "".join(f"<div style='padding:6px 0; border-bottom:1px solid #ffffff0d; display:flex; gap:8px;'><span style='color:{c_pnl};'>•</span><span>{a}</span></div>" for a in bitou.journal_actions) or "<div style='color:#64748b;'>En attente du 1er cycle...</div>"
+
+  cartes_skills = ""
+  for code, meta in THEMES_ETUDE.items():
+    sk = bitou.skills[code]
+    req = bitou.xp_requis_skill(code)
+    pct = 100 if sk["niv"] >= 3 else int((sk["xp"] / req) * 100)
+    dis = "" if (bitou.xp >= 10 and sk["niv"] < 3) else "disabled style='opacity:0.4;'"
+    lbl = "MAX" if sk["niv"] >= 3 else f"Étudier (+{int(10/req*100)}% • -10 XP)"
+    cartes_skills += f"""
+    <div class="mini" style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.85em;"><b>{meta['nom']}</b><span style="color:#fb923c;">Niv.{sk['niv']}/3 ({pct}%)</span></div>
+      <div style="font-size:0.75em; color:#94a3b8; margin:3px 0;">{meta['desc']}</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:{pct}%; background:#38bdf8;"></div></div>
+      <form method="POST" action="/etudier/{code}" style="margin-top:8px; text-align:right;">
+        <button type="submit" {dis} style="background:#0284c7; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-weight:700; font-size:0.78em; cursor:pointer;">{lbl}</button>
+      </form>
+    </div>"""
+
+  return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bitou Trading</title>
+  <style>
+    * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
+    body {{ background: radial-gradient(circle at top, #18202c 0%, #0b0e14 65%); color: #f8fafc; margin: 0; padding: 16px 16px 85px; display: flex; justify-content: center; }}
+    .app {{ width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }}
+    .card {{ background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; padding: 16px; }}
+    .pill {{ align-self: center; background: {c_al}1a; border: 1px solid {c_al}66; color: {c_al}; padding: 6px 16px; border-radius: 99px; font-size: 0.75em; font-weight: 700; }}
+    .avatar {{ width: 72px; height: 72px; margin: 0 auto 8px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fde047, #f97316 65%, #c2410c); box-shadow: 0 0 25px #f9731666; display: flex; align-items: center; justify-content: center; font-size: 28px; }}
+    .bar-bg {{ background: rgba(255,255,255,0.08); height: 7px; border-radius: 99px; overflow: hidden; margin-top: 5px; }}
+    .bar-fill {{ height: 100%; border-radius: 99px; }}
+    .grid2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }}
+    .mini {{ background: rgba(0,0,0,0.28); padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); }}
+    .tab {{ display: none; flex-direction: column; gap: 14px; }}
+    .tab.active {{ display: flex; }}
+    .nav {{ position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-around; padding: 10px 0; z-index: 99; }}
+    .nav button {{ background: none; border: none; color: #94a3b8; font-size: 0.78em; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }}
+    .nav button.active {{ color: #fb923c; }}
+  </style></head>
+  <body><div class="app">
+    <div class="pill">{alerte_txt}</div>
+
+    <div id="tab-accueil" class="tab {'active' if tab_actif=='accueil' else ''}">
+      <div class="card" style="text-align:center;">
+        <div class="avatar">👀</div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <span style="font-size:1.25em; font-weight:800;">BITOU <span style="color:#fb923c;">Niv.{bitou.niveau}</span></span>
+          <span style="font-size:0.85em; color:#fbbf24; font-weight:700;">✨ {bitou.xp} XP dispo</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:{min(100, bitou.xp)}%; background:linear-gradient(90deg, #f97316, #facc15);"></div></div>
+        <div class="grid2" style="margin-top:12px; text-align:left;">
+          <div class="mini"><div style="display:flex; justify-content:space-between; font-size:0.8em;"><span>❤️ Santé</span><b>{bitou.sante}%</b></div><div class="bar-bg"><div class="bar-fill" style="width:{bitou.sante}%; background:#ef4444;"></div></div></div>
+          <div class="mini"><div style="display:flex; justify-content:space-between; font-size:0.8em;"><span>🍔 Satiété</span><b>{bitou.satiete}%</b></div><div class="bar-bg"><div class="bar-fill" style="width:{bitou.satiete}%; background:#f59e0b;"></div></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:0.8em; color:#94a3b8;">Portefeuille Total</div>
+        <div style="display:flex; align-items:center; gap:10px; margin:4px 0 12px;">
+          <span style="font-size:1.9em; font-weight:800;">{tot:,.2f} $</span>
+          <span style="background:{c_pnl}22; color:{c_pnl}; border:1px solid {c_pnl}55; padding:3px 10px; border-radius:99px; font-size:0.85em; font-weight:700;">{pnl:+.2f} $</span>
+        </div>
+        <div class="grid2" style="font-size:0.85em;">
+          <div class="mini"><div style="color:#94a3b8;">💵 Cash</div><div style="font-weight:700;">{bitou.solde_usd:,.2f} $</div></div>
+          <div class="mini"><div style="color:#94a3b8;">₿ Bitcoin</div><div style="font-weight:700;">{bitou.solde_btc:.5f} BTC</div></div>
+        </div>
+        {html_lev}
+      </div>
+
+      <div class="card">
+        <div style="font-size:0.92em; line-height:1.45;">« {bitou.pensee} »</div>
+        <div style="margin-top:10px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3); padding:10px; border-radius:12px; font-size:0.8em; color:#d8b4fe;">📖 <b>Bible :</b> {bitou.regles_apprises}</div>
+      </div>
     </div>
-    {html_graph}{html_journal}
-        
-    <p style="color:#666; font-size:0.8em; margin-top:20px;">Actualisation auto toutes les 60s • Cycle IA : 5 min</p>
-  </body></html>"""
 
+    <div id="tab-mentor" class="tab {'active' if tab_actif=='mentor' else ''}">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">💬 Parler à Bitou (Mode Mentor)</h3>
+        <p style="font-size:0.82em; color:#94a3b8; margin:0 0 12px;">Donne-lui une info de marché. S'il vérifie qu'elle est <b>VRAIE</b> (+15 XP). Si elle est <b>FAUSSE</b> (-15 XP ou récompenses divisées par 2).</p>
+        <form method="POST" action="/mentor" style="display:flex; flex-direction:column; gap:10px;">
+          <textarea name="info_mentor" rows="3" placeholder="Ex: Le RSI est en survente sous 35, un rebond technique est probable..." style="width:100%; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:12px; padding:10px; font-size:0.9em;"></textarea>
+          <button type="submit" style="background:linear-gradient(90deg, #f97316, #ea580c); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer;">🚀 Transmettre l'info à Bitou</button>
+        </form>
+        <div style="margin-top:12px; padding:10px; background:rgba(255,255,255,0.03); border-radius:10px; font-size:0.82em; color:#cbd5e1;"><b>Dernier verdict :</b> {bitou.bilan_mentor}</div>
+      </div>
+    </div>
 
-if __name__ == "__main__":
-  app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-      
-    
+    <div id="tab-cursus" class="tab {'active' if tab_actif=='cursus' else ''}">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0;">🎓 École & Compétences</h3>
+          <span style="background:#fbbf2422; color:#fbbf24; padding:4px 10px; border-radius:99px; font-size:0.82em; font-weight:700;">✨ {bitou.xp} XP</span>
+        </div>
+  
