@@ -62,6 +62,9 @@ class Bitou:
             float(e.get("prix_moyen_achat", 0.0)),
         )
         self.derniere_action = f"💾 Mémoire restaurée (Niv.{self.niveau})"
+        if e.get("regles_apprises"):
+          self.regles_apprises = e["regles_apprises"]
+  
     except Exception:
       pass
 
@@ -87,6 +90,8 @@ class Bitou:
           "solde_usd": round(self.solde_usd, 2),
           "solde_btc": round(self.solde_btc, 8),
           "prix_moyen_achat": round(self.prix_moyen_achat, 2),
+          "regles_apprises": self.regles_apprises,
+        
       }
       r = requests.post(url, headers=headers, json=payload_vital, timeout=10)
       if r.status_code >= 400:
@@ -503,7 +508,10 @@ def accueil():
       <p style="margin:8px 0 0 0; font-size:1.1em;">📊 <b>Total : {tot:,.2f} $</b> (<span style="color:{c_pnl};">{pnl:+.2f} $</span>)</p>
     </div><hr style="border-color:#333;">
     <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
-    <p>⚡ <b>Dernière action :</b> {bitou.derniere_action}</p>
+    <p>⚡ <b>Dernière action :</b> {bitou.derniere_action}</p><div style="background:#18181b; border-left:3px solid #a855f7; padding:10px; margin-top:12px; border-radius:4px;">
+  <p style="margin:0; color:#c084fc;">📖 <b>Règle apprise :</b> {bitou.regles_apprises}</p>
+</div>
+
     <p style="color:#666; font-size:0.8em; margin-top:20px;">Actualisation auto toutes les 60s • Cycle IA : 5 min</p>
   </body></html>"""
 
