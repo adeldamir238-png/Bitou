@@ -234,6 +234,9 @@ class Bitou:
       pnl, pos = self.calculer_pnl_levier(), self.position_levier
       self.solde_usd += max(0.0, pos["marge"] + pnl)
       self.position_levier = None
+      self.trades_totaux += 1
+      if pnl > 0: self.trades_gagnes += 1
+        
       if pnl > 0:
         self.satiete, self.sante, self.xp = (
             min(100, self.satiete + 30),
@@ -363,6 +366,8 @@ class Bitou:
             " nourrir !"
         )
       elif self.solde_btc > 0.00001:
+            
+        
         ton = (
             "URGENCE VITALE : Tu meurs de faim et tu as du BTC ! Choisis"
             " obligatoirement 'vendre' pour te nourrir !"
@@ -372,21 +377,23 @@ class Bitou:
             "URGENCE VITALE : Tu meurs de faim ! Choisis 'acheter',"
             " 'ouvrir_long' ou 'ouvrir_short' pour lancer un trade !"
         )
-    else:
+        else:
       ton = (
-          "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE. Protège ta santé et ne"
-          " laisse jamais ta satiété tomber sous 35%."
+          "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE. "
+          "laisse jamais ta satiété tomber sous 35%."
       )
-
+    cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
     infos_externes = self.lire_toutes_sources()
     memoire_lecons = (
         " | ".join(getattr(self, "historique_trades", []))
         or "Aucun trade passé."
     )
 
+
     prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%,"
-        f" Satiété:{self.satiete}%). {ton} DONNÉES TECHNIQUES : {info_marche}."
+        f" Satiété:{self.satiete}%). {ton} DONNÉES TECHNIQUES : {info_marche}."        f"SCOLARITÉ : {cursus['etape']} (Moyenne : {cursus['moyenne']}/20). {cursus['conseil']} Adapte ton langage à ton niveau scolaire ! "
+  
         f" SOURCES EXTERNES : {infos_externes}. TA BIBLE DE TRADING (règles"
         f" apprises) : {self.regles_apprises}. HISTORIQUE RÉCENT :"
         f" {memoire_lecons}. Portefeuille : {self.solde_usd:.2f}$ cash,"
@@ -456,6 +463,8 @@ def ping():
 
 @app.route("/")
 def accueil():
+cursus = calculer_cursus(bitou.niveau, bitou.trades_gagnes, bitou.trades_totaux)
+
   val_btc = bitou.solde_btc * bitou.prix_btc
   pnl_l = bitou.calculer_pnl_levier()
   val_lev = (
@@ -501,6 +510,8 @@ def accueil():
     <div style="background:{c_al}22; border:1px solid {c_al}; color:{c_al}; padding:8px; border-radius:6px; margin-bottom:12px; font-weight:bold; text-align:center;">{alerte_txt}</div>
     <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
     <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}% | ⚡ Levier Max : x{bitou.levier_max()}</p>
+    <p>🏫 <b>Scolarité :</b> {cursus['etape']} • Moyenne : <b>{cursus['moyenne']}/20</b></p>
+        
     <p>💰 <b>Marché :</b> {bitou.info_marche}</p>
     <div style="background:#1e1e1e; padding:12px; border-radius:8px; margin:15px 0;">
       <p style="margin:4px 0;">💵 <b>Cash :</b> {bitou.solde_usd:,.2f} $</p>
