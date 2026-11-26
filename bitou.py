@@ -231,30 +231,28 @@ class Bitou:
       self.solde_usd += max(0.0, pos["marge"] + pnl)
       self.position_levier = None
       self.trades_totaux += 1
-      if pnl > 0:
+            if pnl > 0:
         self.trades_gagnes += 1
         self.satiete = min(100, self.satiete + max(1, int(30 * coef_recompense)))
         self.sante = min(100, self.sante + 10)
         self.xp += max(1, int(35 * pos["levier"] * coef_recompense))
         self.derniere_action = f"🔥 CLÔTURE {pos['type']} (+{pnl:.2f} $)"
-  
-      
         return True
-    else:
-        self.sante = max(5, self.sante - malus_sante)
-        self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
-        return False
-    else:
-      self.derniere_action = "Attente (Observation)"
-      self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
-      if self.satiete == 0:
-        self.sante = max(0, self.sante - 5)
-        self.derniere_action = "🚨 ALERTE FAMINE : Satiété 0% (-5% Santé) !"
-      if self.sante <= 0:
-        self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
-        self.solde_usd, self.solde_btc, self.position_levier, self.sous_agents = 1000.0, 0.0, None, []
-        self.derniere_action = "💀 EXTINCTION : Réinitialisation au Niv.1."
+      self.sante = max(5, self.sante - malus_sante)
+      self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
       return False
+
+    self.derniere_action = "Attente (Observation)"
+    self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
+    if self.satiete == 0:
+      self.sante = max(0, self.sante - 5)
+      self.derniere_action = "🚨 ALERTE FAMINE : Satiété 0% (-5% Santé) !"
+    if self.sante <= 0:
+      self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
+      self.solde_usd, self.solde_btc, self.position_levier, self.sous_agents = 1000.0, 0.0, None, []
+      self.derniere_action = "💀 EXTINCTION : Réinitialisation au Niv.1."
+    return False
+      
   def enregistrer_lecon(self, lecon):
     lecon = lecon.strip()[:140]
     if lecon and lecon not in self.bible_regles:
