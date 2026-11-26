@@ -272,9 +272,9 @@ class Bitou:
         f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
         "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle', et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
       )
-    for mod in ["gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
-        url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
-        try:
+      for mod in ["gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
+      url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
+      try:
         r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=15)
         if r.status_code == 503:
           continue
@@ -282,7 +282,7 @@ class Bitou:
           self.pensee = f"Code {r.status_code} ({mod}) : {r.text[:100]}"
           break
         dec = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-          self.pensee = dec.get("pensee", "...")
+        self.pensee = dec.get("pensee", "...")
         if dec.get("nouvelle_regle"):
           self.regles_apprises = dec["nouvelle_regle"][:300]
         verdict = dec.get("verdict_mentor", "AUCUN").upper().strip()
@@ -312,6 +312,10 @@ class Bitou:
           self.courbe_capital.pop(0)
         self.sauvegarder_memoire()
         break
+      except Exception as e:
+        self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
+        break
+      
       except Exception as e:
         self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
         break
