@@ -343,7 +343,7 @@ def boucle_autonome():
 threading.Thread(target=boucle_autonome, daemon=True).start()
             
       
-    @app.route("/ping")
+@app.route("/ping")
 def ping():
   bitou.executer_cycle_si_pret()
   return "OK", 200
