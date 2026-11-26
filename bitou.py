@@ -372,16 +372,11 @@ class Bitou:
             "URGENCE VITALE : Tu meurs de faim et tu as du BTC ! Choisis"
             " obligatoirement 'vendre' pour te nourrir !"
         )
-      else:
-        ton = (
-            "URGENCE VITALE : Tu meurs de faim ! Choisis 'acheter',"
-            " 'ouvrir_long' ou 'ouvrir_short' pour lancer un trade !"
-        )
-      else:
-      ton = (
-          "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE. "
-          "laisse jamais ta satiété tomber sous 35%."
-      )
+      if self.satiete <= 35:
+        ton = "URGENCE VITALE : Tu meurs de faim ! 'attendre' te tue à petit feu (0 nourriture). Lance un trade ('acheter', 'ouvrir_long' ou 'ouvrir_short') pour te nourrir !"
+    else:
+        ton = "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE. Protège ta santé et ne laisse jamais ta satiété tomber sous 35%."
+    
     cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
     infos_externes = self.lire_toutes_sources()
     memoire_lecons = (
