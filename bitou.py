@@ -273,8 +273,8 @@ class Bitou:
         "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle', et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
       )
     for mod in ["gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
-    url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
-    try:
+        url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
+        try:
         r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=15)
         if r.status_code == 503:
           continue
