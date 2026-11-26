@@ -202,7 +202,8 @@ class Bitou:
     )
 
     for mod in ["gemini-2.5-flash", "gemini-2.5-flash-lite"]:
-            url = f"https://googleapis.com{mod}:generateContent?key={GEMINI_API_KEY}"
+      url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
+      
       
       try:
         r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=15)
