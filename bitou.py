@@ -32,6 +32,9 @@ class Bitou:
     self.prix_btc, self.historique_prix, self.info_marche = 0.0, [], "En attente..."
     self.regles_apprises = "Aucune règle apprise pour le moment. Observer avant d'agir."
     self.trades_gagnes, self.trades_totaux = 0, 0
+    self.journal_actions = []
+    self.courbe_capital = [1000.0]
+    
     self.dernier_tick = 0.0
     self.verrou = threading.Lock()
     self.charger_memoire()
@@ -224,6 +227,14 @@ class Bitou:
         while self.xp >= 100:
           self.niveau, self.xp = self.niveau + 1, self.xp - 100
         self.sauvegarder_memoire()
+        heure = time.strftime("%H:%M")
+        self.journal_actions.insert(0, f"[{heure}] {self.derniere_action}")
+        self.journal_actions = self.journal_actions[:8]
+        tot_actuel = self.solde_usd + (self.solde_btc * self.prix_btc) + (max(0.0, self.position_levier["marge"] + self.calculer_pnl_levier()) if self.position_levier else 0.0)
+        self.courbe_capital.append(round(tot_actuel, 2))
+        if len(self.courbe_capital) > 25:
+          self.courbe_capital.pop(0)
+          
         break
       except Exception as e:
         self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
@@ -271,6 +282,14 @@ def accueil():
   alerte_txt = "🚨 DANGER DE MORT" if (bitou.sante <= 30 or bitou.satiete == 0) else ("⚠️ FAMINE PROCHE" if bitou.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
   c_al = "#ef4444" if (bitou.sante <= 30 or bitou.satiete == 0) else ("#f97316" if bitou.satiete <= 25 else "#22c55e")
   html_lev = f"<p style='margin:4px 0; color:#fbbf24;'>⚡ <b>Levier :</b> {bitou.position_levier['type']} x{bitou.position_levier['levier']} ({pnl_l:+.2f}$)</p>" if bitou.position_levier else ""
+    pts = bitou.courbe_capital if len(bitou.courbe_capital) > 1 else [1000.0, tot]
+  mn, mx = min(pts), max(pts)
+  span = (mx - mn) if mx != mn else 1.0
+  coords = " ".join(f"{int(i * (440 / max(1, len(pts) - 1)))},{int(65 - ((v - mn) / span) * 55)}" for i, v in enumerate(pts))
+  html_graph = f"<svg viewBox='0 0 440 75' style='width:100%; height:75px; background:#18181b; border-radius:6px; margin-top:12px;'><polyline fill='none' stroke='{c_pnl}' stroke-width='2.5' points='{coords}'/></svg>"
+  lignes_j = "".join(f"<li style='margin:3px 0;'>{a}</li>" for a in bitou.journal_actions) or "<li>En attente du 1er cycle...</li>"
+  html_journal = f"<div style='background:#18181b; padding:10px; border-radius:6px; margin-top:12px;'><p style='margin:0 0 6px 0; color:#94a3b8;'>📜 <b>Historique récent :</b></p><ul style='margin:0; padding-left:18px; font-size:0.85em; color:#cbd5e1;'>{lignes_j}</ul></div>"
+  
   return f"""<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60"><title>Bitou Trading</title></head>
   <body style="background:#111; color:#eee; font-family:monospace; padding:20px; max-width:500px; margin:auto;">
     <div style="background:{c_al}22; border:1px solid {c_al}; color:{c_al}; padding:8px; border-radius:6px; margin-bottom:12px; font-weight:bold; text-align:center;">{alerte_txt}</div>
@@ -288,6 +307,8 @@ def accueil():
     <div style="background:#18181b; border-left:3px solid #a855f7; padding:10px; margin-top:12px; border-radius:4px;">
       <p style="margin:0; color:#c084fc;">📖 <b>Règle apprise :</b> {bitou.regles_apprises}</p>
     </div>
+    {html_graph}{html_journal}
+        
     <p style="color:#666; font-size:0.8em; margin-top:20px;">Actualisation auto toutes les 60s • Cycle IA : 5 min</p>
   </body></html>"""
 
