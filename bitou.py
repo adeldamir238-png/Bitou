@@ -213,7 +213,8 @@ class Bitou:
         if r.status_code != 200:
           self.pensee = f"Code {r.status_code} ({mod}) : {r.text[:100]}"
           break
-        dec = json.loads(r.json()["candidates"]["content"]["parts"]["text"])
+        dec = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+
         self.pensee = dec.get("pensee", "...")     
         if dec.get("nouvelle_regle"):
           self.regles_apprises = dec["nouvelle_regle"][:300]
