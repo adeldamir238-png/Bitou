@@ -459,7 +459,16 @@ def boucle_autonome():
 def ping():
   return "OK", 200
 
-
+def calculer_cursus(niveau, gagnes, totaux):
+  taux = (gagnes / totaux * 100) if totaux > 0 else 0
+  if niveau >= 15 and taux >= 60:
+    return f"🎓 Master Trading ({gagnes}/{totaux} • {taux:.0f}%)"
+  elif niveau >= 7:
+    return f"📘 Licence Finance ({gagnes}/{totaux} • {taux:.0f}%)"
+  elif niveau >= 3:
+    return f"📙 DEUG Marchés ({gagnes}/{totaux} • {taux:.0f}%)"
+  return f"🎒 Première Année ({gagnes}/{totaux} • {taux:.0f}%)"
+  
 @app.route("/")
 def accueil():
   cursus = calculer_cursus(bitou.niveau, bitou.trades_gagnes, bitou.trades_totaux)
