@@ -228,7 +228,7 @@ class Bitou:
       self.position_levier = None
       self.trades_totaux += 1
       if pnl > 0:
-                  self.trades_gagnes += 1
+        self.trades_gagnes += 1
         self.satiete = min(100, self.satiete + max(1, int(30 * coef_recompense)))
         self.sante = min(100, self.sante + 10)
         self.xp += max(1, int(35 * pos["levier"] * coef_recompense))
@@ -272,6 +272,72 @@ class Bitou:
         f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
         "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle', et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
       )
+      for mod in ["gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
+      url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
+      try:
+        r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}, timeout=15)
+        if r.status_code == 503:
+          continue
+        if r.status_code != 200:
+          self.pensee = f"Code {r.status_code} ({mod}) : {r.text[:100]}"
+          break
+        dec = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+        self.pensee = dec.get("pensee", "...")
+        if dec.get("nouvelle_regle"):
+          self.regles_apprises = dec["nouvelle_regle"][:300]
+        verdict = dec.get("verdict_mentor", "AUCUN").upper().strip()
+        coef = 0.5 if (self.info_mentor and verdict == "FAUX") else 1.0
+        succes = self.executer_ordre(dec.get("action", "attendre").lower().strip(), coef_recompense=coef)
+        if self.info_mentor:
+          if verdict == "VRAI":
+            self.xp += 15
+            self.bilan_mentor = "✅ Info VRAIE vérifiée : +15 XP bonus !"
+          elif verdict == "FAUX":
+            if succes:
+              self.bilan_mentor = "⚠️ Info FAUSSE, mais trade gagné : récompenses réduites (50%)."
+            else:
+              self.xp = max(0, self.xp - 15)
+              self.bilan_mentor = "❌ Info FAUSSE : -15 XP de pénalité !"
+          self.info_mentor = ""
+        if self.satiete > 0:
+          self.xp += max(1, int(5 * coef))
+        while self.xp >= 100:
+          self.niveau, self.xp = self.niveau + 1, self.xp - 100
+        heure = time.strftime("%H:%M")
+        self.journal_actions.insert(0, f"[{heure}] {self.derniere_action}")
+        self.journal_actions = self.journal_actions[:8]
+        tot_actuel = self.solde_usd + (self.solde_btc * self.prix_btc) + (max(0.0, self.position_levier["marge"] + self.calculer_pnl_levier()) if self.position_levier else 0.0)
+        self.courbe_capital.append(round(tot_actuel, 2))
+        if len(self.courbe_capital) > 25:
+          self.courbe_capital.pop(0)
+        self.sauvegarder_memoire()
+        break
+      except Exception as e:
+        self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
+        break
+
+  def executer_cycle_si_pret(self):
+    maintenant = time.time()
+    if maintenant - self.dernier_tick >= 240:
+      if self.verrou.acquire(blocking=False):
+        try:
+          self.dernier_tick = maintenant
+          self.reflechir(self.lire_marche())
+        finally:
+          self.verrou.release()
+
+
+bitou = Bitou()
+
+
+def boucle_autonome():
+  while True:
+    bitou.executer_cycle_si_pret()
+    time.sleep(60)
+
+
+threading.Thread(target=boucle_autonome, daemon=True).start()
+            
       
     @app.route("/ping")
 def ping():
