@@ -1,4 +1,4 @@
-ilimport json, os, re, threading, time
+import json, os, re, threading, time
 from flask import Flask
 import requests
 import yfinance as yf
