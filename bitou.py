@@ -244,7 +244,7 @@ class Bitou:
       self.bible_regles = self.bible_regles[:8]
       self.regles_apprises = " | ".join(self.bible_regles)
       
-        return True
+      return True
       else:
         self.sante = max(5, self.sante - malus_sante)
         self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
