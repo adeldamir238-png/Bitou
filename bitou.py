@@ -27,6 +27,9 @@ class Bitou:
     self.regles_apprises = (
         "Aucune règle apprise pour le moment. Observer avant d'agir."
     )
+    self.trades_gagnes = 0
+    self.trades_totaux = 0
+    
     self.charger_memoire()
 
   def levier_max(self):
