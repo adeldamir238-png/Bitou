@@ -300,5 +300,217 @@ class Bitou:
         )
     except Exception:
       pass
+    try:
+      url_rss = "".join([
+          "https://news.google",
+          ".com/rss/search?q=bitcoin+crypto&hl=fr&gl=FR&ceid=FR:fr",
+      ])
+      rss = requests.get(url_rss, timeout=5).text
+      titres = re.findall(r"<title>(.*?)</title>", rss)[1:4]
+      if titres:
+        sources.append("Actus : " + " / ".join(titres))
+    except Exception:
+      pass
+    return (
+        " | ".join(sources) if sources else "Sources secondaires indisponibles."
+    )
+
+  def reflechir(self, info_marche):
+    if not GEMINI_API_KEY or self.prix_btc == 0:
+      self.pensee = "En attente de connexion API..."
+      return
+    self.faire_travailler_sous_agents()
+
+    if self.position_levier:
+      pnl_val = self.calculer_pnl_levier()
+      pnl_pct = (pnl_val / self.position_levier["marge"]) * 100
+      if (
+          pnl_pct >= 12.0
+          or pnl_pct <= -15.0
+          or (self.sante <= 20 and self.satiete <= 10 and pnl_val > 0)
+      ):
+        self.executer_ordre("fermer_levier")
+    if self.solde_btc > 0.00001 and self.prix_moyen_achat > 0:
+      var_spot = (
+          (self.prix_btc - self.prix_moyen_achat) / self.prix_moyen_achat
+      ) * 100
+      if (
+          var_spot >= 4.0
+          or var_spot <= -2.5
+          or (self.sante <= 20 and self.satiete <= 10)
+      ):
+        self.executer_ordre("vendre")
+
+    info_lev = (
+        f"Levier actif: {self.position_levier['type']}"
+        f" x{self.position_levier['levier']} (PnL"
+        f" {self.calculer_pnl_levier():+.2f}$). ATTENTION: Tu ne peux pas"
+        " ouvrir un autre levier tant que celui-ci est ouvert !"
+        if self.position_levier
+        else f"Aucun levier actif (Levier max: x{self.levier_max()})."
+    )
+
+    if self.satiete <= 35:
+      if self.position_levier:
+        ton = (
+            "URGENCE VITALE : Tu meurs de faim et tu as déjà un levier ouvert"
+            " ! Choisis obligatoirement 'fermer_levier' pour encaisser et te"
+            " nourrir !"
+        )
+      elif self.solde_btc > 0.00001:
+        ton = (
+            "URGENCE VITALE : Tu meurs de faim et tu as du BTC ! Choisis"
+            " obligatoirement 'vendre' pour te nourrir !"
+        )
+      else:
+        ton = (
+            "URGENCE VITALE : Tu meurs de faim ! Choisis 'acheter',"
+            " 'ouvrir_long' ou 'ouvrir_short' pour lancer un trade !"
+        )
+    else:
+      ton = (
+          "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE. Protège ta santé et ne"
+          " laisse jamais ta satiété tomber sous 35%."
+      )
+
+    infos_externes = self.lire_toutes_sources()
+    memoire_lecons = (
+        " | ".join(getattr(self, "historique_trades", []))
+        or "Aucun trade passé."
+    )
+
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%,"
+        f" Satiété:{self.satiete}%). {ton} DONNÉES TECHNIQUES : {info_marche}."
+        f" SOURCES EXTERNES : {infos_externes}. TA BIBLE DE TRADING (règles"
+        f" apprises) : {self.regles_apprises}. HISTORIQUE RÉCENT :"
+        f" {memoire_lecons}. Portefeuille : {self.solde_usd:.2f}$ cash,"
+        f" {self.solde_btc:.6f} BTC. {info_lev}. Croise toutes ces sources"
+        " pour décider. Réponds en JSON valide avec 3 clés : 'pensee' (ton"
+        " analyse croisée en 1 phrase), 'action' (parmi : acheter, vendre,"
+        " attendre, ouvrir_long, ouvrir_short, fermer_levier,"
+        " creer_sous_agent), et 'nouvelle_regle' (une courte règle de trading"
+        " mise à jour selon ce que tu viens d'observer)."
+    )
+
+    modeles = [
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash",
+    ]
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }
+
+    for mod in modeles:
+      url = "".join([
+          "https://generativelanguage.googleapis",
+          f".com/v1beta/models/{mod}:generateContent?key=",
+          GEMINI_API_KEY,
+      ]).strip()
+      try:
+        r = requests.post(url, json=payload, timeout=15)
+        if r.status_code == 503:
+          continue
+        if r.status_code != 200:
+          self.pensee = f"Code {r.status_code} ({mod}) : {r.text[:100]}"
+          break
+        cand = next(iter(r.json()["candidates"]))
+        part = next(iter(cand["content"]["parts"]))
+        dec = json.loads(part["text"])
+        self.pensee = dec.get("pensee", "...")
+        if dec.get("nouvelle_regle"):
+          self.regles_apprises = dec["nouvelle_regle"][:300]
+
+        self.executer_ordre(dec.get("action", "attendre").lower().strip())
+        if self.satiete > 0:
+          self.xp += 5
+        while self.xp >= 100:
+          self.niveau, self.xp = self.niveau + 1, self.xp - 100
+        self.sauvegarder_memoire()
+        break
+      except Exception as e:
+        self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
+        break
+
+
+bitou = Bitou()
+
+
+def boucle_autonome():
+  while True:
+    bitou.reflechir(bitou.lire_marche())
+    time.sleep(300)
+
+
+@app.route("/ping")
+def ping():
+  return "OK", 200
+
+
+@app.route("/")
+def accueil():
+  val_btc = bitou.solde_btc * bitou.prix_btc
+  pnl_l = bitou.calculer_pnl_levier()
+  val_lev = (
+      max(0.0, bitou.position_levier["marge"] + pnl_l)
+      if bitou.position_levier
+      else 0.0
+  )
+  val_subs = sum(
+      s["cash"] + (s["btc"] * bitou.prix_btc) for s in bitou.sous_agents
+  )
+  tot = bitou.solde_usd + val_btc + val_lev + val_subs
+  pnl = tot - 1000.0
+  c_pnl = "#4ade80" if pnl >= 0 else "#f87171"
+  alerte_txt = (
+      "🚨 DANGER DE MORT"
+      if (bitou.sante <= 30 or bitou.satiete == 0)
+      else (
+          "⚠️ FAMINE PROCHE"
+          if bitou.satiete <= 25
+          else "🛡️ VIGILANCE MAXIMALE"
+      )
+  )
+  c_al = (
+      "#ef4444"
+      if (bitou.sante <= 30 or bitou.satiete == 0)
+      else ("#f97316" if bitou.satiete <= 25 else "#22c55e")
+  )
+  html_lev = (
+      f"<p style='margin:4px 0; color:#fbbf24;'>⚡ <b>Levier :</b>"
+      f" {bitou.position_levier['type']} x{bitou.position_levier['levier']}"
+      f" ({pnl_l:+.2f}$)</p>"
+      if bitou.position_levier
+      else ""
+  )
+  html_subs = (
+      f"<p style='margin:4px 0; color:#60a5fa;'>🧬 <b>Sous-agents actifs :</b>"
+      f" {len(bitou.sous_agents)}/3 ({val_subs:.2f}$)</p>"
+      if bitou.sous_agents
+      else ""
+  )
+  return f"""<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60"><title>Bitou Trading</title></head>
+  <body style="background:#111; color:#eee; font-family:monospace; padding:20px; max-width:500px; margin:auto;">
+    <div style="background:{c_al}22; border:1px solid {c_al}; color:{c_al}; padding:8px; border-radius:6px; margin-bottom:12px; font-weight:bold; text-align:center;">{alerte_txt}</div>
+    <h2>🟠 BITOU Niv.{bitou.niveau} (XP: {bitou.xp}/100)</h2>
+    <p>❤️ Santé : {bitou.sante}% | 🍔 Satiété : {bitou.satiete}% | ⚡ Levier Max : x{bitou.levier_max()}</p>
+    <p>💰 <b>Marché :</b> {bitou.info_marche}</p>
+    <div style="background:#1e1e1e; padding:12px; border-radius:8px; margin:15px 0;">
+      <p style="margin:4px 0;">💵 <b>Cash :</b> {bitou.solde_usd:,.2f} $</p>
+      <p style="margin:4px 0;">🪙 <b>Bitcoin :</b> {bitou.solde_btc:.6f} BTC ({val_btc:,.2f} $)</p>{html_lev}{html_subs}
+      <p style="margin:8px 0 0 0; font-size:1.1em;">📊 <b>Total : {tot:,.2f} $</b> (<span style="color:{c_pnl};">{pnl:+.2f} $</span>)</p>
+    </div><hr style="border-color:#333;">
+    <p>💬 <b>Pensée :</b> « {bitou.pensee} »</p>
+    <p>⚡ <b>Dernière action :</b> {bitou.derniere_action}</p>
+    <p style="color:#666; font-size:0.8em; margin-top:20px;">Actualisation auto toutes les 60s • Cycle IA : 5 min</p>
+  </body></html>"""
+
+
+if __name__ == "__main__":
+  threading.Thread(target=boucle_autonome, daemon=True).start()
+  app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+      
 
     
