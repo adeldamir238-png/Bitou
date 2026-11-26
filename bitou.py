@@ -459,7 +459,7 @@ def ping():
 
 @app.route("/")
 def accueil():
-cursus = calculer_cursus(bitou.niveau, bitou.trades_gagnes, bitou.trades_totaux)
+  cursus = calculer_cursus(bitou.niveau, bitou.trades_gagnes, bitou.trades_totaux)
 
   val_btc = bitou.solde_btc * bitou.prix_btc
   pnl_l = bitou.calculer_pnl_levier()
