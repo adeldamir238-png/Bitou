@@ -228,6 +228,51 @@ class Bitou:
       self.position_levier = None
       self.trades_totaux += 1
       if pnl > 0:
+                  self.trades_gagnes += 1
+        self.satiete = min(100, self.satiete + max(1, int(30 * coef_recompense)))
+        self.sante = min(100, self.sante + 10)
+        self.xp += max(1, int(35 * pos["levier"] * coef_recompense))
+        self.derniere_action = f"🔥 CLÔTURE {pos['type']} (+{pnl:.2f} $)"
+        return True
+      else:
+        self.sante = max(5, self.sante - malus_sante)
+        self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
+        return False
+    else:
+      self.derniere_action = "Attente (Observation)"
+      self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
+      if self.satiete == 0:
+        self.sante = max(0, self.sante - 5)
+        self.derniere_action = "🚨 ALERTE FAMINE : Satiété 0% (-5% Santé) !"
+      if self.sante <= 0:
+        self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
+        self.solde_usd, self.solde_btc, self.position_levier, self.sous_agents = 1000.0, 0.0, None, []
+        self.derniere_action = "💀 EXTINCTION : Réinitialisation au Niv.1."
+      return False
+
+  def reflechir(self, info_marche):
+    if not GEMINI_API_KEY or self.prix_btc == 0:
+      self.pensee = "En attente de connexion API..."
+      return
+    if self.position_levier:
+      pnl_pct = (self.calculer_pnl_levier() / self.position_levier["marge"]) * 100
+      if pnl_pct >= 12.0 or pnl_pct <= -15.0:
+        self.executer_ordre("fermer_levier")
+    if self.solde_btc > 0.00001 and self.prix_moyen_achat > 0:
+      var_spot = ((self.prix_btc - self.prix_moyen_achat) / self.prix_moyen_achat) * 100
+      sl_spot = -2.0 if self.skills["risque"]["niv"] >= 2 else -2.5
+      if var_spot >= 4.0 or var_spot <= sl_spot:
+        self.executer_ordre("vendre")
+    info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']}." if self.position_levier else f"Aucun levier actif (Max: x{self.levier_max()})."
+    cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
+    bloc_mentor = f" INFO DU MENTOR (À VÉRIFIER AVEC LE MARCHÉ RÉEL) : '{self.info_mentor}'." if self.info_mentor else ""
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). "
+        f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
+        f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
+        "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle', et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
+      )
+      
     @app.route("/ping")
 def ping():
   bitou.executer_cycle_si_pret()
@@ -365,4 +410,47 @@ def accueil():
           <h3 style="margin:0;">🎓 École & Compétences</h3>
           <span style="background:#fbbf2422; color:#fbbf24; padding:4px 10px; border-radius:99px; font-size:0.82em; font-weight:700;">✨ {bitou.xp} XP</span>
         </div>
+                <div style="font-size:0.82em; color:#94a3b8; margin-bottom:12px;">{cursus['etape']} • Moyenne : <b>{cursus['moyenne']}/20</b> • Levier Max : <b>x{bitou.levier_max()}</b></div>
+        {cartes_skills}
+      </div>
+    </div>
+
+    <div id="tab-analyse" class="tab {'active' if tab_actif=='analyse' else ''}">
+      <div class="card">
+        <div style="font-size:0.82em; color:#94a3b8; margin-bottom:8px;">{bitou.info_marche}</div>
+        <svg viewBox="0 0 440 75" style="width:100%; height:75px; display:block;">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="{c_pnl}" stop-opacity="0.35"/><stop offset="100%" stop-color="{c_pnl}" stop-opacity="0"/></linearGradient></defs>
+          <polygon fill="url(#g)" points="{area}"/>
+          <polyline fill="none" stroke="{c_pnl}" stroke-width="2.5" points="{coords}"/>
+          <circle cx="{lx}" cy="{ly}" r="4" fill="{c_pnl}"/>
+        </svg>
+      </div>
+      <div class="card" style="font-size:0.82em;">
+        <div style="color:#94a3b8; font-weight:700; margin-bottom:6px;">📜 Historique complet</div>
+        {lignes_j}
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button id="btn-accueil" class="{'active' if tab_actif=='accueil' else ''}" onclick="showTab('accueil')"><span>🏠</span>Accueil</button>
+    <button id="btn-mentor" class="{'active' if tab_actif=='mentor' else ''}" onclick="showTab('mentor')"><span>💬</span>Mentor</button>
+    <button id="btn-cursus" class="{'active' if tab_actif=='cursus' else ''}" onclick="showTab('cursus')"><span>🎓</span>École</button>
+    <button id="btn-analyse" class="{'active' if tab_actif=='analyse' else ''}" onclick="showTab('analyse')"><span>📊</span>Marché</button>
+  </div>
+
+  <script>
+    function showTab(name) {{
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.getElementById('btn-' + name).classList.add('active');
+    }}
+  </script>
+  </body></html>"""
+
+
+if __name__ == "__main__":
+  app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    
   
