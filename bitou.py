@@ -38,6 +38,8 @@ class Bitou:
     self.position_levier, self.sous_agents = None, []
     self.prix_btc, self.historique_prix, self.info_marche = 0.0, [], "En attente..."
     self.regles_apprises = "Aucune règle apprise pour le moment. Observer avant d'agir."
+    self.bible_regles = []
+      
     self.trades_gagnes, self.trades_totaux = 0, 0
     self.journal_actions = []
     self.courbe_capital = [1000.0]
@@ -203,6 +205,8 @@ class Bitou:
       self.solde_usd += vente
       self.solde_btc, self.prix_moyen_achat = 0.0, 0.0
       self.trades_totaux += 1
+      self.enregistrer_lecon(f"Autopsie ({'GAIN' if (profit if 'profit' in locals() else pnl) > 0 else 'PERTE'}) sur {self.info_marche.split('|')}")
+        
       if profit > 0:
         self.trades_gagnes += 1
         self.satiete = min(100, self.satiete + max(1, int(20 * coef_recompense)))
@@ -233,6 +237,13 @@ class Bitou:
         self.sante = min(100, self.sante + 10)
         self.xp += max(1, int(35 * pos["levier"] * coef_recompense))
         self.derniere_action = f"🔥 CLÔTURE {pos['type']} (+{pnl:.2f} $)"
+  def enregistrer_lecon(self, lecon):
+    lecon = lecon.strip()[:140]
+    if lecon and lecon not in self.bible_regles:
+      self.bible_regles.insert(0, lecon)
+      self.bible_regles = self.bible_regles[:8]
+      self.regles_apprises = " | ".join(self.bible_regles)
+      
         return True
       else:
         self.sante = max(5, self.sante - malus_sante)
@@ -284,7 +295,8 @@ class Bitou:
         dec = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
         self.pensee = dec.get("pensee", "...")
         if dec.get("nouvelle_regle"):
-          self.regles_apprises = dec["nouvelle_regle"][:300]
+          self.enregistrer_lecon(dec["nouvelle_regle"])
+                    
         verdict = dec.get("verdict_mentor", "AUCUN").upper().strip()
         coef = 0.5 if (self.info_mentor and verdict == "FAUX") else 1.0
         succes = self.executer_ordre(dec.get("action", "attendre").lower().strip(), coef_recompense=coef)
