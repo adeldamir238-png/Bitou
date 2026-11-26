@@ -201,7 +201,7 @@ class Bitou:
         "Réponds en JSON valide avec 3 clés : 'pensee' (1 phrase), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle'."
     )
 
-      for mod in ["gemini-3.5-flash-lite", "gemini-3.8-flash"]:
+    for mod in ["gemini-3.5-flash-lite", "gemini-3.8-flash"]:
           
       url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
       
