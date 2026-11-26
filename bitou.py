@@ -282,7 +282,7 @@ class Bitou:
           self.pensee = f"Code {r.status_code} ({mod}) : {r.text[:100]}"
           break
         dec = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
-        self.pensee = dec.get("pensee", "...")
+          self.pensee = dec.get("pensee", "...")
         if dec.get("nouvelle_regle"):
           self.regles_apprises = dec["nouvelle_regle"][:300]
         verdict = dec.get("verdict_mentor", "AUCUN").upper().strip()
