@@ -282,7 +282,7 @@ def accueil():
   alerte_txt = "🚨 DANGER DE MORT" if (bitou.sante <= 30 or bitou.satiete == 0) else ("⚠️ FAMINE PROCHE" if bitou.satiete <= 25 else "🛡️ VIGILANCE MAXIMALE")
   c_al = "#ef4444" if (bitou.sante <= 30 or bitou.satiete == 0) else ("#f97316" if bitou.satiete <= 25 else "#22c55e")
   html_lev = f"<p style='margin:4px 0; color:#fbbf24;'>⚡ <b>Levier :</b> {bitou.position_levier['type']} x{bitou.position_levier['levier']} ({pnl_l:+.2f}$)</p>" if bitou.position_levier else ""
-    pts = bitou.courbe_capital if len(bitou.courbe_capital) > 1 else [1000.0, tot]
+  pts = bitou.courbe_capital if len(bitou.courbe_capital) > 1 else [1000.0, tot]
   mn, mx = min(pts), max(pts)
   span = (mx - mn) if mx != mn else 1.0
   coords = " ".join(f"{int(i * (440 / max(1, len(pts) - 1)))},{int(65 - ((v - mn) / span) * 55)}" for i, v in enumerate(pts))
