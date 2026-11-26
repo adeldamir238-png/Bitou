@@ -377,7 +377,7 @@ class Bitou:
             "URGENCE VITALE : Tu meurs de faim ! Choisis 'acheter',"
             " 'ouvrir_long' ou 'ouvrir_short' pour lancer un trade !"
         )
-        else:
+      else:
       ton = (
           "RÈGLE VITALE : Tu n'as qu'UNE SEULE VIE. "
           "laisse jamais ta satiété tomber sous 35%."
