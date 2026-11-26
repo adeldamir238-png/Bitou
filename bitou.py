@@ -1,4 +1,4 @@
-import json, os, re, threading, time
+ilimport json, os, re, threading, time
 from flask import Flask
 import requests
 import yfinance as yf
@@ -392,7 +392,8 @@ class Bitou:
 
     prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%,"
-        f" Satiété:{self.satiete}%). {ton} DONNÉES TECHNIQUES : {info_marche}."        f"SCOLARITÉ : {cursus['etape']} (Moyenne : {cursus['moyenne']}/20). {cursus['conseil']} Adapte ton langage à ton niveau scolaire ! "
+        f" Satiété:{self.satiete}%). {ton} DONNÉES TECHNIQUES : {info_marche}."    
+        f"SCOLARITÉ : {cursus['etape']} (Moyenne : {cursus['moyenne']}/20). {cursus['conseil']} Adapte ton langage à ton niveau scolaire ! "
   
         f" SOURCES EXTERNES : {infos_externes}. TA BIBLE DE TRADING (règles"
         f" apprises) : {self.regles_apprises}. HISTORIQUE RÉCENT :"
