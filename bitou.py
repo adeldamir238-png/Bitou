@@ -290,5 +290,15 @@ class Bitou:
   def lire_toutes_sources(self):
     sources = []
     try:
-      fg = requests.get(
+      url_fg = "".join(["https://api.alternative", ".me/fng/?limit=1"])
+      data_fg = requests.get(url_fg, timeout=5).json().get("data", [])
+      if data_fg:
+        fg = next(iter(data_fg))
+        sources.append(
+            f"Indice Peur/Avidité : {fg['value']}/100"
+            f" ({fg['value_classification']})"
+        )
+    except Exception:
+      pass
+
     
