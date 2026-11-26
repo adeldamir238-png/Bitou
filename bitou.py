@@ -240,7 +240,7 @@ class Bitou:
   
       
         return True
-    else:
+  else:
         self.sante = max(5, self.sante - malus_sante)
         self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
         return False
