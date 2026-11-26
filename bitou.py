@@ -231,7 +231,7 @@ class Bitou:
       self.solde_usd += max(0.0, pos["marge"] + pnl)
       self.position_levier = None
       self.trades_totaux += 1
-            if pnl > 0:
+      if pnl > 0:
         self.trades_gagnes += 1
         self.satiete = min(100, self.satiete + max(1, int(30 * coef_recompense)))
         self.sante = min(100, self.sante + 10)
