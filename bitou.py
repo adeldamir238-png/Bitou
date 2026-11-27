@@ -27,6 +27,32 @@ def calculer_cursus(niveau, gagnes, totaux):
     return {"etape": "📙 DEUG Trading", "moyenne": moyenne, "conseil": "Protège ton capital et coupe tes pertes vite."}
   return {"etape": "🎒 Première Année", "moyenne": moyenne, "conseil": "Observe le RSI et la SMA20 pour prendre tes premiers trades."}
 
+OUVERTURES_ECHECS = {
+    "carokann": {
+        "nom": "🛡️ Défense Caro-Kann",
+        "cout": 0,
+        "wiki": "Défense_Caro-Kann",
+        "style": "ULTRA-DÉFENSIF : Attends un RSI < 32 pour acheter en Spot. Jamais de levier. Protège le capital à tout prix.",
+    },
+    "londres": {
+        "nom": "♟️ Système de Londres",
+        "cout": 15,
+        "wiki": "Système_de_Londres",
+        "style": "ÉQUILIBRÉ & MÉTHODIQUE : Achète en Spot dès que RSI > 52 en tendance haussière et sécurise les profits rapidement.",
+    },
+    "gambit": {
+        "nom": "⚔️ Gambit Dame",
+        "cout": 30,
+        "wiki": "Gambit_dame",
+        "style": "OFFENSIF MAÎTRISÉ : Ouvre des positions Long/Short à levier x3 dès qu'une cassure de tendance se confirme pour dominer le duel.",
+    },
+    "sicilienne": {
+        "nom": "🔥 Défense Sicilienne",
+        "cout": 50,
+        "wiki": "Défense_sicilienne",
+        "style": "CONTRE-ATTAQUE FULGURANTE : Sur excès (RSI > 72 ou RSI < 28), contre-attaque à levier x5 pour renverser l'adversaire.",
+    },
+}
 
 class Bitou:
 
@@ -39,6 +65,8 @@ class Bitou:
     self.prix_btc, self.historique_prix, self.info_marche = 0.0, [], "En attente..."
     self.regles_apprises = "Aucune règle apprise pour le moment. Observer avant d'agir."
     self.bible_regles = []
+    self.ouverture_active = "carokann"
+    self.ouvertures_debloquees = ["carokann"]
       
     self.trades_gagnes, self.trades_totaux = 0, 0
     self.journal_actions = []
@@ -260,6 +288,38 @@ class Bitou:
       self.bible_regles = self.bible_regles[:8]
       self.regles_apprises = " | ".join(self.bible_regles)
     def retrograder_niveau(self):
+    if self.niveau <= 1:
+      return False
+    self.niveau -= 1
+    self.xp += 100
+    if self.bible_regles:
+      self.bible_regles = self.bible_regles[2:]
+      self.regles_apprises = " | ".join(self.bible_regles) if self.bible_regles else "Mémoire partiellement effacée suite à une rétrogradation."
+    meilleure = max(self.skills.items(), key=lambda x: x["niv"])
+    if meilleure["niv"] > 1:
+      meilleure["niv"] -= 1
+      meilleure["xp"] = 0
+    self.derniere_action = f"⏪ RÉTROGRADATION Niv.{self.niveau} (+100 XP, oubli d'acquis)"
+    self.sauvegarder_memoire()
+    return True
+
+  def etudier_ouverture(self, code):
+    if code not in OUVERTURES_ECHECS:
+      return False
+    ouv = OUVERTURES_ECHECS[code]
+    if code not in self.ouvertures_debloquees:
+      if self.xp < ouv["cout"]:
+        return False
+      self.xp -= ouv["cout"]
+      self.ouvertures_debloquees.append(code)
+      cours = lire_cours_wiki(ouv["wiki"])
+      self.enregistrer_lecon(f"Cours d'Échecs [{ouv['nom']}] : {cours[:100]}")
+    self.ouverture_active = code
+    self.derniere_action = f"♟️ STRATÉGIE ACTIVÉE : {ouv['nom']}"
+    self.sauvegarder_memoire()
+    return True
+        
+      
       if self.niveau <= 1:
         return False
       self.niveau -= 1
@@ -293,6 +353,14 @@ class Bitou:
     cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
     bloc_mentor = f" INFO DU MENTOR (À VÉRIFIER AVEC LE MARCHÉ RÉEL) : '{self.info_mentor}'." if self.info_mentor else ""
     urgence = "URGENCE FAMINE (Satiété <= 20%) : cherche activement une opportunité d'entrée cohérente avec la tendance pour te nourrir !" if self.satiete <= 20 else ""
+    strat = OUVERTURES_ECHECS.get(self.ouverture_active, OUVERTURES_ECHECS["carokann"])
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
+        f"STRATÉGIE ÉCHECS ACTIVE ({strat['nom']}) : {strat['style']} "
+        f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
+        f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
+        "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase sérieuse inspirée de ta stratégie d'échecs), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle' (UNIQUEMENT une vraie règle de trading/échecs sérieuse si pertinente, sinon laisser vide ''), et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
+    )
       
     prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
@@ -432,7 +500,11 @@ def route_etudier(code):
 def route_retrograder():
   bitou.retrograder_niveau()
   return redirect("/?tab=cursus")
-    
+@app.route("/strategie/<code>", methods=["POST"])
+def route_strategie(code):
+  bitou.etudier_ouverture(code)
+  return redirect("/?tab=cursus")
+
 
 @app.route("/")
 def accueil():
@@ -457,7 +529,19 @@ def accueil():
   area = f"0,75 {coords} 440,75"
   lx, ly = coords_list[-1]
   lignes_j = "".join(f"<div style='padding:6px 0; border-bottom:1px solid #ffffff0d; display:flex; gap:8px;'><span style='color:{c_pnl};'>•</span><span>{a}</span></div>" for a in bitou.journal_actions) or "<div style='color:#64748b;'>En attente du 1er cycle...</div>"
-
+    cartes_echecs = ""
+  for k, o in OUVERTURES_ECHECS.items():
+    debloquee = k in bitou.ouvertures_debloquees
+    active = bitou.ouverture_active == k
+    if active:
+      btn = "<span class='badge badge-green'>✅ ACTIVE</span>"
+    elif debloquee:
+      btn = f"<form action='/strategie/{k}' method='post'><button type='submit' style='padding:6px 10px; font-size:11px; background:#3b82f6; color:white;'>Activer</button></form>"
+    else:
+      dis = "" if bitou.xp >= o["cout"] else "disabled"
+      btn = f"<form action='/strategie/{k}' method='post'><button type='submit' {dis} style='padding:6px 10px; font-size:11px;'>Étudier ({o['cout']} XP)</button></form>"
+    cartes_echecs += f"<div class='card' style='display:flex; justify-content:space-between; align-items:center; padding:12px; border-color:{\"#4ade80\" if active else \"rgba(255,255,255,0.08)\"};'><div><div style='font-weight:700; font-size:13px;'>{o['nom']}</div><div style='font-size:11px; color:#94a3b8; margin-top:2px;'>{o['style'][:68]}...</div></div>{btn}</div>"
+        
   cartes_skills = ""
   for code, meta in THEMES_ETUDE.items():
     sk = bitou.skills[code]
@@ -554,7 +638,10 @@ def accueil():
         </div>
                 <div style="font-size:0.82em; color:#94a3b8; margin-bottom:12px;">{cursus['etape']} • Moyenne : <b>{cursus['moyenne']}/20</b> • Levier Max : <b>x{bitou.levier_max()}</b></div>
                 {f'<form action="/retrograder" method="post" style="margin-bottom:12px;"><button type="submit" style="width:100%; background:rgba(248,113,113,0.15); color:#f87171; border:1px solid rgba(248,113,113,0.4);">⏪ Sacrifier 1 Niveau (+100 XP • Oublie des acquis)</button></form>' if bitou.niveau > 1 else ''}
-                
+                <div class="label" style="margin-top:8px;">♟️ École des Échecs • Stratégies de Combat</div>
+        {cartes_echecs}
+        <div class="label" style="margin-top:14px;">📚 Matières Techniques</div>
+      
         {cartes_skills}
       </div>
     </div>
