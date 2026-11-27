@@ -53,6 +53,24 @@ OUVERTURES_ECHECS = {
         "style": "CONTRE-ATTAQUE FULGURANTE : Sur excès (RSI > 72 ou RSI < 28), contre-attaque à levier x5 pour renverser l'adversaire.",
     },
 }
+LIEUX_DETENTE = {
+    "bistrot": {"nom": "☕ Bistrot du Coin", "cout": 20, "sat": 35, "sante": 5, "xp": 10, "recit": "Bitou prend un café au bistrot et éclaircit ses idées."},
+    "resto": {"nom": "🍽️ Restaurant Gastro", "cout": 55, "sat": 100, "sante": 20, "xp": 25, "recit": "Un dîner raffiné redonne toute son énergie et sa lucidité à Bitou."},
+    "boite": {"nom": "🪩 Boîte de Nuit VIP", "cout": 110, "sat": 30, "sante": 40, "xp": 60, "recit": "Soirée légendaire ! Bitou relâche la pression et fait le plein d'XP."},
+}
+
+BIENS_VIE = {
+    "duvet": {"nom": "⛺ Sac de couchage", "cout": 40, "niv_req": 1, "bonus": "Protège du froid (-50% perte santé)", "recit": "Chapitre 1 : Fini les nuits glaciales au campement."},
+    "studio": {"nom": "🏠 Studio en ville", "cout": 250, "niv_req": 4, "bonus": "Majorité acquise • +25% XP / cycle", "recit": "Chapitre 2 (18 ans) : Majeur ! Bitou signe le bail de son premier studio."},
+    "ecrans": {"nom": "🖥️ Station Double Écran", "cout": 450, "niv_req": 5, "bonus": "Analyses de marché plus fines", "recit": "Chapitre 3 : Son studio devient un vrai QG de trading."},
+    "startup": {"nom": "🏢 Fonds Start-up", "cout": 900, "niv_req": 8, "bonus": "+15$ dividendes / jour", "recit": "Chapitre 4 : Bitou finance une start-up locale et touche des dividendes."},
+}
+
+LIVRES_BIBLIO = {
+    "art_guerre": {"nom": "📕 L'Art de la Guerre Financière", "cout": 80, "regle": "Ne jamais engager tout son capital sans repli stratégique (Sun Tzu)."},
+    "psychologie": {"nom": "📘 Psychologie des Foules", "cout": 140, "regle": "Acheter la panique extrême (RSI < 28) et vendre l'euphorie (RSI > 75)."},
+    "algo_quant": {"nom": "📙 Mathématiques Quantitatives", "cout": 220, "regle": "Privilégier le ratio gain/risque supérieur à 2:1 sur chaque position."},
+    }
 
 class Bitou:
 
@@ -67,6 +85,14 @@ class Bitou:
     self.bible_regles = []
     self.ouverture_active = "carokann"
     self.ouvertures_debloquees = ["carokann"]
+    self.epargne_usd = 0.0
+    self.dette_usd = 0.0
+    self.reserve_banque = 50000.0
+    self.biens_acquis = []
+    self.livres_acquis = []
+    self.chronique_vie = ["Chapitre 0 (12 ans) : Bitou s'éveille seul devant un feu de camp avec 1 000 $."]
+    self.pari_actif = None
+      
       
     self.trades_gagnes, self.trades_totaux = 0, 0
     self.journal_actions = []
@@ -409,6 +435,32 @@ class Bitou:
         self.courbe_capital.append(round(tot_actuel, 2))
         if len(self.courbe_capital) > 25:
           self.courbe_capital.pop(0)
+        if self.pari_actif and self.prix_btc > 0:
+        p = self.pari_actif
+        gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
+        if gagne and self.reserve_banque >= p["mise"]:
+          self.solde_usd += p["mise"] * 1.9
+          self.reserve_banque -= p["mise"] * 0.9
+          self.derniere_action = f"🔮 PARI GAGNÉ (+{p['mise']*0.9:.0f}$)"
+        else:
+          self.reserve_banque += p["mise"]
+          self.derniere_action = "🔮 PARI PERDU (banque renflouée)"
+        self.pari_actif = None
+      if self.epargne_usd > 0:
+        interet = round(self.epargne_usd * 0.0002, 4)
+        if self.reserve_banque >= interet + 100:
+          self.epargne_usd += interet
+          self.reserve_banque -= interet
+      if self.dette_usd > 0:
+        interet_dette = round(self.dette_usd * 0.0005, 4)
+        self.dette_usd += interet_dette
+        self.reserve_banque += interet_dette
+        if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
+          self.solde_btc, self.dette_usd = 0.0, 0.0
+          self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
+      self.sauvegarder_memoire()
+        
+            
         self.sauvegarder_memoire()
         break
       except Exception as e:
@@ -505,7 +557,100 @@ def route_retrograder():
 def route_strategie(code):
   bitou.etudier_ouverture(code)
   return redirect("/?tab=cursus")
+@app.route("/detente/<lieu>", methods=["POST"])
+def route_detente(lieu):
+  if lieu in LIEUX_DETENTE:
+    l = LIEUX_DETENTE[lieu]
+    if bitou.solde_usd >= l["cout"]:
+      bitou.solde_usd -= l["cout"]
+      bitou.satiete = min(100, bitou.satiete + l["sat"])
+      bitou.sante = min(100, bitou.sante + l["sante"])
+      bitou.xp += l["xp"]
+      while bitou.xp >= 100:
+        bitou.niveau, bitou.xp = bitou.niveau + 1, bitou.xp - 100
+      bitou.chronique_vie.insert(0, l["recit"])
+      bitou.derniere_action = f"🍸 SORTIE : {l['nom']} (+{l['xp']} XP)"
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=ville")
 
+
+@app.route("/acheter_bien/<cb>", methods=["POST"])
+def route_bien(cb):
+  if cb in BIENS_VIE and cb not in bitou.biens_acquis:
+    b = BIENS_VIE[cb]
+    if bitou.niveau >= b["niv_req"] and bitou.solde_usd >= b["cout"]:
+      bitou.solde_usd -= b["cout"]
+      bitou.biens_acquis.append(cb)
+      bitou.chronique_vie.insert(0, b["recit"])
+      bitou.derniere_action = f"🏡 ACQUIS : {b['nom']}"
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=ville")
+
+
+@app.route("/acheter_livre/<cl>", methods=["POST"])
+def route_livre(cl):
+  if cl in LIVRES_BIBLIO and cl not in bitou.livres_acquis:
+    lv = LIVRES_BIBLIO[cl]
+    if bitou.solde_usd >= lv["cout"]:
+      bitou.solde_usd -= lv["cout"]
+      bitou.livres_acquis.append(cl)
+      bitou.enregistrer_lecon(f"Livre [{lv['nom']}] : {lv['regle']}")
+      bitou.chronique_vie.insert(0, f"📖 Bitou achète et étudie {lv['nom']}.")
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=savoir")
+
+
+@app.route("/banque/<op>", methods=["POST"])
+def route_banque(op):
+  if op == "deposer" and bitou.solde_usd >= 50:
+    bitou.solde_usd -= 50
+    bitou.epargne_usd += 50
+  elif op == "retirer" and bitou.epargne_usd > 0:
+    bitou.solde_usd += bitou.epargne_usd
+    bitou.epargne_usd = 0.0
+  elif op == "emprunter" and bitou.niveau >= 4:
+    if bitou.dette_usd + 50 <= (bitou.solde_btc * bitou.prix_btc) * 0.5:
+      bitou.dette_usd += 50
+      bitou.solde_usd += 50
+  elif op == "rembourser" and bitou.dette_usd > 0 and bitou.solde_usd > 0:
+    paye = min(bitou.solde_usd, bitou.dette_usd)
+    bitou.solde_usd -= paye
+    bitou.dette_usd -= paye
+  bitou.sauvegarder_memoire()
+  return redirect("/?tab=finance")
+
+
+@app.route("/parier/<sens>", methods=["POST"])
+def route_parier(sens):
+  if bitou.niveau >= 4 and not bitou.pari_actif and bitou.solde_usd >= 50 and sens in ("HAUSSE", "BAISSE"):
+    bitou.solde_usd -= 50
+    bitou.pari_actif = {"sens": sens, "prix_depart": bitou.prix_btc, "mise": 50}
+    bitou.derniere_action = f"🔮 PARI 50$ : BTC {sens}"
+    bitou.sauvegarder_memoire()
+  return redirect("/?tab=finance")
+
+
+@app.route("/se_refaire/<mode>", methods=["POST"])
+def route_se_refaire(mode):
+  cap = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd
+  if mode == "boulot" and cap < 50 and bitou.satiete >= 15:
+    bitou.satiete -= 10
+    bitou.solde_usd += 25
+    bitou.chronique_vie.insert(0, "🛠️ Petit boulot au bistrot : +25 $ gagnés.")
+  elif mode == "bourse" and bitou.xp >= 20:
+    bitou.xp -= 20
+    bitou.solde_usd += 35
+    bitou.chronique_vie.insert(0, "🎓 Bourse d'études obtenue : +35 $.")
+  elif mode == "faillite" and cap < 10:
+    bitou.solde_usd, bitou.solde_btc, bitou.epargne_usd, bitou.dette_usd = 800.0, 0.0, 0.0, 0.0
+    bitou.niveau, bitou.xp, bitou.biens_acquis = 1, 0, []
+    reste = max(1, int(len(bitou.bible_regles) * 0.2))
+    bitou.bible_regles = bitou.bible_regles[-reste:] if bitou.bible_regles else []
+    bitou.regles_apprises = " | ".join(bitou.bible_regles) if bitou.bible_regles else "Mémoire réinitialisée (Novice)."
+    bitou.chronique_vie.insert(0, "💥 FAILLITE PERSONNELLE : 80% de mémoire oubliée, retour Novice avec 800 $.")
+  bitou.sauvegarder_memoire()
+  return redirect("/?tab=ville")
+      
 
 @app.route("/")
 def accueil():
@@ -561,7 +706,27 @@ def accueil():
         <button type="submit" {dis} style="background:#0284c7; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-weight:700; font-size:0.78em; cursor:pointer;">{lbl}</button>
       </form>
     </div>"""
-
+      age_bitou = 10 + bitou.niveau * 2
+    majeur = bitou.niveau >= 4
+    cap_tot = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd
+    cartes_detente = "".join(
+        f"<div class='card' style='display:flex;justify-content:space-between;align-items:center;padding:10px;'><div><b>{l['nom']}</b><div style='font-size:11px;color:#94a3b8;'>+{l['sat']}% Satiété • +{l['sante']}% Santé • +{l['xp']} XP</div></div><form action='/detente/{k}' method='post'><button type='submit' {'disabled' if bitou.solde_usd < l['cout'] else ''} style='padding:6px 10px;font-size:11px;'>{l['cout']} $</button></form></div>"
+        for k, l in LIEUX_DETENTE.items()
+    )
+    cartes_biens = "".join(
+        f"<div class='card' style='display:flex;justify-content:space-between;align-items:center;padding:10px;'><div><b>{b['nom']}</b><div style='font-size:11px;color:#94a3b8;'>{b['bonus']} (Niv.{b['niv_req']}+)</div></div>"
+        + ("<span class='badge badge-green'>ACQUIS</span>" if k in bitou.biens_acquis else f"<form action='/acheter_bien/{k}' method='post'><button type='submit' {'disabled' if (bitou.niveau < b['niv_req'] or bitou.solde_usd < b['cout']) else ''} style='padding:6px 10px;font-size:11px;'>{b['cout']} $</button></form>")
+        + "</div>"
+        for k, b in BIENS_VIE.items()
+    )
+    cartes_livres = "".join(
+        f"<div class='card' style='display:flex;justify-content:space-between;align-items:center;padding:10px;'><div><b>{lv['nom']}</b><div style='font-size:11px;color:#94a3b8;'>{lv['regle']}</div></div>"
+        + ("<span class='badge badge-green'>LU</span>" if k in bitou.livres_acquis else f"<form action='/acheter_livre/{k}' method='post'><button type='submit' {'disabled' if bitou.solde_usd < lv['cout'] else ''} style='padding:6px 10px;font-size:11px;'>{lv['cout']} $</button></form>")
+        + "</div>"
+        for k, lv in LIVRES_BIBLIO.items()
+    )
+    lignes_chronique = "".join(f"<div style='padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12px;'>{c}</div>" for c in bitou.chronique_vie[:8])
+      
   return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bitou Trading</title>
     <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0b0e14">
@@ -665,12 +830,61 @@ def accueil():
       </div>
     </div>
   </div>
+          <div id="tab-ville" class="tab {'active' if tab_actif=='ville' else ''}">
+            <div class="card" style="padding:12px;">
+                <div style="font-weight:700;color:#fbbf24;">🎂 Âge : {age_bitou} ans • {'🎓 MAJEUR & INDÉPENDANT' if majeur else '🔒 Mineur (Majorité au Niv.4 / 18 ans)'}</div>
+            </div>
+            <div class="label">🍸 Détente & Régénération</div>
+            {cartes_detente}
+            <div class="label" style="margin-top:12px;">🏡 Vie Parallèle & Patrimoine</div>
+            {cartes_biens}
+            <div class="label" style="margin-top:12px;">🆘 Secours Anti-Ruine</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <form action="/se_refaire/boulot" method="post"><button type="submit" {'disabled' if (cap_tot >= 50 or bitou.satiete < 15) else ''} style="font-size:11px;">🛠️ Petit Boulot (+25$)</button></form>
+                <form action="/se_refaire/bourse" method="post"><button type="submit" {'disabled' if bitou.xp < 20 else ''} style="font-size:11px;">🎓 Bourse (-20 XP → +35$)</button></form>
+                <form action="/se_refaire/faillite" method="post"><button type="submit" {'disabled' if cap_tot >= 10 else ''} style="font-size:11px;background:#ef4444;color:white;">💥 Faillite (800$ • -80% Savoir)</button></form>
+            </div>
+        </div>
+
+        <div id="tab-finance" class="tab {'active' if tab_actif=='finance' else ''}">
+            <div class="card">
+                <div class="label">🏦 Banque DeFi • Coffre Réserve : {bitou.reserve_banque:,.0f} $</div>
+                <div style="margin:8px 0;font-size:13px;">🌱 Épargne Staking : <b>{bitou.epargne_usd:.2f} $</b> | 💳 Dette : <b>{bitou.dette_usd:.2f} $</b></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                    <form action="/banque/deposer" method="post"><button type="submit" {'disabled' if bitou.solde_usd < 50 else ''} style="font-size:11px;">+50$ Épargne</button></form>
+                    <form action="/banque/retirer" method="post"><button type="submit" {'disabled' if bitou.epargne_usd <= 0 else ''} style="font-size:11px;">Retirer Tout</button></form>
+                    <form action="/banque/emprunter" method="post"><button type="submit" {'disabled' if not majeur else ''} style="font-size:11px;">Emprunter 50$ (Niv.4+)</button></form>
+                    <form action="/banque/rembourser" method="post"><button type="submit" {'disabled' if bitou.dette_usd <= 0 else ''} style="font-size:11px;">Rembourser</button></form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="label">🔮 Marché des Prédictions BTC (Niv.4+ • Gain x1.9)</div>
+                <div style="font-size:12px;color:#94a3b8;margin:6px 0;">{f"Pari en cours : 50$ sur {bitou.pari_actif['sens']} (départ {bitou.pari_actif['prix_depart']:.0f}$)" if bitou.pari_actif else "Pariez 50$ sur le mouvement du Bitcoin au prochain cycle :"}</div>
+                <div style="display:flex;gap:8px;">
+                    <form action="/parier/HAUSSE" method="post" style="flex:1;"><button type="submit" {'disabled' if (not majeur or bitou.pari_actif or bitou.solde_usd < 50) else ''} style="width:100%;background:#16a34a;color:white;">📈 HAUSSE (50$)</button></form>
+                    <form action="/parier/BAISSE" method="post" style="flex:1;"><button type="submit" {'disabled' if (not majeur or bitou.pari_actif or bitou.solde_usd < 50) else ''} style="width:100%;background:#dc2626;color:white;">📉 BAISSE (50$)</button></form>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-savoir" class="tab {'active' if tab_actif=='savoir' else ''}">
+            <div class="label">📖 Bibliothèque Rare (Achat en $)</div>
+            {cartes_livres}
+            <div class="card" style="margin-top:12px;">
+                <div class="label">📜 Chronique de la Vie Parallèle</div>
+                {lignes_chronique}
+            </div>
+        </div>
 
   <div class="nav">
     <button id="btn-accueil" class="{'active' if tab_actif=='accueil' else ''}" onclick="showTab('accueil')"><span>🏠</span>Accueil</button>
     <button id="btn-mentor" class="{'active' if tab_actif=='mentor' else ''}" onclick="showTab('mentor')"><span>💬</span>Mentor</button>
     <button id="btn-cursus" class="{'active' if tab_actif=='cursus' else ''}" onclick="showTab('cursus')"><span>🎓</span>École</button>
     <button id="btn-analyse" class="{'active' if tab_actif=='analyse' else ''}" onclick="showTab('analyse')"><span>📊</span>Marché</button>
+                <button id="btn-ville" class="{'active' if tab_actif=='ville' else ''}" onclick="showTab('ville')">🏙️ Ville</button>
+            <button id="btn-finance" class="{'active' if tab_actif=='finance' else ''}" onclick="showTab('finance')">🏦 Banque</button>
+            <button id="btn-savoir" class="{'active' if tab_actif=='savoir' else ''}" onclick="showTab('savoir')">📖 Savoir</button>
+
   </div>
 
   <script>
