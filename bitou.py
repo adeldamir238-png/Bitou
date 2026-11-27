@@ -261,19 +261,19 @@ class Bitou:
       self.regles_apprises = " | ".join(self.bible_regles)
     def retrograder_niveau(self):
       if self.niveau <= 1:
-      return False
-    self.niveau -= 1
-    self.xp += 100
-    if self.bible_regles:
-      self.bible_regles = self.bible_regles[2:]
-      self.regles_apprises = " | ".join(self.bible_regles) if self.bible_regles else "Mémoire partiellement effacée suite à une rétrogradation."
-    meilleure = max(self.skills.items(), key=lambda x: x[1]["niv"])
-    if meilleure[1]["niv"] > 1:
-      meilleure[1]["niv"] -= 1
-      meilleure[1]["xp"] = 0
-    self.derniere_action = f"⏪ RÉTROGRADATION Niv.{self.niveau} (+100 XP, oubli d'acquis)"
-    self.sauvegarder_memoire()
-    return True
+        return False
+      self.niveau -= 1
+      self.xp += 100
+      if self.bible_regles:
+        self.bible_regles = self.bible_regles[2:]
+        self.regles_apprises = " | ".join(self.bible_regles) if self.bible_regles else "Mémoire partiellement effacée suite à une rétrogradation."
+      meilleure = max(self.skills.items(), key=lambda x: x[1]["niv"])
+      if meilleure[1]["niv"] > 1:
+        meilleure[1]["niv"] -= 1
+        meilleure[1]["xp"] = 0
+      self.derniere_action = f"⏪ RÉTROGRADATION Niv.{self.niveau} (+100 XP, oubli d'acquis)"
+      self.sauvegarder_memoire()
+      return True
       
 
   def reflechir(self, info_marche):
