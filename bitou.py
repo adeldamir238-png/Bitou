@@ -449,7 +449,8 @@ def accueil():
 
     <div id="tab-accueil" class="tab {'active' if tab_actif=='accueil' else ''}">
       <div class="card" style="text-align:center;">
-        <div class="avatar">👀</div>
+        <canvas id="camp" width="380" height="115" style="width:100%; height:115px; border-radius:14px; background:radial-gradient(circle at 50% 80%, #1e293b 0%, #090d16 85%); margin-bottom:10px; border:1px solid rgba(255,255,255,0.06);"></canvas>
+                
         <div style="display:flex; justify-content:space-between; align-items:baseline;">
           <span style="font-size:1.25em; font-weight:800;">BITOU <span style="color:#fb923c;">Niv.{bitou.niveau}</span></span>
           <span style="font-size:0.85em; color:#fbbf24; font-weight:700;">✨ {bitou.xp} XP dispo</span>
@@ -534,6 +535,32 @@ def accueil():
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('btn-' + name).classList.add('active');
     }}
+        const c = document.getElementById('camp'), ctx = c.getContext('2d');
+    let bx = 190, dir = 1, t = 0;
+    const sat = {bitou.satiete}, pnl = {pnl:.2f};
+    function anim() {{
+      ctx.clearRect(0, 0, 380, 115);
+      t += 0.06;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 92, 380, 23);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(62, 87, 16, 5);
+      ctx.fillStyle = (Math.sin(t*3)>0) ? '#f97316' : '#facc15';
+      ctx.beginPath(); ctx.arc(70, 82 + Math.sin(t*4)*2, 6, 0, Math.PI*2); ctx.fill();
+      bx += dir * (sat <= 20 ? 0.4 : 1.1);
+      if (bx > 330 || bx < 105) dir *= -1;
+      let by = 74 - Math.abs(Math.sin(t * (pnl > 0 ? 2.5 : 1.5))) * (pnl > 0 ? 10 : 4);
+      ctx.shadowColor = '#f97316'; ctx.shadowBlur = 15;
+      ctx.fillStyle = sat <= 20 ? '#fb923c' : '#f97316';
+      ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+      let ex = dir * 4;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(bx - 5 + ex, by - 3, 4, 0, Math.PI*2); ctx.arc(bx + 5 + ex, by - 3, 4, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(bx - 5 + ex + dir, by - 3, 2, 0, Math.PI*2); ctx.arc(bx + 5 + ex + dir, by - 3, 2, 0, Math.PI*2); ctx.fill();
+      requestAnimationFrame(anim);
+    }}
+    anim();
+
   </script>
   </body></html>"""
 
