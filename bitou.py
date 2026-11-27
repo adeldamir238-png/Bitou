@@ -260,7 +260,7 @@ class Bitou:
       self.bible_regles = self.bible_regles[:8]
       self.regles_apprises = " | ".join(self.bible_regles)
     def retrograder_niveau(self):
-    if self.niveau <= 1:
+      if self.niveau <= 1:
       return False
     self.niveau -= 1
     self.xp += 100
