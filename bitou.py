@@ -885,11 +885,11 @@ def accueil():
     </div>
 
     <div id="tab-analyse" class="tab {'active' if tab_actif=='analyse' else ''}">
-                <div class="tradingview-widget-container" style="height:300px;width:100%;border-radius:12px;overflow:hidden;margin-bottom:12px;">
+                            <div class="tradingview-widget-container" style="height:300px;width:100%;border-radius:12px;overflow:hidden;margin-bottom:12px;">
                 <div id="tv_chart" style="height:100%;width:100%;"></div>
                 <script src="https://tradingview.com"></script>
                 <script>
-                    new TradingView.widget({
+                    new TradingView.widget({{
                         "autosize": true,
                         "symbol": "BINANCE:BTCUSDT",
                         "interval": "60",
@@ -899,9 +899,10 @@ def accueil():
                         "locale": "fr",
                         "allow_symbol_change": true,
                         "container_id": "tv_chart"
-                    });
+                    }});
                 </script>
             </div>
+            
 
             <div class="card" style="margin-bottom:12px;border-color:rgba(56,189,248,0.3);">
                 <div class="label" style="color:#38bdf8;">🔍 Bureau d'Analyses Payantes (Reversé à la Banque)</div>
