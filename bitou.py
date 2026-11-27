@@ -361,8 +361,33 @@ class Bitou:
       self.derniere_action = f"⏪ RÉTROGRADATION Niv.{self.niveau} (+100 XP, oubli d'acquis)"
       self.sauvegarder_memoire()
       return True
-      
 
+
+     def gerer_finance(self):
+    if self.pari_actif and self.prix_btc > 0:
+      p = self.pari_actif
+      gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
+      if gagne and self.reserve_banque >= p["mise"]:
+        self.solde_usd += p["mise"] * 1.9
+        self.reserve_banque -= p["mise"] * 0.9
+        self.derniere_action = f"🔮 PARI GAGNÉ (+{p['mise']*0.9:.0f}$)"
+      else:
+        self.reserve_banque += p["mise"]
+        self.derniere_action = "🔮 PARI PERDU (banque renflouée)"
+      self.pari_actif = None
+    if self.epargne_usd > 0:
+      interet = round(self.epargne_usd * 0.0002, 4)
+      if self.reserve_banque >= interet + 100:
+        self.epargne_usd += interet
+        self.reserve_banque -= interet
+    if self.dette_usd > 0:
+      interet_dette = round(self.dette_usd * 0.0005, 4)
+      self.dette_usd += interet_dette
+      self.reserve_banque += interet_dette
+      if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
+        self.solde_btc, self.dette_usd = 0.0, 0.0
+        self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
+        
   def reflechir(self, info_marche):
     if not GEMINI_API_KEY or self.prix_btc == 0:
       self.pensee = "En attente de connexion API..."
@@ -435,29 +460,10 @@ class Bitou:
         self.courbe_capital.append(round(tot_actuel, 2))
         if len(self.courbe_capital) > 25:
           self.courbe_capital.pop(0)
-        if self.pari_actif and self.prix_btc > 0:
-        p = self.pari_actif
-        gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
-        if gagne and self.reserve_banque >= p["mise"]:
-          self.solde_usd += p["mise"] * 1.9
-          self.reserve_banque -= p["mise"] * 0.9
-          self.derniere_action = f"🔮 PARI GAGNÉ (+{p['mise']*0.9:.0f}$)"
-        else:
-          self.reserve_banque += p["mise"]
-          self.derniere_action = "🔮 PARI PERDU (banque renflouée)"
-        self.pari_actif = None
-      if self.epargne_usd > 0:
-        interet = round(self.epargne_usd * 0.0002, 4)
-        if self.reserve_banque >= interet + 100:
-          self.epargne_usd += interet
-          self.reserve_banque -= interet
-      if self.dette_usd > 0:
-        interet_dette = round(self.dette_usd * 0.0005, 4)
-        self.dette_usd += interet_dette
-        self.reserve_banque += interet_dette
-        if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
-          self.solde_btc, self.dette_usd = 0.0, 0.0
-          self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
+        self.gerer_finance()
+            
+        
+            
       
         
             
