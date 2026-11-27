@@ -458,7 +458,7 @@ class Bitou:
         if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
           self.solde_btc, self.dette_usd = 0.0, 0.0
           self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
-      self.sauvegarder_memoire()
+      
         
             
         self.sauvegarder_memoire()
