@@ -259,7 +259,22 @@ class Bitou:
       self.bible_regles.insert(0, lecon)
       self.bible_regles = self.bible_regles[:8]
       self.regles_apprises = " | ".join(self.bible_regles)
-        
+    def retrograder_niveau(self):
+    if self.niveau <= 1:
+      return False
+    self.niveau -= 1
+    self.xp += 100
+    if self.bible_regles:
+      self.bible_regles = self.bible_regles[2:]
+      self.regles_apprises = " | ".join(self.bible_regles) if self.bible_regles else "Mémoire partiellement effacée suite à une rétrogradation."
+    meilleure = max(self.skills.items(), key=lambda x: x[1]["niv"])
+    if meilleure[1]["niv"] > 1:
+      meilleure[1]["niv"] -= 1
+      meilleure[1]["xp"] = 0
+    self.derniere_action = f"⏪ RÉTROGRADATION Niv.{self.niveau} (+100 XP, oubli d'acquis)"
+    self.sauvegarder_memoire()
+    return True
+      
 
   def reflechir(self, info_marche):
     if not GEMINI_API_KEY or self.prix_btc == 0:
@@ -413,7 +428,11 @@ def envoyer_mentor():
 def route_etudier(code):
   bitou.etudier_theme(code)
   return redirect("/?tab=cursus")
-
+@app.route("/retrograder", methods=["POST"])
+def route_retrograder():
+  bitou.retrograder_niveau()
+  return redirect("/?tab=cursus")
+    
 
 @app.route("/")
 def accueil():
@@ -534,6 +553,8 @@ def accueil():
           <span style="background:#fbbf2422; color:#fbbf24; padding:4px 10px; border-radius:99px; font-size:0.82em; font-weight:700;">✨ {bitou.xp} XP</span>
         </div>
                 <div style="font-size:0.82em; color:#94a3b8; margin-bottom:12px;">{cursus['etape']} • Moyenne : <b>{cursus['moyenne']}/20</b> • Levier Max : <b>x{bitou.levier_max()}</b></div>
+                {f'<form action="/retrograder" method="post" style="margin-bottom:12px;"><button type="submit" style="width:100%; background:rgba(248,113,113,0.15); color:#f87171; border:1px solid rgba(248,113,113,0.4);">⏪ Sacrifier 1 Niveau (+100 XP • Oublie des acquis)</button></form>' if bitou.niveau > 1 else ''}
+                
         {cartes_skills}
       </div>
     </div>
