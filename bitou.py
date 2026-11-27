@@ -71,6 +71,28 @@ LIVRES_BIBLIO = {
     "psychologie": {"nom": "📘 Psychologie des Foules", "cout": 140, "regle": "Acheter la panique extrême (RSI < 28) et vendre l'euphorie (RSI > 75)."},
     "algo_quant": {"nom": "📙 Mathématiques Quantitatives", "cout": 220, "regle": "Privilégier le ratio gain/risque supérieur à 2:1 sur chaque position."},
     }
+ARCHETYPES_BITOU = {
+    "audacieux": {
+        "nom": "🔥 L'Audacieux (Offensif)",
+        "desc": "+25% gains leviers/paris • Cherche l'action et les cassures",
+        "style": "OFFENSIF & AUDACIEUX : N'attends pas la perfection. Ouvre des positions Spot ou Levier x3 dès qu'une opportunité de momentum apparaît.",
+    },
+    "prevoyant": {
+        "nom": "🛡️ Le Prévoyant (Défensif)",
+        "desc": "+30% rendement épargne • -25% perte satiété",
+        "style": "PRÉVOYANT & PRUDENT : Protège ton capital en priorité, privilégie les replis nets et sécurise tes gains rapidement.",
+    },
+    "erudit": {
+        "nom": "🧠 L'Érudit (Stratège)",
+        "desc": "+35% XP à l'École • Rédaction livre 2x plus rapide",
+        "style": "ANALYTIQUE & STRATÈGE : Croise froidement le RSI, les règles de ta Bible et ton ouverture d'échecs avant chaque mouvement.",
+    },
+    "flambeur": {
+        "nom": "🎭 Le Flambeur (Social)",
+        "desc": "-30% prix en Ville • Double XP lors des sorties",
+        "style": "OPPORTUNISTE & CHARISMATIQUE : Prends des initiatives dynamiques pour financer ton train de vie en ville.",
+    },
+}
 
 class Bitou:
 
@@ -92,6 +114,8 @@ class Bitou:
     self.livres_acquis = []
     self.chronique_vie = ["Chapitre 0 (12 ans) : Bitou s'éveille seul devant un feu de camp avec 1 000 $."]
     self.pari_actif = None
+    self.archetype = "audacieux"
+      
       
       
     self.trades_gagnes, self.trades_totaux = 0, 0
@@ -406,6 +430,8 @@ class Bitou:
     bloc_mentor = f" INFO DU MENTOR (À VÉRIFIER AVEC LE MARCHÉ RÉEL) : '{self.info_mentor}'." if self.info_mentor else ""
     urgence = "URGENCE FAMINE (Satiété <= 20%) : cherche activement une opportunité d'entrée cohérente avec la tendance pour te nourrir !" if self.satiete <= 20 else ""
     strat = OUVERTURES_ECHECS.get(self.ouverture_active, OUVERTURES_ECHECS["carokann"])
+    arch = ARCHETYPES_BITOU.get(self.archetype, ARCHETYPES_BITOU["audacieux"])
+      
     prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
         f"STRATÉGIE ÉCHECS ACTIVE ({strat['nom']}) : {strat['style']} "
@@ -414,12 +440,7 @@ class Bitou:
         "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase sérieuse inspirée de ta stratégie d'échecs), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle' (UNIQUEMENT une vraie règle de trading/échecs sérieuse si pertinente, sinon laisser vide ''), et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
     )
       
-    prompt = (
-        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
-        f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
-        f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
-        "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase sérieuse d'analyse financière), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle' (UNIQUEMENT une vraie règle de trading sérieuse si pertinente, sinon laisser vide ''), et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
-    )
+    
       
     for mod in ["gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
       url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
@@ -656,6 +677,13 @@ def route_se_refaire(mode):
     bitou.chronique_vie.insert(0, "💥 FAILLITE PERSONNELLE : 80% de mémoire oubliée, retour Novice avec 800 $.")
   bitou.sauvegarder_memoire()
   return redirect("/?tab=ville")
+@app.route("/archetype/<code>", methods=["POST"])
+def route_archetype(code):
+  if code in ARCHETYPES_BITOU:
+    bitou.archetype = code
+    bitou.derniere_action = f"🎭 TEMPÉRAMENT : {ARCHETYPES_BITOU[code]['nom']}"
+    bitou.sauvegarder_memoire()
+  return redirect("/?tab=ville")
       
 
 @app.route("/")
@@ -732,6 +760,11 @@ def accueil():
         for k, lv in LIVRES_BIBLIO.items()
     )
     lignes_chronique = "".join(f"<div style='padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12px;'>{c}</div>" for c in bitou.chronique_vie[:8])
+    cartes_archetypes = ""
+    for k, a in ARCHETYPES_BITOU.items():
+      bc_a = "#fb923c" if bitou.archetype == k else "rgba(255,255,255,0.08)"
+      btn_a = "<span class='badge badge-green'>ACTIF</span>" if bitou.archetype == k else f"<form action='/archetype/{k}' method='post'><button type='submit' style='padding:6px 10px;font-size:11px;'>Choisir</button></form>"
+      cartes_archetypes += f"<div class='card' style='display:flex;justify-content:space-between;align-items:center;padding:10px;border-color:{bc_a};'><div><b>{a['nom']}</b><div style='font-size:11px;color:#94a3b8;'>{a['desc']}</div></div>{btn_a}</div>"
       
   return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bitou Trading</title>
     <link rel="manifest" href="/manifest.json">
@@ -840,6 +873,9 @@ def accueil():
             <div class="card" style="padding:12px;">
                 <div style="font-weight:700;color:#fbbf24;">🎂 Âge : {age_bitou} ans • {'🎓 MAJEUR & INDÉPENDANT' if majeur else '🔒 Mineur (Majorité au Niv.4 / 18 ans)'}</div>
             </div>
+        <div class="label">🎭 Tempérament de Bitou</div>
+         {cartes_archetypes}
+
             <div class="label">🍸 Détente & Régénération</div>
             {cartes_detente}
             <div class="label" style="margin-top:12px;">🏡 Vie Parallèle & Patrimoine</div>
@@ -882,16 +918,19 @@ def accueil():
             </div>
         </div>
 
-  <div class="nav">
-    <button id="btn-accueil" class="{'active' if tab_actif=='accueil' else ''}" onclick="showTab('accueil')"><span>🏠</span>Accueil</button>
-    <button id="btn-mentor" class="{'active' if tab_actif=='mentor' else ''}" onclick="showTab('mentor')"><span>💬</span>Mentor</button>
-    <button id="btn-cursus" class="{'active' if tab_actif=='cursus' else ''}" onclick="showTab('cursus')"><span>🎓</span>École</button>
-    <button id="btn-analyse" class="{'active' if tab_actif=='analyse' else ''}" onclick="showTab('analyse')"><span>📊</span>Marché</button>
-                <button id="btn-ville" class="{'active' if tab_actif=='ville' else ''}" onclick="showTab('ville')">🏙️ Ville</button>
-            <button id="btn-finance" class="{'active' if tab_actif=='finance' else ''}" onclick="showTab('finance')">🏦 Banque</button>
-            <button id="btn-savoir" class="{'active' if tab_actif=='savoir' else ''}" onclick="showTab('savoir')">📖 Savoir</button>
+          <div class="nav" style="padding:8px 12px;display:flex;gap:8px;align-items:center;">
+            <button id="btn-accueil" class="{'active' if tab_actif=='accueil' else ''}" onclick="showTab('accueil')" style="flex:1;">🏠 Camp</button>
+            <select onchange="showTab(this.value)" style="flex:2;background:#1e293b;color:#f8fafc;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px;font-weight:700;font-size:13px;">
+                <option value="accueil" {'selected' if tab_actif=='accueil' else ''}>☰ Menu Univers ▾</option>
+                <option value="mentor" {'selected' if tab_actif=='mentor' else ''}>🧠 Salle du Mentor</option>
+                <option value="cursus" {'selected' if tab_actif=='cursus' else ''}>🎓 École & Échecs</option>
+                <option value="analyse" {'selected' if tab_actif=='analyse' else ''}>📈 Marché & Trading</option>
+                <option value="ville" {'selected' if tab_actif=='ville' else ''}>🏙️ Ville (Détente & Vie)</option>
+                <option value="finance" {'selected' if tab_actif=='finance' else ''}>🏦 Banque & Prédictions</option>
+                <option value="savoir" {'selected' if tab_actif=='savoir' else ''}>📖 Bibliothèque & Savoir</option>
+            </select>
+        </div>
 
-  </div>
 
   <script>
     function showTab(name) {{
