@@ -115,6 +115,8 @@ class Bitou:
     self.chronique_vie = ["Chapitre 0 (12 ans) : Bitou s'éveille seul devant un feu de camp avec 1 000 $."]
     self.pari_actif = None
     self.archetype = "audacieux"
+    self.derniere_analyse_pro = "Aucune analyse commandée pour le moment."
+      
       
       
       
@@ -683,6 +685,35 @@ def route_archetype(code):
     bitou.archetype = code
     bitou.derniere_action = f"🎭 TEMPÉRAMENT : {ARCHETYPES_BITOU[code]['nom']}"
     bitou.sauvegarder_memoire()
+  return redirect("/?tab=camp")
+    
+@app.route("/commander_analyse/<niveau>", methods=["POST"])
+def route_analyse_pro(niveau):
+  tarifs = {
+      "flash": (25, "Flash Technique Court Terme (zones d'entrée/sortie et RSI)"),
+      "plan": (60, "Plan de Bataille Stratégique (3 scénarios haussier/baissier/neutre + levier)"),
+      "macro": (120, "Audit Global Multi-Marchés (corrélation BTC, ETH, Or, Nasdaq)"),
+  }
+  if niveau in tarifs:
+    cout, titre = tarifs[niveau]
+    if bitou.solde_usd >= cout and (niveau != "macro" or bitou.niveau >= 4):
+      bitou.solde_usd -= cout
+      bitou.reserve_banque += cout
+      prompt_pro = (
+          f"Tu es BITOU (Niv.{bitou.niveau}, Archétype {bitou.archetype}). Le joueur vient de te payer {cout}$ pour : {titre}. "
+          f"Prix BTC actuel : {bitou.prix_btc:.0f}$. Tes règles apprises : {bitou.regles_apprises}. "
+          "Rédige une analyse financière claire, structurée en 4 lignes maximum avec des niveaux précis et un conseil de gestion du risque."
+      )
+      bitou.derniere_analyse_pro = demander_ia(prompt_pro) or f"Analyse {titre} : BTC à {bitou.prix_btc:.0f}$, privilégie la gestion du risque."
+      bitou.derniere_action = f"🔍 ANALYSE VENDUE (+{cout}$ coffre banque)"
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=analyse")
+    
+def route_archetype(code):
+  if code in ARCHETYPES_BITOU:
+    bitou.archetype = code
+    bitou.derniere_action = f"🎭 TEMPÉRAMENT : {ARCHETYPES_BITOU[code]['nom']}"
+    bitou.sauvegarder_memoire()
   return redirect("/?tab=ville")
       
 
@@ -854,6 +885,34 @@ def accueil():
     </div>
 
     <div id="tab-analyse" class="tab {'active' if tab_actif=='analyse' else ''}">
+                <div class="tradingview-widget-container" style="height:300px;width:100%;border-radius:12px;overflow:hidden;margin-bottom:12px;">
+                <div id="tv_chart" style="height:100%;width:100%;"></div>
+                <script src="https://tradingview.com"></script>
+                <script>
+                    new TradingView.widget({
+                        "autosize": true,
+                        "symbol": "BINANCE:BTCUSDT",
+                        "interval": "60",
+                        "timezone": "Europe/Paris",
+                        "theme": "dark",
+                        "style": "1",
+                        "locale": "fr",
+                        "allow_symbol_change": true,
+                        "container_id": "tv_chart"
+                    });
+                </script>
+            </div>
+
+            <div class="card" style="margin-bottom:12px;border-color:rgba(56,189,248,0.3);">
+                <div class="label" style="color:#38bdf8;">🔍 Bureau d'Analyses Payantes (Reversé à la Banque)</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
+                    <form action="/commander_analyse/flash" method="post"><button type="submit" {'disabled' if bitou.solde_usd < 25 else ''} style="font-size:11px;">⚡ Flash (25$)</button></form>
+                    <form action="/commander_analyse/plan" method="post"><button type="submit" {'disabled' if bitou.solde_usd < 60 else ''} style="font-size:11px;">♟️ Plan (60$)</button></form>
+                    <form action="/commander_analyse/macro" method="post"><button type="submit" {'disabled' if (bitou.solde_usd < 120 or bitou.niveau < 4) else ''} style="font-size:11px;">🔮 Macro Niv.4+ (120$)</button></form>
+                </div>
+                <div style="font-size:12px;line-height:1.5;color:#e2e8f0;background:rgba(15,23,42,0.6);padding:10px;border-radius:8px;">{bitou.derniere_analyse_pro}</div>
+            </div>
+            
       <div class="card">
         <div style="font-size:0.82em; color:#94a3b8; margin-bottom:8px;">{bitou.info_marche}</div>
         <svg viewBox="0 0 440 75" style="width:100%; height:75px; display:block;">
