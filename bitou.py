@@ -339,10 +339,13 @@ class Bitou:
       if self.verrou.acquire(blocking=False):
         try:
           self.dernier_tick = maintenant
+          self.pensee = "⏳ Analyse du marché en cours..."
           self.reflechir(self.lire_marche())
+        except Exception as e:
+          self.pensee = f"Erreur cycle : {e}"
         finally:
           self.verrou.release()
-
+          
 
 bitou = Bitou()
 
