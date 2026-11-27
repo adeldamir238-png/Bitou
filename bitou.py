@@ -278,11 +278,14 @@ class Bitou:
     cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
     bloc_mentor = f" INFO DU MENTOR (À VÉRIFIER AVEC LE MARCHÉ RÉEL) : '{self.info_mentor}'." if self.info_mentor else ""
     prompt = (
-        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). "
+            urgence = "URGENCE FAMINE (Satiété <= 20%) : cherche activement une opportunité d'entrée cohérente avec la tendance pour te nourrir !" if self.satiete <= 20 else ""
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
         f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
         f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
-        "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle', et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
-      )
+        "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase sérieuse d'analyse financière), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle' (UNIQUEMENT une vraie règle de trading sérieuse si pertinente, sinon laisser vide ''), et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
+    )
+      
     for mod in ["gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
       url = "".join(["https://generativelanguage.googleapis", f".com/v1beta/models/{mod}:generateContent?key=", GEMINI_API_KEY])
       try:
