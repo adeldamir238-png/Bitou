@@ -278,8 +278,6 @@ class Bitou:
     cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
     bloc_mentor = f" INFO DU MENTOR (À VÉRIFIER AVEC LE MARCHÉ RÉEL) : '{self.info_mentor}'." if self.info_mentor else ""
     prompt = (
-            urgence = "URGENCE FAMINE (Satiété <= 20%) : cherche activement une opportunité d'entrée cohérente avec la tendance pour te nourrir !" if self.satiete <= 20 else ""
-    prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
         f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
         f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
