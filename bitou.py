@@ -885,7 +885,23 @@ def accueil():
     </div>
 
     <div id="tab-analyse" class="tab {'active' if tab_actif=='analyse' else ''}">
-     <iframe src="https://tradingview.com" style="width:100%;height:320px;border:none;border-radius:12px;margin-bottom:12px;" allowtransparency="true" scrolling="no" allowfullscreen></iframe>
+                 <div class="tradingview-widget-container" style="height:320px;width:100%;margin-bottom:12px;">
+              <div class="tradingview-widget-container__widget" style="height:100%;width:100%;"></div>
+              <script type="text/javascript" src="https://tradingview.com" async>
+              {{
+                "autosize": true,
+                "symbol": "BINANCE:BTCUSDT",
+                "interval": "60",
+                "timezone": "Europe/Paris",
+                "theme": "dark",
+                "style": "1",
+                "locale": "fr",
+                "allow_symbol_change": true,
+                "support_host": "https://tradingview.com"
+              }}
+              </script>
+            </div>
+            
                                         
             
 
