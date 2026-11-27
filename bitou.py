@@ -803,39 +803,47 @@ def accueil():
   <meta name="mobile-web-app-capable" content="yes">
   
   <style>
-    * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
-    body {{ background: radial-gradient(circle at top, #18202c 0%, #0b0e14 65%); color: #f8fafc; margin: 0; padding: 16px 16px 85px; display: flex; justify-content: center; }}
-    .app {{ width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }}
-    .card {{ background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; padding: 16px; }}
-    .pill {{ align-self: center; background: {c_al}1a; border: 1px solid {c_al}66; color: {c_al}; padding: 6px 16px; border-radius: 99px; font-size: 0.75em; font-weight: 700; }}
-    .avatar {{ width: 72px; height: 72px; margin: 0 auto 8px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fde047, #f97316 65%, #c2410c); box-shadow: 0 0 25px #f9731666; display: flex; align-items: center; justify-content: center; font-size: 28px; }}
-    .bar-bg {{ background: rgba(255,255,255,0.08); height: 7px; border-radius: 99px; overflow: hidden; margin-top: 5px; }}
-    .bar-fill {{ height: 100%; border-radius: 99px; }}
-    .grid2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }}
-    .mini {{ background: rgba(0,0,0,0.28); padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); }}
-    .tab {{ display: none; flex-direction: column; gap: 14px; }}
-    .tab.active {{ display: flex; }}
-    .nav {{ position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-around; padding: 10px 0; z-index: 99; }}
-    .nav button {{ background: none; border: none; color: #94a3b8; font-size: 0.78em; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }}
-    .nav button.active {{ color: #fb923c; }}
-  </style></head>
-  <body><div class="app">
-    <div class="pill">{alerte_txt}</div>
-
-    <div id="tab-accueil" class="tab {'active' if tab_actif=='accueil' else ''}">
-      <div class="card" style="text-align:center;">
-        <canvas id="camp" width="380" height="115" style="width:100%; height:115px; border-radius:14px; background:radial-gradient(circle at 50% 80%, #1e293b 0%, #090d16 85%); margin-bottom:10px; border:1px solid rgba(255,255,255,0.06);"></canvas>
-                
-        <div style="display:flex; justify-content:space-between; align-items:baseline;">
-          <span style="font-size:1.25em; font-weight:800;">BITOU <span style="color:#fb923c;">Niv.{bitou.niveau}</span></span>
-          <span style="font-size:0.85em; color:#fbbf24; font-weight:700;">✨ {bitou.xp} XP dispo</span>
+        * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
+        body {{ background: #090d16; color: #f8fafc; padding-top: 64px; padding-bottom: 30px; max-width: 520px; margin: 0 auto; }}
+        .hud {{ position: fixed; top: 0; left: 0; right: 0; max-width: 520px; margin: 0 auto; height: 56px; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 1000; gap: 8px; }}
+        .hud-stats {{ display: flex; gap: 10px; font-size: 12px; font-weight: 700; align-items: center; }}
+        .hud-pill {{ background: rgba(30, 41, 59, 0.9); padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08); white-space: nowrap; }}
+        .hud-select {{ background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 12px; cursor: pointer; }}
+        .container {{ padding: 12px; }}
+        .card {{ background: linear-gradient(180deg, rgba(30, 41, 59, 0.75), rgba(15, 23, 42, 0.9)); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }}
+        .label {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; margin-bottom: 8px; }}
+        button {{ background: #3b82f6; color: white; border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }}
+        button:active {{ transform: scale(0.97); }}
+        button:disabled {{ opacity: 0.4; cursor: not-allowed; }}
+        input, textarea {{ width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.12); color: #f8fafc; padding: 10px 12px; border-radius: 10px; font-size: 13px; }}
+        .tab {{ display: none; animation: fadeIn 0.2s ease; }}
+        .tab.active {{ display: block; }}
+        @keyframes fadeIn {{ from {{ opacity: 0; transform: translateY(4px); }} to {{ opacity: 1; transform: translateY(0); }} }}
+        .badge {{ font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }}
+        .badge-green {{ background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }}
+        .bar-bg {{ height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 4px; }}
+        .bar-fill {{ height: 100%; border-radius: 999px; transition: width 0.3s; }}
+    </style>
+    </head>
+  <body>
+    <div class="hud">
+        <div class="hud-stats">
+            <span class="hud-pill" style="color:#fbbf24;">Niv.{bitou.niveau} ({age_bitou}a)</span>
+            <span class="hud-pill" style="color:#4ade80;">💵 {bitou.solde_usd:.0f}$</span>
+            <span class="hud-pill" style="color:#38bdf8;">⚡ {bitou.xp}%</span>
         </div>
-        <div class="bar-bg"><div class="bar-fill" style="width:{min(100, bitou.xp)}%; background:linear-gradient(90deg, #f97316, #facc15);"></div></div>
-        <div class="grid2" style="margin-top:12px; text-align:left;">
-          <div class="mini"><div style="display:flex; justify-content:space-between; font-size:0.8em;"><span>❤️ Santé</span><b>{bitou.sante}%</b></div><div class="bar-bg"><div class="bar-fill" style="width:{bitou.sante}%; background:#ef4444;"></div></div></div>
-          <div class="mini"><div style="display:flex; justify-content:space-between; font-size:0.8em;"><span>🍔 Satiété</span><b>{bitou.satiete}%</b></div><div class="bar-bg"><div class="bar-fill" style="width:{bitou.satiete}%; background:#f59e0b;"></div></div></div>
-        </div>
-      </div>
+        <select class="hud-select" onchange="showTab(this.value)">
+            <option value="accueil" {'selected' if tab_actif=='accueil' else ''}>🏠 Campement</option>
+            <option value="mentor" {'selected' if tab_actif=='mentor' else ''}>🧠 Mentor</option>
+            <option value="cursus" {'selected' if tab_actif=='cursus' else ''}>🎓 École</option>
+            <option value="analyse" {'selected' if tab_actif=='analyse' else ''}>📈 Marché</option>
+            <option value="ville" {'selected' if tab_actif=='ville' else ''}>🏙️ Ville</option>
+            <option value="finance" {'selected' if tab_actif=='finance' else ''}>🏦 Banque</option>
+            <option value="savoir" {'selected' if tab_actif=='savoir' else ''}>📖 Savoir</option>
+        </select>
+    </div>
+    <div class="container">
+    
 
       <div class="card">
         <div style="font-size:0.8em; color:#94a3b8;">Portefeuille Total</div>
@@ -979,27 +987,18 @@ def accueil():
             </div>
         </div>
 
-          <div class="nav" style="padding:8px 12px;display:flex;gap:8px;align-items:center;">
-            <button id="btn-accueil" class="{'active' if tab_actif=='accueil' else ''}" onclick="showTab('accueil')" style="flex:1;">🏠 Camp</button>
-            <select onchange="showTab(this.value)" style="flex:2;background:#1e293b;color:#f8fafc;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px;font-weight:700;font-size:13px;">
-                <option value="accueil" {'selected' if tab_actif=='accueil' else ''}>☰ Menu Univers ▾</option>
-                <option value="mentor" {'selected' if tab_actif=='mentor' else ''}>🧠 Salle du Mentor</option>
-                <option value="cursus" {'selected' if tab_actif=='cursus' else ''}>🎓 École & Échecs</option>
-                <option value="analyse" {'selected' if tab_actif=='analyse' else ''}>📈 Marché & Trading</option>
-                <option value="ville" {'selected' if tab_actif=='ville' else ''}>🏙️ Ville (Détente & Vie)</option>
-                <option value="finance" {'selected' if tab_actif=='finance' else ''}>🏦 Banque & Prédictions</option>
-                <option value="savoir" {'selected' if tab_actif=='savoir' else ''}>📖 Bibliothèque & Savoir</option>
-            </select>
+          
         </div>
 
 
-  <script>
-    function showTab(name) {{
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      document.getElementById('btn-' + name).classList.add('active');
-    }}
+      <script>
+        function showTab(name) {{
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            const el = document.getElementById('tab-' + name);
+            if (el) el.classList.add('active');
+        }}
+
+    
             const c = document.getElementById('camp'), ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     let bx = 110, dir = 1, t = 0;
