@@ -535,30 +535,50 @@ def accueil():
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('btn-' + name).classList.add('active');
     }}
-        const c = document.getElementById('camp'), ctx = c.getContext('2d');
-    let bx = 190, dir = 1, t = 0;
-    const sat = {bitou.satiete}, pnl = {pnl:.2f};
+            const c = document.getElementById('camp'), ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    let bx = 110, dir = 1, t = 0;
+    const niv = {bitou.niveau}, xp = {bitou.xp}, sat = {bitou.satiete};
+    const ere = niv >= 15 ? "ERE SPATIALE" : (niv >= 7 ? "ERE INDUSTRIELLE" : (niv >= 3 ? "AGE DU BRONZE" : "AGE DE PIERRE"));
+    const prog = Math.min(100, ((niv - 1) * 25 + Math.floor(xp / 4)) % 100 || (niv > 1 ? 100 : xp));
+    function px(x, y, w, h, col) {{ ctx.fillStyle = col; ctx.fillRect(Math.floor(x)*4, Math.floor(y)*4, w*4, h*4); }}
     function anim() {{
-      ctx.clearRect(0, 0, 380, 115);
-      t += 0.06;
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 92, 380, 23);
-      ctx.fillStyle = '#78350f'; ctx.fillRect(62, 87, 16, 5);
-      ctx.fillStyle = (Math.sin(t*3)>0) ? '#f97316' : '#facc15';
-      ctx.beginPath(); ctx.arc(70, 82 + Math.sin(t*4)*2, 6, 0, Math.PI*2); ctx.fill();
-      bx += dir * (sat <= 20 ? 0.4 : 1.1);
-      if (bx > 330 || bx < 105) dir *= -1;
-      let by = 74 - Math.abs(Math.sin(t * (pnl > 0 ? 2.5 : 1.5))) * (pnl > 0 ? 10 : 4);
-      ctx.shadowColor = '#f97316'; ctx.shadowBlur = 15;
-      ctx.fillStyle = sat <= 20 ? '#fb923c' : '#f97316';
-      ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI*2); ctx.fill();
-      ctx.shadowBlur = 0;
-      let ex = dir * 4;
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(bx - 5 + ex, by - 3, 4, 0, Math.PI*2); ctx.arc(bx + 5 + ex, by - 3, 4, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(bx - 5 + ex + dir, by - 3, 2, 0, Math.PI*2); ctx.arc(bx + 5 + ex + dir, by - 3, 2, 0, Math.PI*2); ctx.fill();
+      t += 0.08;
+      // Ciel nuit pixel et etoiles
+      px(0, 0, 95, 29, '#090d16');
+      px(12, 5, 1, 1, '#fef08a'); px(45, 4, 1, 1, '#cbd5e1'); px(78, 6, 1, 1, '#fef08a'); px(86, 4, 2, 2, '#fde047');
+      // Sol herbe et terre pixel
+      px(0, 23, 95, 1, '#15803d'); px(0, 24, 95, 5, '#451a03');
+      // Feu de camp pixel a gauche
+      px(10, 22, 4, 1, '#78350f');
+      px(11, 20 - (Math.floor(t*4)%2), 2, 2, '#f97316');
+      px(11, 19 - (Math.floor(t*6)%2), 1, 1, '#facc15');
+      // Merveille (Pyramide) qui se construit a droite selon prog
+      let etages = Math.max(1, Math.ceil((prog / 100) * 6));
+      for (let e = 0; e < etages; e++) {{
+        px(72 + e, 22 - e, 14 - e*2, 1, e % 2 === 0 ? '#d97706' : '#b45309');
+      }}
+      // Jauge d'Ere Civilization en haut
+      px(3, 2, 42, 3, '#1e293b');
+      px(3, 2, Math.max(2, Math.floor((prog / 100) * 42)), 3, '#facc15');
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10px monospace';
+      ctx.fillText(ere + ' ' + prog + '%', 186, 17);
+      // Bitou en hero Pixel Art
+      bx += dir * (sat <= 20 ? 0.15 : 0.35);
+      if (bx > 66 || bx < 18) dir *= -1;
+      let pas = Math.floor(t * 3) % 2;
+      px(bx, 18 - pas, 5, 4, '#f97316');
+      px(bx + 1, 17 - pas, 3, 1, '#fdba74');
+      // Pieds animes
+      px(bx + (pas ? 0 : 1), 22, 1, 1, '#ea580c');
+      px(bx + (pas ? 3 : 4), 22, 1, 1, '#ea580c');
+      // Yeux pixel
+      let ex = dir > 0 ? 3 : 1;
+      px(bx + ex, 19 - pas, 1, 1, '#ffffff');
       requestAnimationFrame(anim);
     }}
+    anim();
+    
     anim();
 
   </script>
