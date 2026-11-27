@@ -613,7 +613,7 @@ def accueil():
     }}
     anim();
     
-    anim();
+    
   if ('serviceWorker' in navigator) {{ navigator.serviceWorker.register('/sw.js'); }}
 
   </script>
