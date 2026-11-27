@@ -530,7 +530,7 @@ def accueil():
   area = f"0,75 {coords} 440,75"
   lx, ly = coords_list[-1]
   lignes_j = "".join(f"<div style='padding:6px 0; border-bottom:1px solid #ffffff0d; display:flex; gap:8px;'><span style='color:{c_pnl};'>•</span><span>{a}</span></div>" for a in bitou.journal_actions) or "<div style='color:#64748b;'>En attente du 1er cycle...</div>"
-    cartes_echecs = ""
+  cartes_echecs = ""
   for k, o in OUVERTURES_ECHECS.items():
     debloquee = k in bitou.ouvertures_debloquees
     active = bitou.ouverture_active == k
