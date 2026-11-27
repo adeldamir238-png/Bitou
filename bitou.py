@@ -363,7 +363,7 @@ class Bitou:
       return True
 
 
-     def gerer_finance(self):
+    def gerer_finance(self):
     if self.pari_actif and self.prix_btc > 0:
       p = self.pari_actif
       gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
