@@ -386,7 +386,7 @@ def manifest():
       "theme_color": "#0b0e14",
       "icons": [
           {"src": "/icon.png", "sizes": "192x192", "type": "image/png"},
-          {"src": "/icon.png", "sizes": "512x512", "type": "image/png"},
+          
       ],
   }
     
