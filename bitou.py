@@ -712,7 +712,7 @@ def accueil():
         <button type="submit" {dis} style="background:#0284c7; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-weight:700; font-size:0.78em; cursor:pointer;">{lbl}</button>
       </form>
     </div>"""
-      age_bitou = 10 + bitou.niveau * 2
+    age_bitou = 10 + bitou.niveau * 2
     majeur = bitou.niveau >= 4
     cap_tot = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd
     cartes_detente = "".join(
