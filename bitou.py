@@ -360,9 +360,23 @@ def boucle_autonome():
 
 threading.Thread(target=boucle_autonome, daemon=True).start()
             
+@app.route("/icon.png")
+def icon_png():
+  import struct, zlib
+  w = h = 192
+  raw = b"".join(b"\x00" + (b"\xf9\x73\x16\xff" if (x - 96) ** 2 + (y - 96) ** 2 < 4200 else b"\x0b\x0e\x14\xff") for y in range(h) for x in range(w))
+  chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+  png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+  return png, 200, {"Content-Type": "image/png"}
+
+
+@app.route("/sw.js")
+def sw():
+  return "self.addEventListener('fetch', e => {});", 200, {"Content-Type": "application/javascript"}
+
+
 @app.route("/manifest.json")
 def manifest():
-  icon_svg = "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0e14'/><circle cx='50' cy='52' r='32' fill='%23f97316'/><circle cx='40' cy='46' r='6' fill='white'/><circle cx='60' cy='46' r='6' fill='white'/><circle cx='42' cy='46' r='3' fill='%230f172a'/><circle cx='62' cy='46' r='3' fill='%230f172a'/></svg>"
   return {
       "name": "Bitou - Trader de Poche",
       "short_name": "Bitou",
@@ -370,8 +384,12 @@ def manifest():
       "display": "standalone",
       "background_color": "#0b0e14",
       "theme_color": "#0b0e14",
-      "icons": [{"src": icon_svg, "sizes": "192x192", "type": "image/svg+xml"}],
-}
+      "icons": [
+          {"src": "/icon.png", "sizes": "192x192", "type": "image/png"},
+          {"src": "/icon.png", "sizes": "512x512", "type": "image/png"},
+      ],
+  }
+    
     
 @app.route("/ping")
 def ping():
@@ -596,6 +614,7 @@ def accueil():
     anim();
     
     anim();
+  if ('serviceWorker' in navigator) {{ navigator.serviceWorker.register('/sw.js'); }}
 
   </script>
   </body></html>"""
