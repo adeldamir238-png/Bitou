@@ -360,7 +360,19 @@ def boucle_autonome():
 
 threading.Thread(target=boucle_autonome, daemon=True).start()
             
-      
+@app.route("/manifest.json")
+def manifest():
+  icon_svg = "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0e14'/><circle cx='50' cy='52' r='32' fill='%23f97316'/><circle cx='40' cy='46' r='6' fill='white'/><circle cx='60' cy='46' r='6' fill='white'/><circle cx='42' cy='46' r='3' fill='%230f172a'/><circle cx='62' cy='46' r='3' fill='%230f172a'/></svg>"
+  return {
+      "name": "Bitou - Trader de Poche",
+      "short_name": "Bitou",
+      "start_url": "/",
+      "display": "standalone",
+      "background_color": "#0b0e14",
+      "theme_color": "#0b0e14",
+      "icons": [{"src": icon_svg, "sizes": "192x192", "type": "image/svg+xml"}],
+}
+    
 @app.route("/ping")
 def ping():
   bitou.executer_cycle_si_pret()
@@ -427,6 +439,10 @@ def accueil():
     </div>"""
 
   return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bitou Trading</title>
+    <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="mobile-web-app-capable" content="yes">
+  
   <style>
     * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
     body {{ background: radial-gradient(circle at top, #18202c 0%, #0b0e14 65%); color: #f8fafc; margin: 0; padding: 16px 16px 85px; display: flex; justify-content: center; }}
