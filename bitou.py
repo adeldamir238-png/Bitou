@@ -198,7 +198,7 @@ class Bitou:
           pass
       self.historique_prix.append(self.prix_btc)
       if len(self.historique_prix) > 10:
-        self.historique_prix.pop(0)
+      self.historique_prix.pop(0)
       sup = (" | " + " | ".join(extras)) if extras else ""
       self.info_marche = f"BTC: {self.prix_btc:,.2f}$ | 24h: {var_24h:+.2f}% | RSI: {rsi:.1f} | {tendance}{sup}"
       return self.info_marche
