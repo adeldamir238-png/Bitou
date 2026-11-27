@@ -541,7 +541,9 @@ def accueil():
     else:
       dis = "" if bitou.xp >= o["cout"] else "disabled"
       btn = f"<form action='/strategie/{k}' method='post'><button type='submit' {dis} style='padding:6px 10px; font-size:11px;'>Étudier ({o['cout']} XP)</button></form>"
-    cartes_echecs += f"<div class='card' style='display:flex; justify-content:space-between; align-items:center; padding:12px; border-color:{\"#4ade80\" if active else \"rgba(255,255,255,0.08)\"};'><div><div style='font-weight:700; font-size:13px;'>{o['nom']}</div><div style='font-size:11px; color:#94a3b8; margin-top:2px;'>{o['style'][:68]}...</div></div>{btn}</div>"
+    bc = "#4ade80" if active else "rgba(255,255,255,0.08)"
+    cartes_echecs += f"<div class='card' style='display:flex; justify-content:space-between; align-items:center; padding:12px; border-color:{bc};'><div><div style='font-weight:700; font-size:13px;'>{o['nom']}</div><div style='font-size:11px; color:#94a3b8; margin-top:2px;'>{o['style'][:68]}...</div></div>{btn}</div>"
+      
         
   cartes_skills = ""
   for code, meta in THEMES_ETUDE.items():
