@@ -277,6 +277,8 @@ class Bitou:
     info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']}." if self.position_levier else f"Aucun levier actif (Max: x{self.levier_max()})."
     cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
     bloc_mentor = f" INFO DU MENTOR (À VÉRIFIER AVEC LE MARCHÉ RÉEL) : '{self.info_mentor}'." if self.info_mentor else ""
+    urgence = "URGENCE FAMINE (Satiété <= 20%) : cherche activement une opportunité d'entrée cohérente avec la tendance pour te nourrir !" if self.satiete <= 20 else ""
+      
     prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
         f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
