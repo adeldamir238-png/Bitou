@@ -319,6 +319,7 @@ class Bitou:
     self.sauvegarder_memoire()
     return True
         
+    def retrograder_niveau(self):
       
       if self.niveau <= 1:
         return False
