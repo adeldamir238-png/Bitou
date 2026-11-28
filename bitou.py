@@ -262,8 +262,8 @@ class Bitou:
       return
     try:
       import json
-        with open("vie_etat.json", "w", encoding="utf-8") as f:
-            json.dump(self.vie.exporter_dict(), f, ensure_ascii=False)
+      with open("vie_etat.json", "w", encoding="utf-8") as f:
+          json.dump(self.vie.exporter_dict(), f, ensure_ascii=False)
             
       requests.post(
           f"{SUPABASE_URL}/rest/v1/etat_bitou",
