@@ -469,8 +469,8 @@ class Bitou:
         self.solde_btc, self.dette_usd = 0.0, 0.0
         self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
       if self.sante > 0 and self.prix_btc > 0:
-      seuil_achat = 28 if self.sociabilite < -20 else (38 if self.sociabilite > 20 else 32)
-      taille_mise = 0.25 if self.sociabilite < -20 else (0.40 if self.sociabilite > 20 else 0.30)
+      seuil_achat = 28 if self.personnalite < -20 else (38 if self.personnalite > 20 else 32)
+      taille_mise = 0.25 if self.personnalite < -20 else (0.40 if self.personnalite > 20 else 0.30)
       objectif_gain = 1.035 if self.connaissances >= 50 else 1.05
 
       if self.rsi_btc < seuil_achat and self.solde_usd >= 50 and self.solde_btc == 0:
@@ -478,7 +478,7 @@ class Bitou:
         self.solde_btc = mise / self.prix_btc
         self.prix_achat_btc = self.prix_btc
         self.solde_usd -= mise
-        style = "audacieux" if self.sociabilite > 20 else ("prudent" if self.sociabilite < -20 else "équilibré")
+        style = "audacieux" if self.personnalite > 20 else ("prudent" if self.personnalite < -20 else "équilibré")
         self.derniere_action = f"📈 Achat {style} ({mise:.0f}$) à {self.prix_btc:,.0f}$ (RSI {self.rsi_btc:.1f} < {seuil_achat})"
 
       elif self.solde_btc > 0 and self.prix_btc >= self.prix_achat_btc * objectif_gain:
