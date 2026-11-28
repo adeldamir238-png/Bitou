@@ -404,15 +404,15 @@ def gerer_finance(self):
     if self.epargne_usd > 0:
       interet = round(self.epargne_usd * 0.0002, 4)
       if self.reserve_banque >= interet + 100:
-        self.epargne_usd += interet
-        self.reserve_banque -= interet
+         self.epargne_usd += interet
+         self.reserve_banque -= interet
     if self.dette_usd > 0:
       interet_dette = round(self.dette_usd * 0.0005, 4)
       self.dette_usd += interet_dette
       self.reserve_banque += interet_dette
       if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
-        self.solde_btc, self.dette_usd = 0.0, 0.0
-        self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
+         self.solde_btc, self.dette_usd = 0.0, 0.0
+         self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
         
   def reflechir(self, info_marche):
     if not GEMINI_API_KEY or self.prix_btc == 0:
