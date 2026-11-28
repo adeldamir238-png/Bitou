@@ -599,7 +599,7 @@ def ping():
 
 @app.route("/mentor", methods=["POST"])
 def envoyer_mentor():
-    msg = request.form.get("info_mentor", "").strip()
+  msg = request.form.get("info_mentor", "").strip()
   if msg:
     ok = bitou.enseigner_mentor(msg)
     heure = time.strftime("%H:%M")
