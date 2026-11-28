@@ -487,6 +487,8 @@ class Bitou:
         self.solde_usd += gain_usd
         self.solde_btc = 0.0
         self.derniere_action = f"💰 Profit sécurisé : +{profit:.2f}$ sur BTC !"
+          
+      
         
     self.sauvegarder_memoire()
         
