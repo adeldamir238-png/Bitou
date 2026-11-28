@@ -401,12 +401,12 @@ def gerer_finance(self):
         self.reserve_banque += p["mise"]
         self.derniere_action = "🔮 PARI PERDU (banque renflouée)"
       self.pari_actif = None
-    if self.epargne_usd > 0:
+      if self.epargne_usd > 0:
       interet = round(self.epargne_usd * 0.0002, 4)
       if self.reserve_banque >= interet + 100:
          self.epargne_usd += interet
          self.reserve_banque -= interet
-    if self.dette_usd > 0:
+      if self.dette_usd > 0:
       interet_dette = round(self.dette_usd * 0.0005, 4)
       self.dette_usd += interet_dette
       self.reserve_banque += interet_dette
