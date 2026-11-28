@@ -3,6 +3,8 @@ from flask import Flask, request, redirect
 import requests
 import yfinance as yf
 from histoire import profil_personnalite, tirer_scene_aleatoire
+from vie_bitou import MoteurVie
+
 
 
 app = Flask(__name__)
@@ -115,6 +117,8 @@ class Bitou:
     self.mentor_jour = time.strftime("%Y-%m-%d")
       
     self.mentor_compteur = 0
+    self.vie = MoteurVie()
+      
       
     self.ouverture_active = "carokann"
     self.ouvertures_debloquees = ["carokann"]
@@ -247,6 +251,9 @@ class Bitou:
         self.derniere_action = f"💾 Mémoire restaurée (Niv.{self.niveau})"
         if e.get("regles_apprises"):
           self.regles_apprises = e["regles_apprises"]
+        if isinstance(self.regles_apprises, dict) and "vie_data" in self.regles_apprises:
+             self.vie.importer_dict(self.regles_apprises["vie_data"])
+                      
     except Exception:
       pass
 
@@ -254,6 +261,10 @@ class Bitou:
     if not SUPABASE_URL or not SUPABASE_KEY:
       return
     try:
+      import json
+        with open("vie_etat.json", "w", encoding="utf-8") as f:
+            json.dump(self.vie.exporter_dict(), f, ensure_ascii=False)
+            
       requests.post(
           f"{SUPABASE_URL}/rest/v1/etat_bitou",
           headers={
@@ -813,7 +824,13 @@ def route_archetype(code):
     bitou.sauvegarder_memoire()
   return redirect("/?tab=ville")
       
-
+@app.route("/vie/<action>", methods=["POST"])
+def action_vie(action):
+  param = request.form.get("param", "")
+  bitou.vie.executer_action(bitou, action, param)
+  bitou.sauvegarder_memoire()
+  return redirect("/")
+    
 @app.route("/")
 def accueil():
   bitou.executer_cycle_si_pret()
