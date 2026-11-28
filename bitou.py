@@ -433,7 +433,11 @@ class Bitou:
     urgence = "URGENCE FAMINE (Satiété <= 20%) : cherche activement une opportunité d'entrée cohérente avec la tendance pour te nourrir !" if self.satiete <= 20 else ""
     strat = OUVERTURES_ECHECS.get(self.ouverture_active, OUVERTURES_ECHECS["carokann"])
     arch = ARCHETYPES_BITOU.get(self.archetype, ARCHETYPES_BITOU["audacieux"])
-      
+    if self.satiete <= 15 and self.solde_usd >= 12:
+       self.solde_usd -= 12
+       self.satiete = min(100, self.satiete + 35)
+       self.chronique_vie.insert(0, "🍲 Instinct de survie : Bitou s'est acheté un plat chaud (-12$).")
+    
     prompt = (
         f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Satiété:{self.satiete}%). {urgence} "
         f"STRATÉGIE ÉCHECS ACTIVE ({strat['nom']}) : {strat['style']} "
@@ -802,28 +806,65 @@ def accueil():
   <meta name="theme-color" content="#0b0e14">
   <meta name="mobile-web-app-capable" content="yes">
   
-  <style>
-        * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
-        body {{ background: #090d16; color: #f8fafc; padding-top: 64px; padding-bottom: 30px; max-width: 520px; margin: 0 auto; }}
-        .hud {{ position: fixed; top: 0; left: 0; right: 0; max-width: 520px; margin: 0 auto; height: 56px; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 1000; gap: 8px; }}
-        .hud-stats {{ display: flex; gap: 10px; font-size: 12px; font-weight: 700; align-items: center; }}
-        .hud-pill {{ background: rgba(30, 41, 59, 0.9); padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08); white-space: nowrap; }}
-        .hud-select {{ background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 12px; cursor: pointer; }}
+     <style>
+        @import url('https://googleapis.com');
+        * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums; }}
+        body {{
+            background: radial-gradient(circle at 50% 0%, #172554 0%, #090d16 45%, #030712 100%);
+            color: #f8fafc; padding-top: 72px; padding-bottom: 36px; max-width: 520px; margin: 0 auto; min-height: 100vh;
+        }}
+        .hud {{
+            position: fixed; top: 10px; left: 10px; right: 10px; max-width: 500px; margin: 0 auto; height: 54px;
+            background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 999px;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 10px; z-index: 1000; gap: 6px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }}
+        .hud-stats {{ display: flex; gap: 6px; font-size: 11px; font-weight: 800; align-items: center; }}
+        .hud-pill {{
+            background: rgba(255, 255, 255, 0.06); padding: 5px 9px; border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.1); white-space: nowrap; letter-spacing: -0.02em;
+        }}
+        .hud-select {{
+            background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); color: #fff;
+            border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 7px 12px;
+            font-weight: 800; font-size: 12px; cursor: pointer; box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+        }}
         .container {{ padding: 12px; }}
-        .card {{ background: linear-gradient(180deg, rgba(30, 41, 59, 0.75), rgba(15, 23, 42, 0.9)); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }}
-        .label {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; margin-bottom: 8px; }}
-        button {{ background: #3b82f6; color: white; border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }}
-        button:active {{ transform: scale(0.97); }}
-        button:disabled {{ opacity: 0.4; cursor: not-allowed; }}
-        input, textarea {{ width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.12); color: #f8fafc; padding: 10px 12px; border-radius: 10px; font-size: 13px; }}
-        .tab {{ display: none; animation: fadeIn 0.2s ease; }}
+        .card {{
+            background: linear-gradient(165deg, rgba(30, 41, 59, 0.58) 0%, rgba(15, 23, 42, 0.85) 100%);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 16px; margin-bottom: 14px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }}
+        canvas {{
+            border-radius: 18px; border: 2px solid rgba(56, 189, 248, 0.45);
+            box-shadow: 0 0 28px rgba(56, 189, 248, 0.25), inset 0 0 12px rgba(56, 189, 248, 0.15);
+            width: 100%; margin-bottom: 6px;
+        }}
+        .label {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #94a3b8; font-weight: 800; margin-bottom: 9px; }}
+        button {{
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: white;
+            border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 14px;
+            font-weight: 700; font-size: 12px; cursor: pointer; transition: all 0.15s ease;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+        }}
+        button:active {{ transform: scale(0.96); }}
+        button:disabled {{ opacity: 0.35; cursor: not-allowed; box-shadow: none; }}
+        input, textarea {{
+            width: 100%; background: rgba(9, 13, 22, 0.85); border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #f8fafc; padding: 11px 13px; border-radius: 12px; font-size: 13px; outline: none;
+        }}
+        input:focus, textarea:focus {{ border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }}
+        .tab {{ display: none; animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1); }}
         .tab.active {{ display: block; }}
-        @keyframes fadeIn {{ from {{ opacity: 0; transform: translateY(4px); }} to {{ opacity: 1; transform: translateY(0); }} }}
-        .badge {{ font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }}
-        .badge-green {{ background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }}
-        .bar-bg {{ height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 4px; }}
-        .bar-fill {{ height: 100%; border-radius: 999px; transition: width 0.3s; }}
+        @keyframes slideUp {{ from {{ opacity: 0; transform: translateY(8px); }} to {{ opacity: 1; transform: translateY(0); }} }}
+        .badge {{ font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.04em; }}
+        .badge-green {{ background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.38); }}
+        .bar-bg {{ height: 8px; background: rgba(15, 23, 42, 0.95); border-radius: 999px; overflow: hidden; margin-top: 5px; border: 1px solid rgba(255,255,255,0.06); }}
+        .bar-fill {{ height: 100%; border-radius: 999px; transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 0 10px rgba(56, 189, 248, 0.35); }}
     </style>
+    
     </head>
   <body>
     <div class="hud">
