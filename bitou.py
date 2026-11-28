@@ -105,6 +105,9 @@ class Bitou:
     self.prix_btc, self.historique_prix, self.info_marche = 0.0, [], "En attente..."
     self.regles_apprises = "Aucune règle apprise pour le moment. Observer avant d'agir."
     self.bible_regles = []
+    self.mentor_jour = datetime.now().strftime("%Y-%m-%d")
+    self.mentor_compteur = 0
+      
     self.ouverture_active = "carokann"
     self.ouvertures_debloquees = ["carokann"]
     self.epargne_usd = 0.0
@@ -134,7 +137,38 @@ class Bitou:
     self.dernier_tick = 0.0
     self.verrou = threading.Lock()
     self.charger_memoire()
-
+  def enseigner_mentor(self, texte):
+    aujourd_hui = datetime.now().strftime("%Y-%m-%d")
+    if self.mentor_jour != aujourd_hui:
+      self.mentor_jour = aujourd_hui
+      self.mentor_compteur = 0
+    if self.mentor_compteur >= 20:
+      self.bilan_mentor = "⛔ Quota journalier atteint (20/20 infos aujourd'hui). Reviens demain !"
+      return False
+    propre = " ".join(texte.strip().split())
+    if len(propre) < 12:
+      self.bilan_mentor = "⚠️ Enseignement trop court (minimum 12 caractères)."
+      return False
+    mots_cles = ("btc", "bitcoin", "crypto", "trading", "trade", "rsi", "macd", "support", "résistance", "resistance", "tendance", "marché", "marche", "risque", "stop", "levier", "capital", "épargne", "epargne", "banque", "dette", "intérêt", "interet", "économie", "economie", "inflation", "taux", "bourse", "liquidité", "liquidite", "volatilité", "volatilite", "stratégie", "strategie", "achat", "vente", "haussier", "baissier", "portefeuille", "eth", "altcoin", "sec", "fed", "bce")
+    if not any(m in propre.lower() for m in mots_cles):
+      self.bilan_mentor = "🚫 Hors-sujet : Bitou n'accepte que la Finance, la Crypto, l'Économie ou la Stratégie."
+      return False
+    mots_nouveau = set(w for w in propre.lower().split() if len(w) > 3)
+    for r in self.bible_regles:
+      mots_existants = set(w for w in r.lower().split() if len(w) > 3)
+      if propre.lower() in r.lower() or (mots_nouveau and len(mots_nouveau & mots_existants) / len(mots_nouveau) >= 0.7):
+        self.bilan_mentor = "♻️ Doublon détecté : Bitou applique déjà cette règle dans sa Bible."
+        return False
+    self.bible_regles.insert(0, propre)
+    self.bible_regles = self.bible_regles[:12]
+    self.regles_apprises = propre
+    self.info_mentor = propre
+    self.mentor_compteur += 1
+    self.xp = min(100, self.xp + 6)
+    self.bilan_mentor = f"✅ Règle assimilée ({self.mentor_compteur}/20 aujourd'hui) : « {propre} »"
+    self.sauvegarder_memoire()
+    return True
+      
   def xp_requis_skill(self, code):
     niv = self.skills[code]["niv"]
     return 100 * (2 ** niv)
@@ -565,13 +599,14 @@ def ping():
 
 @app.route("/mentor", methods=["POST"])
 def envoyer_mentor():
-  msg = request.form.get("info_mentor", "").strip()
+    msg = request.form.get("info_mentor", "").strip()
   if msg:
-    bitou.info_mentor = msg[:220]
-    bitou.bilan_mentor = f"⏳ Info reçue : « {bitou.info_mentor} » (Analyse au prochain cycle)"
+    ok = bitou.enseigner_mentor(msg)
     heure = time.strftime("%H:%M")
-    bitou.journal_actions.insert(0, f"[{heure}] 💬 Conseil envoyé à Bitou")
-    bitou.journal_actions = bitou.journal_actions[:8]
+    statut = "✅" if ok else "⛔"
+    bitou.journal_actions.insert(0, f"[{heure}] Mentor {statut} : {bitou.bilan_mentor}")
+    bitou.journal_actions = bitou.journal_actions[:20]
+      
   return redirect("/?tab=mentor")
 
 
