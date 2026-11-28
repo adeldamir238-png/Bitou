@@ -414,7 +414,7 @@ def gerer_finance(self):
            self.solde_btc, self.dette_usd = 0.0, 0.0
            self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
         
-  def reflechir(self, info_marche):
+def reflechir(self, info_marche):
     if not GEMINI_API_KEY or self.prix_btc == 0:
       self.pensee = "En attente de connexion API..."
       return
