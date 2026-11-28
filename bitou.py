@@ -1040,7 +1040,7 @@ def accueil():
                 <form method="POST" action="/histoire/b"><button type="submit" style="font-size:0.78em; padding:10px 8px; background:linear-gradient(135deg, #0284c7, #0369a1);">{bitou.scene_actuelle['choix_b']['label']}</button></form>
             </div>
             <div style="font-size:0.76em; color:#94a3b8; margin-top:8px; font-style:italic;">💬 {bitou.dernier_choix_histoire}</div>
-        </div>
+        
        <div style="background:#1e293b; border:1px solid #334155; border-radius:14px; padding:16px; margin-top:16px; color:#f8fafc;">
   <h3 style="margin:0 0 8px 0; color:#38bdf8;">📅 AGENDA & VIE QUOTIDIENNE</h3>
   <p style="margin:0 0 10px 0; font-size:14px; color:#cbd5e1;"><b>{ag['phase']}</b> • Multiplicateur apprentissage : <b>x{ag['multi_apprentissage']}</b> • Réputation : <b>{v.reputation}/100</b> • Culture : <b>{v.culture}/100</b></p>
