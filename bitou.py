@@ -487,20 +487,11 @@ def reflechir(self, info_marche):
         self.courbe_capital.append(round(tot_actuel, 2))
         if len(self.courbe_capital) > 25:
           self.courbe_capital.pop(0)
-        self.gerer_finance()
-            
-        
-            
-      
-        
-            
+                self.gerer_finance()
         self.sauvegarder_memoire()
-        break
-      
-      
       except Exception as e:
-        self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
-        break
+        self.pensee = f"Pause réflexion ({type(e).__name__})"
+          
 
             
 def executer_cycle_si_pret(self):
