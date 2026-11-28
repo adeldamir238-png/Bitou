@@ -469,24 +469,24 @@ class Bitou:
         self.solde_btc, self.dette_usd = 0.0, 0.0
         self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
       if self.sante > 0 and self.prix_btc > 0:
-      seuil_achat = 28 if self.personnalite < -20 else (38 if self.personnalite > 20 else 32)
-      taille_mise = 0.25 if self.personnalite < -20 else (0.40 if self.personnalite > 20 else 0.30)
-      objectif_gain = 1.035 if self.connaissances >= 50 else 1.05
+        seuil_achat = 28 if self.personnalite < -20 else (38 if self.personnalite > 20 else 32)
+        taille_mise = 0.25 if self.personnalite < -20 else (0.40 if self.personnalite > 20 else 0.30)
+        objectif_gain = 1.035 if self.connaissances >= 50 else 1.05
 
-      if self.rsi_btc < seuil_achat and self.solde_usd >= 50 and self.solde_btc == 0:
-        mise = self.solde_usd * taille_mise
-        self.solde_btc = mise / self.prix_btc
-        self.prix_achat_btc = self.prix_btc
-        self.solde_usd -= mise
-        style = "audacieux" if self.personnalite > 20 else ("prudent" if self.personnalite < -20 else "équilibré")
-        self.derniere_action = f"📈 Achat {style} ({mise:.0f}$) à {self.prix_btc:,.0f}$ (RSI {self.rsi_btc:.1f} < {seuil_achat})"
+        if self.rsi_btc < seuil_achat and self.solde_usd >= 50 and self.solde_btc == 0:
+          mise = self.solde_usd * taille_mise
+          self.solde_btc = mise / self.prix_btc
+          self.prix_achat_btc = self.prix_btc
+          self.solde_usd -= mise
+          style = "audacieux" if self.personnalite > 20 else ("prudent" if self.personnalite < -20 else "équilibré")
+          self.derniere_action = f"📈 Achat {style} ({mise:.0f}$) à {self.prix_btc:,.0f}$ (RSI {self.rsi_btc:.1f} < {seuil_achat})"
 
-      elif self.solde_btc > 0 and self.prix_btc >= self.prix_achat_btc * objectif_gain:
-        gain_usd = self.solde_btc * self.prix_btc
-        profit = gain_usd - (self.solde_btc * self.prix_achat_btc)
-        self.solde_usd += gain_usd
-        self.solde_btc = 0.0
-        self.derniere_action = f"💰 Profit sécurisé : +{profit:.2f}$ sur BTC !"
+        elif self.solde_btc > 0 and self.prix_btc >= self.prix_achat_btc * objectif_gain:
+          gain_usd = self.solde_btc * self.prix_btc
+          profit = gain_usd - (self.solde_btc * self.prix_achat_btc)
+          self.solde_usd += gain_usd
+          self.solde_btc = 0.0
+          self.derniere_action = f"💰 Profit sécurisé : +{profit:.2f}$ sur BTC !"
           
       
         
