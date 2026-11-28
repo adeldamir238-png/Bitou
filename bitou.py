@@ -509,7 +509,7 @@ def executer_cycle_si_pret(self):
         self.dernier_tick = maintenant
         self.pensee = "⏳ Analyse du marché en cours..."
         self.reflechir(self.lire_marche())
-     except Exception as e:
+      except Exception as e:
        self.pensee = f"Erreur cycle : {e}"
      finally:
        self.verrou.release()
