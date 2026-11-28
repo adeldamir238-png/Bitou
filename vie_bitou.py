@@ -196,14 +196,14 @@ class MoteurVie:
           "voisine": {
               "titre": "👵 Service à Mme Moreau (courses & jardin)",
               "gain": 22,
-              "energie": 18,
+              "satiete": 18,
               "soc": 7,
               "type": "service",
           },
           "journaux": {
               "titre": "📰 Tournée des journaux du quartier",
               "gain": 28,
-              "energie": 25,
+              "satiete": 25,
               "soc": -2,
               "type": "travail",
           },
@@ -227,14 +227,14 @@ class MoteurVie:
       if not self.rdv_actif:
         self.dernier_message = "Aucun rendez-vous actif à honorer."
         return
-      if bitou.energie < self.rdv_actif["energie"]:
+      if bitou.satiete < self.rdv_actif["satiete"]:
         self.dernier_message = (
             "🥱 Bitou est trop épuisé pour honorer ce service maintenant !"
         )
         return
       r = self.rdv_actif
       self.rdv_actif = None
-      bitou.energie = max(5, bitou.energie - r["energie"])
+      bitou.satiete = max(5, bitou.satiete - r["satiete"])
       bitou.solde_usd += r["gain"]
       bitou.sociabilite = max(-100, min(100, bitou.sociabilite + r["soc"]))
       self.reputation = min(100, self.reputation + 8)
@@ -256,10 +256,10 @@ class MoteurVie:
       )
 
     elif action == "seance_sport":
-      if bitou.energie < 20:
+      if bitou.satiete < 20:
         self.dernier_message = "🥱 Bitou est trop fatigué pour s'entraîner."
         return
-      bitou.energie = max(5, bitou.energie - 25)
+      bitou.satiete = max(5, bitou.satiete - 25)
       bitou.sociabilite = min(100, bitou.sociabilite + 5)
       bitou.xp += 15
       # Mecanisme realiste : s'il a une peine de coeur, il se refugie dans le sport
