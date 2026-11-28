@@ -119,33 +119,56 @@ SCENES_PARENTS = [
 ]
 
 
-def profil_personnalite(score):
-    if score <= -25:
+def profil_personnalite(score_social, connaissances=0):
+    extraverti = score_social >= 25
+    introverti = score_social <= -25
+    erudit = connaissances >= 50
+    if extraverti and erudit:
         return {
-            "titre": "🎧 Génie Introverti",
-            "badge_color": "#38bdf8",
-            "resume": "Analyste blockchain redoutable (+30% XP Tech), prudent sur les marchés mais solitaire.",
-            "bonus_xp": 1.3,
-            "bonus_finance": 0.9,
-            "fatigue_mult": 0.8
-        }
-    elif score >= 25:
-        return {
-            "titre": "🥂 Stratège Extraverti",
+            "titre": "👑 Visionnaire Charismatique",
             "badge_color": "#fbbf24",
-            "resume": "Flair financier et réseau (+30% revenus Analyses), mais s'épuise vite lors des sorties.",
+            "resume": "Extraverti & Érudit : +35% revenus Analyses, excellent réseau et solide culture crypto.",
+            "bonus_xp": 1.25,
+            "bonus_finance": 1.35,
+            "fatigue_mult": 1.2
+        }
+    elif extraverti and not erudit:
+        return {
+            "titre": "🥂 Opportuniste Mondain",
+            "badge_color": "#fb923c",
+            "resume": "Très sociable (+20% Analyses) mais encore novice : s'épuise vite en sortie.",
             "bonus_xp": 0.95,
-            "bonus_finance": 1.3,
+            "bonus_finance": 1.2,
             "fatigue_mult": 1.35
         }
+    elif introverti and erudit:
+        return {
+            "titre": "🧠 Savant Solitaire",
+            "badge_color": "#38bdf8",
+            "resume": "Introverti & Érudit : maîtrise redoutable de la blockchain (+35% XP Tech) et prudence.",
+            "bonus_xp": 1.35,
+            "bonus_finance": 0.95,
+            "fatigue_mult": 0.8
+        }
+    elif introverti and not erudit:
+        return {
+            "titre": "🎧 Geek en Formation",
+            "badge_color": "#60a5fa",
+            "resume": "Reste concentré dans sa chambre pour bâtir ses bases techniques au calme.",
+            "bonus_xp": 1.15,
+            "bonus_finance": 0.9,
+            "fatigue_mult": 0.85
+        }
     return {
-        "titre": "⚖️ Ado Équilibré",
+        "titre": "⚖️ Ado Équilibré" if not erudit else "📘 Esprit Curieux",
         "badge_color": "#a78bfa",
-        "resume": "Bon équilibre entre vie de famille et concentration devant l'ordinateur.",
-        "bonus_xp": 1.0,
-        "bonus_finance": 1.0,
+        "resume": "Équilibre harmonieux entre vie sociale et apprentissage.",
+        "bonus_xp": 1.1 if erudit else 1.0,
+        "bonus_finance": 1.1 if erudit else 1.0,
         "fatigue_mult": 1.0
     }
+    
+
 
 
 def tirer_scene_aleatoire(exclude_id=None):
