@@ -886,6 +886,11 @@ def accueil():
       </form>
     </div>"""
     age_bitou = 10 + bitou.niveau * 2
+    bitou.age = age_bitou
+    bitou.vie.verifier_nouveau_jour(bitou)
+    ag = bitou.vie.etat_agenda(bitou)
+    v = bitou.vie
+      
     majeur = bitou.niveau >= 4
     cap_tot = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd
     if cap_tot >= 5000:
@@ -1036,7 +1041,57 @@ def accueil():
             </div>
             <div style="font-size:0.76em; color:#94a3b8; margin-top:8px; font-style:italic;">💬 {bitou.dernier_choix_histoire}</div>
         </div>
-        
+       <div style="background:#1e293b; border:1px solid #334155; border-radius:14px; padding:16px; margin-top:16px; color:#f8fafc;">
+  <h3 style="margin:0 0 8px 0; color:#38bdf8;">📅 AGENDA & VIE QUOTIDIENNE</h3>
+  <p style="margin:0 0 10px 0; font-size:14px; color:#cbd5e1;"><b>{ag['phase']}</b> • Multiplicateur apprentissage : <b>x{ag['multi_apprentissage']}</b> • Réputation : <b>{v.reputation}/100</b> • Culture : <b>{v.culture}/100</b></p>
+  <div style="background:#0f172a; padding:10px; border-radius:8px; margin-bottom:12px; font-size:13px; color:#fbbf24;">💬 {v.dernier_message}</div>
+
+  {f'''<div style="background:#7f1d1d; border:1px solid #ef4444; padding:12px; border-radius:10px; margin-bottom:12px;">
+    <b>{v.imprevu_actif['titre']}</b> — {v.imprevu_actif['desc']}<br><br>
+    {''.join([f'<form method="POST" action="/vie/resoudre_imprevu" style="display:inline;margin-right:8px;"><input type="hidden" name="param" value="{val}"><button type="submit" style="background:#ef4444;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">{lbl}</button></form>' for lbl, val in v.imprevu_actif['choix']])}
+  </div>''' if v.imprevu_actif else ''}
+
+  {f'''<div style="background:#422006; border:1px solid #f59e0b; padding:10px; border-radius:10px; margin-bottom:12px;">
+    🦷 <b>RDV {v.sante_rdv['type'].upper()} :</b> Boule au ventre (-30% concentration) !
+    <form method="POST" action="/vie/aller_rdv_sante" style="display:inline;margin-left:8px;"><button type="submit" style="background:#f59e0b;color:black;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-weight:bold;">Y aller maintenant</button></form>
+  </div>''' if v.sante_rdv else ''}
+
+  <div style="margin-bottom:12px;">
+    <b>🎭 Choix de vie du jour ({ag['choix_restants']}/3 restants) :</b><br>
+    <form method="POST" action="/vie/choix_vie" style="display:inline;"><input type="hidden" name="param" value="famille"><button type="submit" style="margin:4px 4px 0 0;padding:6px 10px;border-radius:6px;border:none;background:#3b82f6;color:white;cursor:pointer;">🍽️ Discuter famille</button></form>
+    <form method="POST" action="/vie/choix_vie" style="display:inline;"><input type="hidden" name="param" value="etude"><button type="submit" style="margin:4px 4px 0 0;padding:6px 10px;border-radius:6px;border:none;background:#6366f1;color:white;cursor:pointer;">📈 Réviser graphiques</button></form>
+    <form method="POST" action="/vie/choix_vie" style="display:inline;"><input type="hidden" name="param" value="negocier"><button type="submit" style="margin:4px 4px 0 0;padding:6px 10px;border-radius:6px;border:none;background:#10b981;color:white;cursor:pointer;">💰 Négocier argent</button></form>
+    <form method="POST" action="/vie/choix_vie" style="display:inline;"><input type="hidden" name="param" value="repos"><button type="submit" style="margin:4px 4px 0 0;padding:6px 10px;border-radius:6px;border:none;background:#64748b;color:white;cursor:pointer;">😴 Faire une sieste</button></form>
+  </div>
+
+  <div style="margin-bottom:12px;">
+    <b>💼 Petits Boulots & Engagements :</b>
+    {f'<span style="color:#34d399;">RDV actif : {v.rdv_actif["titre"]}</span> <form method="POST" action="/vie/honorer_rdv" style="display:inline;"><button type="submit" style="background:#10b981;color:white;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;">✅ Honorer maintenant</button></form>' if v.rdv_actif else '''
+    <form method="POST" action="/vie/prendre_rdv" style="display:inline;"><input type="hidden" name="param" value="voisine"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0ea5e9;color:white;cursor:pointer;">👵 Voisine (+22$)</button></form>
+    <form method="POST" action="/vie/prendre_rdv" style="display:inline;"><input type="hidden" name="param" value="journaux"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0ea5e9;color:white;cursor:pointer;">📰 Journaux (+28$)</button></form>
+    <form method="POST" action="/vie/prendre_rdv" style="display:inline;"><input type="hidden" name="param" value="menage"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0ea5e9;color:white;cursor:pointer;">🧹 Ménage (+15$)</button></form>'''}
+  </div>
+
+  <div style="margin-bottom:12px;">
+    <b>♟️ Clubs & 🎬 Culture :</b> (Club : <b>{v.club or 'Aucun'}</b>)<br>
+    <form method="POST" action="/vie/rejoindre_club" style="display:inline;"><input type="hidden" name="param" value="echecs"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#8b5cf6;color:white;cursor:pointer;">♟️ Club Échecs (20$)</button></form>
+    <form method="POST" action="/vie/rejoindre_club" style="display:inline;"><input type="hidden" name="param" value="sport"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#8b5cf6;color:white;cursor:pointer;">⚽ Club Sport (20$)</button></form>
+    <form method="POST" action="/vie/seance_sport" style="display:inline;"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#ec4899;color:white;cursor:pointer;">🏃 Séance Sport</button></form>
+    <form method="POST" action="/vie/culture" style="display:inline;"><input type="hidden" name="param" value="cinema"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#f97316;color:white;cursor:pointer;">🎬 Ciné (12$)</button></form>
+    <form method="POST" action="/vie/culture" style="display:inline;"><input type="hidden" name="param" value="livre"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#14b8a6;color:white;cursor:pointer;">📚 Lire</button></form>
+    <form method="POST" action="/vie/culture" style="display:inline;"><input type="hidden" name="param" value="musique"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#64748b;color:white;cursor:pointer;">🎧 Musique</button></form>
+  </div>
+
+  <div>
+    <b>❤️ Vie Sentimentale & 🚗 Conduite (16 ans) :</b> {f'💔 Peine de cœur : {v.peine_coeur}%' if v.peine_coeur > 0 else (f'En couple avec {v.nom_partenaire} ({v.complicite}%)' if v.en_couple else 'Célibataire')} • Permis : <b>{v.aac_statut}</b> ({v.aac_km}/3000 km)<br>
+    {'''<form method="POST" action="/vie/amour" style="display:inline;"><input type="hidden" name="param" value="rencontre"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#e11d48;color:white;cursor:pointer;">💘 Rencontrer quelqu'un</button></form>''' if not v.en_couple and v.peine_coeur == 0 else ('''
+    <form method="POST" action="/vie/amour" style="display:inline;"><input type="hidden" name="param" value="sortie_couple"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#e11d48;color:white;cursor:pointer;">💑 Sortie couple (15$)</button></form>
+    <form method="POST" action="/vie/amour" style="display:inline;"><input type="hidden" name="param" value="rupture"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#475569;color:white;cursor:pointer;">💔 Rompre</button></form>''' if v.en_couple else '')}
+    {'''<form method="POST" action="/vie/choix_aac" style="display:inline;"><input type="hidden" name="param" value="solo"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0284c7;color:white;cursor:pointer;">🚗 AAC Solo (400$)</button></form>
+    <form method="POST" action="/vie/choix_aac" style="display:inline;"><input type="hidden" name="param" value="pacte"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0284c7;color:white;cursor:pointer;">🤝 AAC Pacte Parents</button></form>''' if v.aac_statut == 'choix_requis' else ('''<form method="POST" action="/vie/rouler_aac" style="display:inline;"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0284c7;color:white;cursor:pointer;">🛣️ Rouler (+250 km)</button></form>''' if v.aac_statut in ('solo', 'pacte_parents') else '')}
+  </div>
+</div>
+    
     <div id="tab-mentor" class="tab {'active' if tab_actif=='mentor' else ''}">
       <div class="card">
         <h3 style="margin:0 0 8px;">💬 Parler à Bitou (Mode Mentor)</h3>
