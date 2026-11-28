@@ -863,6 +863,28 @@ def accueil():
         <div style="margin-top:10px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3); padding:10px; border-radius:12px; font-size:0.8em; color:#d8b4fe;">📖 <b>Bible :</b> {bitou.regles_apprises}</div>
       </div>
     </div>
+        <div class="card" style="padding: 12px 15px;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#f87171;">
+                        <span>❤️ Santé</span><span>{bitou.sante}%</span>
+                    </div>
+                    <div class="bar-bg"><div class="bar-fill" style="width:{bitou.sante}%; background:linear-gradient(90deg, #ef4444, #f87171);"></div></div>
+                </div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#fb923c;">
+                        <span>🍗 Satiété</span><span>{bitou.satiete}%</span>
+                    </div>
+                    <div class="bar-bg"><div class="bar-fill" style="width:{bitou.satiete}%; background:linear-gradient(90deg, #f97316, #fbbf24);"></div></div>
+                </div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#38bdf8;">
+                        <span>⚡ XP</span><span>{bitou.xp}%</span>
+                    </div>
+                    <div class="bar-bg"><div class="bar-fill" style="width:{bitou.xp}%; background:linear-gradient(90deg, #0284c7, #38bdf8);"></div></div>
+                </div>
+            </div>
+        </div>
 
     <div id="tab-mentor" class="tab {'active' if tab_actif=='mentor' else ''}">
       <div class="card">
