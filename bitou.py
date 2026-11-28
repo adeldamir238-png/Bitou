@@ -105,7 +105,8 @@ class Bitou:
     self.prix_btc, self.historique_prix, self.info_marche = 0.0, [], "En attente..."
     self.regles_apprises = "Aucune règle apprise pour le moment. Observer avant d'agir."
     self.bible_regles = []
-    self.mentor_jour = datetime.now().strftime("%Y-%m-%d")
+    self.mentor_jour = time.strftime("%Y-%m-%d")
+      
     self.mentor_compteur = 0
       
     self.ouverture_active = "carokann"
@@ -138,7 +139,8 @@ class Bitou:
     self.verrou = threading.Lock()
     self.charger_memoire()
   def enseigner_mentor(self, texte):
-    aujourd_hui = datetime.now().strftime("%Y-%m-%d")
+    aujourd_hui = time.strftime("%Y-%m-%d")
+      
     if self.mentor_jour != aujourd_hui:
       self.mentor_jour = aujourd_hui
       self.mentor_compteur = 0
