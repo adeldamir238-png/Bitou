@@ -504,7 +504,7 @@ def reflechir(self, info_marche):
         self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
         break
 
-  def executer_cycle_si_pret(self):
+def executer_cycle_si_pret(self):
     maintenant = time.time()
     if maintenant - self.dernier_tick >= 240:
       if self.verrou.acquire(blocking=False):
