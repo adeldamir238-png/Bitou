@@ -2,6 +2,8 @@ import json, os, re, threading, time
 from flask import Flask, request, redirect
 import requests
 import yfinance as yf
+from histoire import profil_personnalite, tirer_scene_aleatoire
+
 
 app = Flask(__name__)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -125,7 +127,10 @@ class Bitou:
     self.pari_actif = None
     self.archetype = "audacieux"
     self.derniere_analyse_pro = "Aucune analyse commandée pour le moment."
-      
+    self.personnalite = 0
+    self.scene_actuelle = tirer_scene_aleatoire()
+    self.dernier_choix_histoire = "Bitou découvre la vie dans sa chambre d'ado."
+    
       
       
       
@@ -620,7 +625,23 @@ def envoyer_mentor():
     bitou.journal_actions = bitou.journal_actions[:20]
       
   return redirect("/?tab=mentor")
-
+@app.route("/histoire/<choix>", methods=["POST"])
+def route_histoire(choix):
+  scene = bitou.scene_actuelle
+  c = scene["choix_a"] if choix == "a" else scene["choix_b"]
+  bitou.personnalite = max(-100, min(100, bitou.personnalite + c["perso"]))
+  bitou.sante = max(0, min(100, bitou.sante + c["sante"]))
+  bitou.satiete = max(0, min(100, bitou.satiete + c["satiete"]))
+  bitou.xp = min(100, bitou.xp + c["xp"])
+  bitou.solde_usd = max(0.0, bitou.solde_usd + c["usd"])
+  bitou.dernier_choix_histoire = c["reponse"]
+  heure = time.strftime("%H:%M")
+  bitou.journal_actions.insert(0, f"[{heure}] 🏠 {c['reponse']}")
+  bitou.journal_actions = bitou.journal_actions[:20]
+  bitou.scene_actuelle = tirer_scene_aleatoire(scene["id"])
+  bitou.sauvegarder_memoire()
+  return redirect("/?tab=campement")
+      
 
 @app.route("/etudier/<code>", methods=["POST"])
 def route_etudier(code):
@@ -933,7 +954,26 @@ def accueil():
                 </div>
             </div>
         </div>
-
+        <div class="card" style="border-color:rgba(167,139,250,0.4);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:0.78em; font-weight:800; color:#a78bfa; text-transform:uppercase;">🛏️ Chambre chez les Parents</span>
+                <span class="hud-pill" style="color:{profil_personnalite(bitou.personnalite)['badge_color']};">{profil_personnalite(bitou.personnalite)['titre']} ({bitou.personnalite:+d})</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8; margin-bottom:3px;">
+                <span>🎧 Introverti (-100)</span><span>⚖️ Équilibré</span><span>🥂 Extraverti (+100)</span>
+            </div>
+            <div class="bar-bg" style="margin-bottom:10px;"><div class="bar-fill" style="width:{int((bitou.personnalite + 100) / 2)}%; background:linear-gradient(90deg, #38bdf8, #a78bfa, #fbbf24);"></div></div>
+            <div style="background:rgba(15,23,42,0.55); padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,0.08); margin-bottom:10px;">
+                <div style="font-size:0.78em; font-weight:800; color:#fbbf24; margin-bottom:4px;">{bitou.scene_actuelle['personnage']}</div>
+                <div style="font-size:0.86em; line-height:1.4; color:#f1f5f9;">{bitou.scene_actuelle['texte']}</div>
+            </div>
+            <div class="grid2">
+                <form method="POST" action="/histoire/a"><button type="submit" style="font-size:0.78em; padding:10px 8px; background:linear-gradient(135deg, #f59e0b, #d97706);">{bitou.scene_actuelle['choix_a']['label']}</button></form>
+                <form method="POST" action="/histoire/b"><button type="submit" style="font-size:0.78em; padding:10px 8px; background:linear-gradient(135deg, #0284c7, #0369a1);">{bitou.scene_actuelle['choix_b']['label']}</button></form>
+            </div>
+            <div style="font-size:0.76em; color:#94a3b8; margin-top:8px; font-style:italic;">💬 {bitou.dernier_choix_histoire}</div>
+        </div>
+        
     <div id="tab-mentor" class="tab {'active' if tab_actif=='mentor' else ''}">
       <div class="card">
         <h3 style="margin:0 0 8px;">💬 Parler à Bitou (Mode Mentor)</h3>
