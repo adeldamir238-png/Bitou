@@ -500,7 +500,7 @@ def reflechir(self, info_marche):
           
 
             
-def executer_cycle_si_pret(self):
+  def executer_cycle_si_pret(self):
     maintenant = time.time()
     if maintenant - self.dernier_tick >= 240:
       if self.verrou.acquire(blocking=False):
@@ -511,7 +511,7 @@ def executer_cycle_si_pret(self):
         except Exception as e:
           self.pensee = f"Erreur cycle : {e}"
         finally:
-          self.verrou.release()          
+          self.verrou.release()        
 
 bitou = Bitou()
 
