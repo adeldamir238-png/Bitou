@@ -13,6 +13,11 @@ THEMES_ETUDE = {
     "risque": {"nom": "🛡️ Gestion du Risque", "wiki": "Gestion_du_risque", "desc": "Stop-loss fin et réduction des pertes de Santé"},
     "technique": {"nom": "📊 Analyse Technique", "wiki": "Bandes_de_Bollinger", "desc": "Bandes de Bollinger, MACD et filtres de signaux"},
     "macro": {"nom": "🌍 Macro & Sentiment", "wiki": "Analyse_fondamentale", "desc": "Indice Peur/Avidité, actus et corrélation Dollar"},
+    "maths": {"nom": "📐 Mathématiques & Probas", "wiki": "Probabilité", "desc": "Précision des calculs de risque et d'effet de levier."},
+    "francais": {"nom": "✍️ Français & Rhétorique", "wiki": "Rhétorique", "desc": "Vocabulaire soutenu + revenus du Bureau d'Analyses boostés."},
+    "histoire": {"nom": "🏛️ Histoire & Krachs", "wiki": "Krach_de_1929", "desc": "Mémoire des cycles historiques, réduit la panique en chute."},
+    "sciences": {"nom": "🔬 Sciences & Logique", "wiki": "Méthode_scientifique", "desc": "Rigueur analytique et récupération d'énergie améliorée."},
+    
 }
 
 
@@ -134,6 +139,11 @@ class Bitou:
         "risque": {"niv": 0, "xp": 0},
         "technique": {"niv": 0, "xp": 0},
         "macro": {"niv": 0, "xp": 0},
+        "maths": {"niv": 0, "xp": 0},
+        "francais": {"niv": 0, "xp": 0},
+        "histoire": {"niv": 0, "xp": 0},
+        "sciences": {"niv": 0, "xp": 0},
+        
     }
     self.dernier_tick = 0.0
     self.verrou = threading.Lock()
