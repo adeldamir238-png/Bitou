@@ -468,6 +468,26 @@ class Bitou:
       if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
         self.solde_btc, self.dette_usd = 0.0, 0.0
         self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
+      if self.sante > 0 and self.prix_btc > 0:
+      seuil_achat = 28 if self.sociabilite < -20 else (38 if self.sociabilite > 20 else 32)
+      taille_mise = 0.25 if self.sociabilite < -20 else (0.40 if self.sociabilite > 20 else 0.30)
+      objectif_gain = 1.035 if self.connaissances >= 50 else 1.05
+
+      if self.rsi_btc < seuil_achat and self.solde_usd >= 50 and self.solde_btc == 0:
+        mise = self.solde_usd * taille_mise
+        self.solde_btc = mise / self.prix_btc
+        self.prix_achat_btc = self.prix_btc
+        self.solde_usd -= mise
+        style = "audacieux" if self.sociabilite > 20 else ("prudent" if self.sociabilite < -20 else "équilibré")
+        self.derniere_action = f"📈 Achat {style} ({mise:.0f}$) à {self.prix_btc:,.0f}$ (RSI {self.rsi_btc:.1f} < {seuil_achat})"
+
+      elif self.solde_btc > 0 and self.prix_btc >= self.prix_achat_btc * objectif_gain:
+        gain_usd = self.solde_btc * self.prix_btc
+        profit = gain_usd - (self.solde_btc * self.prix_achat_btc)
+        self.solde_usd += gain_usd
+        self.solde_btc = 0.0
+        self.derniere_action = f"💰 Profit sécurisé : +{profit:.2f}$ sur BTC !"
+        
     self.sauvegarder_memoire()
         
   def reflechir(self, info_marche):
@@ -849,6 +869,19 @@ def accueil():
     age_bitou = 10 + bitou.niveau * 2
     majeur = bitou.niveau >= 4
     cap_tot = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd
+    if cap_tot >= 5000:
+      lieu_titre = "🏙️ PENTHOUSE & SALLE DE MARCHÉ"
+      lieu_desc = "Bitou gère son empire depuis son penthouse panoramique."
+      lieu_color = "#fbbf24"
+    elif cap_tot >= 1500:
+      lieu_titre = "🏢 STUDIO INDÉPENDANT"
+      lieu_desc = "Bitou a quitté le nid familial et vit de ses propres analyses."
+      lieu_color = "#38bdf8"
+    else:
+      lieu_titre = "🛏️ CHAMBRE CHEZ LES PARENTS"
+      lieu_desc = "Bitou découvre la vie et les marchés depuis sa chambre d'ado."
+      lieu_color = "#818cf8"
+        
     cartes_detente = "".join(
         f"<div class='card' style='display:flex;justify-content:space-between;align-items:center;padding:10px;'><div><b>{l['nom']}</b><div style='font-size:11px;color:#94a3b8;'>+{l['sat']}% Satiété • +{l['sante']}% Santé • +{l['xp']} XP</div></div><form action='/detente/{k}' method='post'><button type='submit' {'disabled' if bitou.solde_usd < l['cout'] else ''} style='padding:6px 10px;font-size:11px;'>{l['cout']} $</button></form></div>"
         for k, l in LIEUX_DETENTE.items()
@@ -962,7 +995,7 @@ def accueil():
         </div>
         <div class="card" style="border-color:rgba(167,139,250,0.4);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <span style="font-size:0.78em; font-weight:800; color:#a78bfa; text-transform:uppercase;">🛏️ Chambre chez les Parents</span>
+                <span style="font-size:0.78em; font-weight:800; color:#a78bfa; text-transform:uppercase;">{lieu_titre}</span>
                 <span class="hud-pill" style="color:{profil_personnalite(bitou.personnalite)['badge_color']};">{profil_personnalite(bitou.personnalite, bitou.connaissances)['titre']} ({bitou.personnalite:+d})</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8; margin-bottom:3px;">
