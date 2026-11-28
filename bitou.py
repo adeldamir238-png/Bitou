@@ -496,9 +496,7 @@ def reflechir(self, info_marche):
             
         self.sauvegarder_memoire()
         break
-      except Exception as e:
-        self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
-        break
+      
       
       except Exception as e:
         self.pensee = f"Pause réflexion ({type(e).__name__}: {e})"
