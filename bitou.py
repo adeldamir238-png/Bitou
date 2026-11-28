@@ -394,9 +394,9 @@ def gerer_finance(self):
         p = self.pari_actif
         gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
         if gagne and self.reserve_banque >= p["mise"]:
-        self.solde_usd += p["mise"] * 1.9
-        self.reserve_banque -= p["mise"] * 0.9
-        self.derniere_action = f"🔮 PARI GAGNÉ (+{p['mise']*0.9:.0f}$)"
+          self.solde_usd += p["mise"] * 1.9
+          self.reserve_banque -= p["mise"] * 0.9
+          self.derniere_action = f"🔮 PARI GAGNÉ (+{p['mise']*0.9:.0f}$)"
       else:
         self.reserve_banque += p["mise"]
         self.derniere_action = "🔮 PARI PERDU (banque renflouée)"
