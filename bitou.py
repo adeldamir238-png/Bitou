@@ -391,8 +391,8 @@ class Bitou:
 
   def gerer_finance(self):
     if self.pari_actif and self.prix_btc > 0:
-        p = self.pari_actif
-        gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
+      p = self.pari_actif
+      gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
       if gagne and self.reserve_banque >= p["mise"]:
         self.solde_usd += p["mise"] * 1.9
         self.reserve_banque -= p["mise"] * 0.9
@@ -413,6 +413,7 @@ class Bitou:
       if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
         self.solde_btc, self.dette_usd = 0.0, 0.0
         self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
+    self.sauvegarder_memoire()
         
   def reflechir(self, info_marche):
     if not GEMINI_API_KEY or self.prix_btc == 0:
