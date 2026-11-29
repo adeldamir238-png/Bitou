@@ -1233,6 +1233,13 @@ def accueil():
                 {lignes_chronique}
             </div>
         </div>
+                <div id="tab-vue3d" class="tab"><div class="card"><h3>🎮 Vue 3D de Bitou</h3><p style="color:#94a3b8;font-size:13px;">Scène 3D interactive en préparation.</p></div></div>
+        <div id="tab-vie" class="tab">{bitou.vie.generer_html_vie(bitou)}</div>
+        <div id="tab-caractere" class="tab">{bitou.vie.generer_html_caractere(bitou)}</div>
+        <div id="tab-shopping" class="tab"><div class="card"><h3>🛍️ Shopping & Style</h3><p style="color:#94a3b8;font-size:13px;">Boutique Tech, Mode & Passions en préparation.</p></div></div>
+        <div id="tab-sante" class="tab"><div class="card"><h3>🩺 Santé Mentale & Physique</h3><p style="color:#94a3b8;font-size:13px;">Suivi Santé Mentale, Stress & Dentiste en préparation.</p></div></div>
+        <div id="tab-dynastie" class="tab"><div class="card"><h3>🌳 Dynastie & Héritage</h3><p style="color:#94a3b8;font-size:13px;">Arbre généalogique & transmission en préparation.</p></div></div>
+        
 
           
         </div>
