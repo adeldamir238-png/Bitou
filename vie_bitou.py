@@ -186,8 +186,8 @@ class MoteurVie:
     for k, v in data.items():
       if hasattr(self, k):
         setattr(self, k, v)
-    def calculer_age(self, bitou=None):
-      try:
+  def calculer_age(self, bitou=None):
+    try:
       d0 = datetime.date.fromisoformat(self.date_debut)
       jours_reels = max(0, (datetime.date.today() - d0).days)
     except Exception:
