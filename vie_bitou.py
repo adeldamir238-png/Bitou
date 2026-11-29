@@ -138,6 +138,10 @@ class MoteurVie:
     self.auto_plan_fin = 0.0
     self.veillee_faite = False
     self.reveil_difficile = False
+    self.edt_semaine = {}
+    self.edt_semaine_num = -1
+    self.edt_valide = False
+      
       
     self.notes = {
         "maths": 11.0,
@@ -403,7 +407,62 @@ class MoteurVie:
             ],
         },
     ])
-
+  def enregistrer_edt(self, bitou, form_data):
+    cal = self.info_calendrier()
+    self.edt_semaine = {}
+    nrj = self._get_energie(bitou)
+    soc = self._get_soc(bitou)
+    g_rig, g_hyg, g_soc, g_erud, g_usd, malus_nuit = 0, 0, 0, 0, 0, 0
+    for d in range(7):
+      m = form_data.get(f"matin_{d}", "routine_full")
+      s = form_data.get(f"soir_{d}", "devoirs")
+      n = form_data.get(f"nuit_{d}", "dormir")
+      self.edt_semaine[str(d)] = {"matin": m, "soir": s, "nuit": n}
+      if m == "routine_full":
+        g_rig += 2
+        g_hyg += 2
+      elif m == "boulot_matin":
+        g_usd += 15
+      elif m == "grasse_mat":
+        g_rig -= 1
+      if s == "devoirs":
+        g_erud += 1
+        for mat in self.notes:
+          self.notes[mat] = min(20.0, round(self.notes[mat] + 0.15, 1))
+      elif s == "sport":
+        g_soc += 2
+        self.sante_mentale = min(100, self.sante_mentale + 2)
+      elif s == "trading":
+        g_erud += 2
+      elif s == "lea" and self.en_couple:
+        self.complicite = min(100, self.complicite + 3)
+      elif s == "boulot":
+        g_usd += 18
+      if n != "dormir":
+        if n == "veillee_code":
+          g_erud += 1
+        elif n == "veillee_amis":
+          g_soc += 2
+        if d < 5:
+          malus_nuit += 1
+    self.rigueur = max(10, min(100, getattr(self, "rigueur", 50) + g_rig))
+    self.organisation = max(10, min(100, self.organisation + g_rig))
+    self.hygiene_corporelle = max(
+        10, min(100, getattr(self, "hygiene_corporelle", 85) + g_hyg)
+    )
+    self._set_soc(bitou, soc + g_soc)
+    bitou.connaissances = min(
+        100, getattr(bitou, "connaissances", 0) + g_erud
+    )
+    bitou.solde_usd += g_usd
+    self._set_energie(bitou, nrj - (malus_nuit * 5))
+    self.edt_valide = True
+    self.edt_semaine_num = cal.get("num_semaine", 0)
+    self.dernier_message = (
+        f"📅✅ Emploi du temps validé ! (+{g_rig}% Rigueur, +{g_soc} Soc.,"
+        f" +{g_erud}% Érud., +{g_usd}$, malus réveil : {malus_nuit}x)"
+        )
+      
   def executer_action(self, bitou, action, param=""):
     try:
       self.verifier_nouveau_jour(bitou)
@@ -815,8 +874,57 @@ class MoteurVie:
         if cal["plan_actif"]
         else "<span style='color:#94a3b8;font-size:11px;'>Mode manuel (connexion toutes les ~3h30)</span>"
       )
+    jours_c = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+    cols_h = "".join(
+        f"<th style='padding:4px;background:#1e293b;border:1px solid #334155;'>{j}</th>"
+        for j in jours_c
+    )
+    row_m, row_s, row_n = "", "", ""
+    for d in range(7):
+      cur = self.edt_semaine.get(str(d), {})
+      vm = cur.get("matin", "routine_full")
+      vs = cur.get("soir", "devoirs")
+      vn = cur.get("nuit", "dormir")
+      opt_m = (
+          f"<option value='routine_full' {'selected' if vm=='routine_full' else ''}>🚿 Routine</option>"
+          f"<option value='grasse_mat' {'selected' if vm=='grasse_mat' else ''}>😴 Grasse mat</option>"
+          f"<option value='boulot_matin' {'selected' if vm=='boulot_matin' else ''}>💵 Job (+15$)</option>"
+      )
+      opt_s = (
+          f"<option value='devoirs' {'selected' if vs=='devoirs' else ''}>📚 Leçons</option>"
+          f"<option value='sport' {'selected' if vs=='sport' else ''}>⚽ Sport</option>"
+          f"<option value='trading' {'selected' if vs=='trading' else ''}>📈 Trading</option>"
+          f"<option value='lea' {'selected' if vs=='lea' else ''}>❤️ Léa</option>"
+          f"<option value='boulot' {'selected' if vs=='boulot' else ''}>💼 Job (+18$)</option>"
+      )
+      opt_n = (
+          f"<option value='dormir' {'selected' if vn=='dormir' else ''}>🛌 Dormir</option>"
+          f"<option value='veillee_code' {'selected' if vn=='veillee_code' else ''}>🌙 Code</option>"
+          f"<option value='veillee_amis' {'selected' if vn=='veillee_amis' else ''}>🎉 Amis</option>"
+      )
+      st_sel = "background:#0f172a;color:white;border:1px solid #475569;font-size:10px;padding:3px;border-radius:4px;width:78px;"
+      row_m += f"<td style='padding:3px;border:1px solid #334155;'><select name='matin_{d}' style='{st_sel}'>{opt_m}</select></td>"
+      row_s += f"<td style='padding:3px;border:1px solid #334155;'><select name='soir_{d}' style='{st_sel}'>{opt_s}</select></td>"
+      row_n += f"<td style='padding:3px;border:1px solid #334155;'><select name='nuit_{d}' style='{st_sel}'>{opt_n}</select></td>"
+
+    grille_edt_html = (
+        "<div class='card'><h3>📊 Emploi du Temps Hebdomadaire (Lun → Dim)</h3>"
+        "<form action='/vie/valider_edt' method='post'>"
+        "<div style='overflow-x:auto;'>"
+        "<table style='width:100%;border-collapse:collapse;font-size:11px;text-align:center;'>"
+        f"<tr><th style='padding:4px;background:#0f172a;border:1px solid #334155;'>Créneau</th>{cols_h}</tr>"
+        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌅 Matin</td>{row_m}</tr>"
+        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌆 Soir</td>{row_s}</tr>"
+        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌙 Nuit</td>{row_n}</tr>"
+        "</table></div>"
+        "<button type='submit' style='width:100%;margin-top:8px;padding:9px;border-radius:8px;background:#0284c7;color:white;border:none;font-weight:bold;'>✅ Valider mon Emploi du Temps de la Semaine</button>"
+        "</form></div>"
+      )
+      
       
     return (
+                f"{grille_edt_html}"
+        
         "<div class='card'><h3>🗓️ Semainier & Routine Quotidienne</h3>"
         f"<p style='font-size:12px;color:#a7f3d0;font-weight:bold;'>{cal['texte']}</p>"
         f"{sem_html}"
