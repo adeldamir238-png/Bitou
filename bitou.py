@@ -697,8 +697,10 @@ def route_strategie(code):
 @app.route("/vie/<action>", methods=["POST"])
 @app.route("/vie/<action>/<param>", methods=["POST"])
 def route_vie_bitou(action, param=""):
-    bitou.vie.executer_action(bitou, action, param)
+    p = param or request.form.get("param", "")
+    bitou.vie.executer_action(bitou, action, p)
     bitou.sauvegarder_memoire()
+    
     if action in ("prendre_rdv", "honorer_rdv", "choix_aac", "rouler_aac", "choix_vie"):
         onglet = "accueil"
     elif action in ("amour", "resoudre_imprevu"):
