@@ -40,10 +40,14 @@ def generer_html_scene_3d():
   </div>
 </div>
 
-<script src="https://cloudflare.com"></script>
-
 <script>
-(function(){
+const s3d = document.createElement('script');
+s3d.src = 'https://unpkg.com' + '/three@0.128.0/build/three.min.js';
+s3d.onload = function(){ lancerMoteur3D(); };
+document.head.appendChild(s3d);
+function lancerMoteur3D(){
+
+
   const cont = document.getElementById('canvas-3d-container');
   if(!cont || typeof THREE === 'undefined') return;
 
@@ -291,7 +295,7 @@ def generer_html_scene_3d():
     renderer.render(scene, camera);
   }
   animate();
-})();
+}
 </script>
 """
   
