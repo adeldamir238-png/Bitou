@@ -1110,7 +1110,7 @@ def accueil():
   </div>
 </div>
             </div>
-            
+       </div>     
     <div id="tab-mentor" class="tab {'active' if tab_actif=='mentor' else ''}">
       <div class="card">
         <h3 style="margin:0 0 8px;">💬 Parler à Bitou (Mode Mentor)</h3>
