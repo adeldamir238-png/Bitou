@@ -305,16 +305,16 @@ class MoteurVie:
       r = self.rdv_actif
       self.rdv_actif = None
       
-        self._set_energie(bitou, nrj - r["energie"])
-        bitou.solde_usd += r["gain"]
-        self._set_soc(bitou, self._get_soc(bitou) + r["soc"])
-        self.reputation = min(100, self.reputation + 8)
-        self.jours_experience += 0.15
-        if r["type"] == "domestique" and self.aac_statut == "pacte_parents":
-          self.aac_services_faits += 1
-        self.dernier_message = (
-            f"✅ Service honoré : {r['titre']} (+{r['gain']}$, +8 Réputation)."
-        )
+      self._set_energie(bitou, nrj - r["energie"])
+      bitou.solde_usd += r["gain"]
+      self._set_soc(bitou, self._get_soc(bitou) + r["soc"])
+      self.reputation = min(100, self.reputation + 8)
+      self.jours_experience += 0.15
+      if r["type"] == "domestique" and self.aac_statut == "pacte_parents":
+        self.aac_services_faits += 1
+      self.dernier_message = (
+          f"✅ Service honoré : {r['titre']} (+{r['gain']}$, +8 Réputation)."
+      )
 
       elif action == "rejoindre_club":
         if bitou.solde_usd < 20:
