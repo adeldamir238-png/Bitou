@@ -1012,7 +1012,7 @@ def accueil():
         <div style="font-size:0.92em; line-height:1.45;">« {bitou.pensee} »</div>
         <div style="margin-top:10px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3); padding:10px; border-radius:12px; font-size:0.8em; color:#d8b4fe;">📖 <b>Bible :</b> {bitou.regles_apprises}</div>
       </div>
-    </div>
+    
         <div class="card" style="padding: 12px 15px;">
             <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
                 <div>
