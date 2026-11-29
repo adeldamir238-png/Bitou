@@ -1,6 +1,111 @@
 import datetime
 import random
 
+PROGRAMME_3EME = {
+    "maths": [
+        "1. Arithmétique & Nombres premiers",
+        "2. Calcul littéral & Identités remarquables",
+        "3. Puissances & Notation scientifique",
+        "4. Fonctions linéaires & Affines",
+        "5. Statistiques (médiane, quartiles)",
+        "6. Probabilités & Loi des grands nombres",
+        "7. Théorème de Pythagore",
+        "8. Théorème de Thalès",
+        "9. Trigonométrie (cos, sin, tan)",
+        "10. Géométrie dans l'espace",
+        "11. Algorithmique : Variables & Boucles",
+        "12. Mini-algorithme de décision",
+    ],
+    "sciences": [
+        "1. Atomes, Ions & Transformations chimiques",
+        "2. Mouvement, Gravitation & Puissance (P=UI)",
+        "3. Ondes, Signaux & Lumière",
+        "4. Génétique & ADN (SVT)",
+        "5. Corps humain, Cerveau & Immunité",
+        "6. Planète Terre, Climat & Énergies",
+    ],
+    "techno": [
+        "1. Chaîne d'information & d'énergie",
+        "2. Modélisation 3D & CAO",
+        "3. Architecture des réseaux informatiques",
+        "4. Cybersécurité & Protection des données",
+        "5. Objets connectés & Systèmes embarqués",
+        "6. Projet Pluritechnologique Brevet",
+    ],
+    "histoire": [
+        "1. La Première Guerre mondiale (1914-1918)",
+        "2. Totalitarismes & Krach de 1929",
+        "3. La Seconde Guerre mondiale (1939-1945)",
+        "4. Guerre froide & Construction européenne",
+        "5. Aires urbaines & Espaces productifs",
+        "6. Union européenne & Territoires",
+        "7. EMC : Démocratie, Citoyenneté & Justice",
+        "8. Économie : Offre, demande & inflation",
+    ],
+    "francais": [
+        "1. Se raconter, se représenter",
+        "2. Dénoncer les travers de la société",
+        "3. Visions poétiques du monde",
+        "4. Agir dans la cité : discours & persuasion",
+        "5. Progrès & rêves scientifiques",
+        "6. Grammaire, Syntaxe & Orthographe",
+        "7. Méthode de l'Argumentation Brevet",
+    ],
+    "anglais": [
+        "1. Daily Life, School & Future Projects",
+        "2. Media, News & Digital World",
+        "3. Travel & English-Speaking Cultures",
+        "4. History, Icons & Civil Rights",
+        "5. Environment & Tech Innovation",
+        "6. Grammar & Communication Brevet",
+    ],
+}
+
+TACHES_QUOTIDIENNES = [
+    ("douche", "🚿 Prendre une douche", 15, "matin"),
+    ("dents_matin", "🪥 Se brosser les dents (matin)", 15, "matin"),
+    ("lit", "🛏️ Faire son lit & aérer la chambre", 10, "matin"),
+    ("cafe", "☕ Petit-déjeuner / café équilibré", 15, "matin"),
+    ("sac", "🎒 Préparer son sac & vérifier l'agenda", 5, "matin"),
+    ("mains", "👟 Se laver les mains & se changer", 10, "aprem"),
+    ("gouter", "🍎 Prendre un goûter équilibré", 15, "aprem"),
+    ("bureau", "🧹 Ranger son bureau & trier ses affaires", 20, "aprem"),
+    ("poubelles", "🗑️ Sortir les poubelles / tâches maison", 15, "aprem"),
+    ("plantes", "🌱 Nourrir l'animal / arroser les plantes", 15, "aprem"),
+    ("diner", "🍽️ Dîner équilibré & débarrasser", 30, "soir"),
+    ("vetements", "👕 Préparer ses vêtements du lendemain", 10, "soir"),
+    ("dents_soir", "🪥 Se brosser les dents (soir)", 15, "soir"),
+    ("ecrans_off", "📵 Couper les écrans 30 min avant dormir", 20, "soir"),
+]
+
+CARRIERES_INFO = {
+    "informaticien": {
+        "nom": "💻 Informaticien / Architecte IA",
+        "salaire": 180,
+        "req": "Maths & Techno >= 14/20",
+    },
+    "comptable": {
+        "nom": "📊 Comptable / Analyste Financier",
+        "salaire": 160,
+        "req": "Maths & Histoire-Éco >= 13/20",
+    },
+    "juridique": {
+        "nom": "⚖️ Domaine Juridique (Juriste / Avocat)",
+        "salaire": 200,
+        "req": "Français & Histoire-EMC >= 14/20",
+    },
+    "mecanicien": {
+        "nom": "🔧 Mécanicien Électronique & Auto",
+        "salaire": 130,
+        "req": "Techno & Sciences >= 12/20",
+    },
+    "secretaire": {
+        "nom": "📋 Secrétaire / Assistant de Direction",
+        "salaire": 110,
+        "req": "Organisation >= 60% & Français >= 11/20",
+    },
+}
+
 
 class MoteurVie:
 
@@ -16,6 +121,44 @@ class MoteurVie:
     self.max_choix_jour = 3
     self.reputation = 50
     self.culture = 15
+    self.sante_mentale = 80
+    self.sante_buccale = 85
+    self.organisation = 50
+    self.ponctualite = 50
+    self.taches_faites_jour = []
+    self.minutes_routine_jour = 0
+    self.bonus_ordre_jour = False
+    self.notes = {
+        "maths": 11.0,
+        "sciences": 11.5,
+        "techno": 12.0,
+        "histoire": 11.0,
+        "francais": 11.5,
+        "anglais": 11.0,
+    }
+    self.chapitres_valides = {
+        "maths": 0,
+        "sciences": 0,
+        "techno": 0,
+        "histoire": 0,
+        "francais": 0,
+        "anglais": 0,
+    }
+    self.lecon_en_cours = {"matiere": "maths", "lecture_faite": False}
+    self.brevet_obtenu = None
+    self.voie_18ans = None
+    self.carriere = None
+    self.echelon_carriere = 1
+    self.attitudes = {
+        "gourmandise": 35,
+        "combattant": 40,
+        "mefiance": 45,
+        "tetu": 30,
+        "orgueil": 25,
+        "jalousie": 20,
+        "hypocrisie": 15,
+        "experience": 10,
+    }
     self.club = None
     self.rdv_actif = None
     self.sante_rdv = None
@@ -30,8 +173,8 @@ class MoteurVie:
     self.peine_coeur = 0
     self.imprevu_actif = None
     self.dernier_message = (
-        "Bitou démarre sa 3ème (14 ans) entre collège, petits boulots et"
-        " graphiques."
+        "Bitou démarre sa 3ème (14 ans) : organise sa routine, ses leçons et"
+        " ses objectifs."
     )
 
   def exporter_dict(self):
@@ -43,175 +186,14 @@ class MoteurVie:
     for k, v in data.items():
       if hasattr(self, k):
         setattr(self, k, v)
-
-  def calculer_age(self, bitou=None):
+    def calculer_age(self, bitou=None):
     try:
       d0 = datetime.date.fromisoformat(self.date_debut)
       jours_reels = max(0, (datetime.date.today() - d0).days)
     except Exception:
       jours_reels = 0
-    total_jours_equivalents = jours_reels + self.jours_experience
-    age = 14 + int(total_jours_equivalents // 7)
+    age = 14 + int((jours_reels + self.jours_experience) // 7)
     return max(14, age)
-
-  def _generer_sms_lea(self):
-    scenarios = [
-        {
-            "texte": (
-                "💬 SMS de Léa : « Tu viens me voir après les cours ou tu restes"
-                " encore collé à tes courbes Bitcoin ? »"
-            ),
-            "oui": "❤️ Aller la voir (+12 Complicité, -15 Énergie)",
-            "non": "📈 Rester sur mes écrans (-12 Complicité, +2% Érudition)",
-        },
-        {
-            "texte": (
-                "💬 SMS de Léa : « On révise l'anglais et les maths ensemble ce"
-                " soir ? Je peux t'aider ! »"
-            ),
-            "oui": "📚 Réviser à deux (+10 Complicité, +3% Érudition)",
-            "non": "😴 Trop fatigué ce soir (-8 Complicité)",
-        },
-        {
-            "texte": (
-                "💬 SMS de Léa : « J'ai un petit coup de mou aujourd'hui, tu"
-                " m'appelles 20 min ? »"
-            ),
-            "oui": "📞 L'écouter et la rassurer (+15 Complicité, +5 Sociabilité)",
-            "non": "⏳ Pas le temps, j'ai mes tâches (-15 Complicité)",
-        },
-    ]
-    self.sms_lea = random.choice(scenarios)
-
-  def verifier_nouveau_jour(self, bitou):
-    auj = str(datetime.date.today())
-    age = self.calculer_age(bitou)
-
-    # Cadeau d'anniversaire automatique (+500$) a chaque nouvelle annee
-    if age > self.dernier_age_anniv:
-      self.dernier_age_anniv = age
-      bitou.solde_usd += 500
-      self._set_soc(bitou, self._get_soc(bitou) + 8)
-      self.dernier_message = (
-          f"🎂🎉 JOYEUX ANNIVERSAIRE ({age} ans) ! La famille t'offre +500$ !"
-      )
-
-    if age >= 16 and self.aac_statut == "non_elig":
-      self.aac_statut = "choix_requis"
-
-    if self.jour_courant != auj:
-      self.jour_courant = auj
-      self.choix_faits_aujourdhui = 0
-      if self.peine_coeur > 0:
-        self.peine_coeur = max(0, self.peine_coeur - 10)
-      if self.en_couple:
-        self.complicite = max(0, self.complicite - 5)
-        if self.complicite == 0:
-          self.en_couple = False
-          self.sms_lea = None
-          self.peine_coeur = 100
-          self.dernier_message = (
-              f"💔 {self.nom_partenaire} a rompu car tu la négligeais trop..."
-              " Peine de cœur à 100%."
-          )
-        elif self.sms_lea is None:
-          self._generer_sms_lea()
-      if self.sante_rdv is None and random.random() < 0.25:
-        self.sante_rdv = {
-            "type": random.choice(["dentiste", "docteur"]),
-            "boule_ventre": True,
-        }
-      if self.imprevu_actif is None and random.random() < 0.30:
-        self.generer_imprevu(bitou)
-
-  def etat_agenda(self, bitou):
-    maintenant = datetime.datetime.now()
-    jour_semaine = maintenant.weekday()
-    heure = maintenant.hour
-    est_weekend = jour_semaine >= 5
-    age = self.calculer_age(bitou)
-
-    if est_weekend:
-      phase = "🌞 Week-end libre (Compétitions, sorties & petits boulots)"
-      fatigue_ecole = False
-    elif age >= 18:
-      phase = (
-          "💼 Journée active (Études supérieures, projets & marchés financiers)"
-      )
-      fatigue_ecole = False
-    elif 8 <= heure < 17:
-      classe = {14: "3ème", 15: "Seconde", 16: "Première", 17: "Terminale"}.get(
-          age, "Lycée"
-      )
-      phase = f"🏫 Au collège/lycée ({classe}) — Cours en journée"
-      fatigue_ecole = False
-    elif 17 <= heure < 20:
-      phase = "🎒 Retour des cours (Épuisé — besoin de souffler ou réviser)"
-      fatigue_ecole = True
-    else:
-      phase = "🌙 Soirée à la maison (Devoirs, détente ou graphiques)"
-      fatigue_ecole = False
-
-    multi_apprentissage = 1.0
-    if self.sante_rdv and self.sante_rdv.get("boule_ventre"):
-      multi_apprentissage -= 0.30
-    if self.peine_coeur > 0:
-      multi_apprentissage -= 0.25
-    if self.en_couple:
-      multi_apprentissage -= 0.10 if self.complicite >= 70 else 0.20
-    if self.club == "echecs":
-      multi_apprentissage += 0.20
-    if self.culture >= 40:
-      multi_apprentissage += 0.15
-
-    return {
-        "phase": phase,
-        "est_weekend": est_weekend,
-        "fatigue_ecole": fatigue_ecole,
-        "multi_apprentissage": round(max(0.3, multi_apprentissage), 2),
-        "choix_restants": max(
-            0, self.max_choix_jour - self.choix_faits_aujourdhui
-        ),
-    }
-
-  def generer_imprevu(self, bitou):
-    pool = [
-        {
-            "id": "bagarre",
-            "titre": "🥊 Altercation à la sortie",
-            "desc": (
-                "Un provocateur cherche les ennuis devant tout le monde."
-                " Comment réagit Bitou ?"
-            ),
-            "choix": [
-                ("🧠 Garder son sang-froid et désamorcer", "calme"),
-                ("👊 Répondre aux poings", "poings"),
-            ],
-        },
-        {
-            "id": "engueulade",
-            "titre": "🗣️ Engueulade à la maison",
-            "desc": (
-                "On lui reproche d'avoir négligé ses corvées pour ses"
-                " graphiques."
-            ),
-            "choix": [
-                ("🤝 S'excuser et ranger immédiatement", "excuse"),
-                ("😤 S'entêter et claquer la porte", "claque"),
-            ],
-        },
-    ]
-    if self.aac_statut in ("solo", "pacte_parents", "permis_ok"):
-      pool.append({
-          "id": "panne_auto",
-          "titre": "🚗 Voyant moteur & panne auto",
-          "desc": "La voiture broute juste avant ses déplacements !",
-          "choix": [
-              ("🔧 Payer le garagiste (-120$)", "garage"),
-              ("🛠️ Réparer soi-même avec un tuto (-35$, -30 Énergie)", "tuto"),
-          ],
-      })
-    self.imprevu_actif = random.choice(pool)
 
   def _get_energie(self, bitou):
     return int(getattr(bitou, "satiete", getattr(bitou, "energie", 80)))
@@ -233,53 +215,280 @@ class MoteurVie:
     if hasattr(bitou, "sociabilite"):
       bitou.sociabilite = v
 
+  def _generer_sms_lea(self):
+    scenarios = [
+        {
+            "texte": (
+                "💬 SMS de Léa : « Tu viens me voir après les cours ou tu restes"
+                " encore sur tes courbes ? »"
+            ),
+            "oui": "❤️ Aller la voir (+12 Complicité, -12 Énergie)",
+            "non": "📈 Rester sur mes écrans (-12 Complicité, +2% Érudition)",
+        },
+        {
+            "texte": (
+                "💬 SMS de Léa : « On révise ensemble ce soir ? Je peux"
+                " t'aider en français et anglais ! »"
+            ),
+            "oui": "📚 Réviser à deux (+10 Complicité, +3% Érudition)",
+            "non": "😴 Trop fatigué ce soir (-8 Complicité)",
+        },
+    ]
+    self.sms_lea = random.choice(scenarios)
+
+  def verifier_nouveau_jour(self, bitou):
+    auj = str(datetime.date.today())
+    age = self.calculer_age(bitou)
+
+    if age > self.dernier_age_anniv:
+      self.dernier_age_anniv = age
+      bitou.solde_usd += 500
+      self._set_soc(bitou, self._get_soc(bitou) + 8)
+      self.dernier_message = (
+          f"🎂🎉 JOYEUX ANNIVERSAIRE ({age} ans) ! La famille t'offre +500$ !"
+      )
+
+    if age >= 16 and self.aac_statut == "non_elig":
+      self.aac_statut = "choix_requis"
+
+    if self.jour_courant != auj:
+      self.jour_courant = auj
+      self.choix_faits_aujourdhui = 0
+      self.taches_faites_jour = []
+      self.minutes_routine_jour = 0
+      self.bonus_ordre_jour = False
+      self.sante_buccale = max(0, self.sante_buccale - 15)
+      if self.sante_buccale < 55 and self.sante_rdv is None:
+        self.sante_rdv = {"type": "dentiste", "boule_ventre": True}
+      if self.peine_coeur > 0:
+        self.peine_coeur = max(0, self.peine_coeur - 10)
+      if self.en_couple:
+        self.complicite = max(0, self.complicite - 5)
+        if self.complicite == 0:
+          self.en_couple = False
+          self.sms_lea = None
+          self.peine_coeur = 100
+          self.sante_mentale = max(10, self.sante_mentale - 15)
+          self.dernier_message = (
+              f"💔 {self.nom_partenaire} a rompu car tu la négligeais..."
+              " Peine de cœur à 100%."
+          )
+        elif self.sms_lea is None:
+          self._generer_sms_lea()
+      if self.imprevu_actif is None and random.random() < 0.25:
+        self.generer_imprevu(bitou)
+
+  def etat_agenda(self, bitou):
+    maintenant = datetime.datetime.now()
+    est_weekend = maintenant.weekday() >= 5
+    heure = maintenant.hour
+    age = self.calculer_age(bitou)
+    if est_weekend:
+      phase = "🌞 Week-end libre (Compétitions, sorties & petits boulots)"
+    elif age >= 18:
+      phase = (
+          "💼 Journée active (Études supérieures chez les parents ou Carrière)"
+      )
+    elif 8 <= heure < 17:
+      classe = {14: "3ème", 15: "Seconde", 16: "Première", 17: "Terminale"}.get(
+          age, "Lycée"
+      )
+      phase = f"🏫 Au collège/lycée ({classe}) — Cours en journée"
+    elif 17 <= heure < 20:
+      phase = "🎒 Retour des cours (Routine, leçons & devoirs maison)"
+    else:
+      phase = "🌙 Soirée à la maison (Révisions, routine soir & écrans)"
+
+    multi = 1.0 + (self.organisation - 50) * 0.004 + (self.culture * 0.003)
+    if self.sante_mentale < 40:
+      multi -= 0.25
+    if self.sante_rdv and self.sante_rdv.get("boule_ventre"):
+      multi -= 0.20
+    return {
+        "phase": phase,
+        "est_weekend": est_weekend,
+        "multi_apprentissage": round(max(0.4, multi), 2),
+        "choix_restants": max(
+            0, self.max_choix_jour - self.choix_faits_aujourdhui
+        ),
+        "moyenne_generale": round(
+            sum(self.notes.values()) / max(1, len(self.notes)), 2
+        ),
+    }
+
+  def generer_imprevu(self, bitou):
+    self.imprevu_actif = random.choice([
+        {
+            "id": "bagarre",
+            "titre": "🥊 Altercation à la sortie",
+            "desc": "Un provocateur cherche les ennuis devant tout le monde.",
+            "choix": [
+                ("🧠 Garder son sang-froid", "calme"),
+                ("👊 Répondre aux poings", "poings"),
+            ],
+        },
+        {
+            "id": "engueulade",
+            "titre": "🗣️ Engueulade à la maison",
+            "desc": "On lui reproche d'avoir négligé sa chambre et ses tâches.",
+            "choix": [
+                ("🤝 S'excuser et ranger", "excuse"),
+                ("😤 Claquer la porte", "claque"),
+            ],
+        },
+    ])
+
   def executer_action(self, bitou, action, param=""):
     try:
-      nrj = self._get_energie(bitou)
-      
       self.verifier_nouveau_jour(bitou)
-      maintenant_ts = datetime.datetime.now().timestamp()
+      nrj = self._get_energie(bitou)
+      soc = self._get_soc(bitou)
 
-      if self.rdv_actif and maintenant_ts > self.rdv_actif["deadline_ts"]:
-        titre_rate = self.rdv_actif["titre"]
-        self.rdv_actif = None
-        self._set_soc(bitou, self._get_soc(bitou) - 12)
-        self.reputation = max(0, self.reputation - 15)
-        self.dernier_message = (
-            f"😬 Lapin posé sur « {titre_rate} » ! -12 Sociabilité & -15"
-            " Réputation."
-        )
-        return
-
-      if action == "prendre_rdv":
-        if self.rdv_actif:
-          self.dernier_message = (
-              "⚠️ Bitou a déjà un engagement en cours dans son agenda !"
-          )
+      if action == "tache_quotidienne":
+        tache_info = next((t for t in TACHES_QUOTIDIENNES if t[0] == param), None)
+        if not tache_info:
           return
-        if self.peine_coeur >= 60:
+        tid, nom, mins, moment = tache_info
+        if tid in self.taches_faites_jour:
+          self.dernier_message = f"✅ {nom} est déjà fait pour aujourd'hui !"
+          return
+        ids_ordre = [t[0] for t in TACHES_QUOTIDIENNES]
+        idx_actuel = ids_ordre.index(tid)
+        dans_ordre = all(ids_ordre[i] in self.taches_faites_jour for i in range(idx_actuel))
+        self.taches_faites_jour.append(tid)
+        self.minutes_routine_jour += mins
+        if "dents" in tid:
+          self.sante_buccale = min(100, self.sante_buccale + 12)
+        if tid in ("lit", "bureau", "vetements", "sac"):
+          self.organisation = min(100, self.organisation + 5)
+          self.sante_mentale = min(100, self.sante_mentale + 4)
+        if tid in ("douche", "mains", "ecrans_off"):
+          bitou.sante = min(100, getattr(bitou, "sante", 90) + 3)
+          self.sante_mentale = min(100, self.sante_mentale + 4)
+        if tid in ("cafe", "gouter", "diner"):
+          self._set_energie(bitou, nrj + 10)
+        if dans_ordre and len(self.taches_faites_jour) >= 3:
+          self.ponctualite = min(100, self.ponctualite + 6)
+          self.organisation = min(100, self.organisation + 5)
+          self.sante_mentale = min(100, self.sante_mentale + 3)
           self.dernier_message = (
-              "💔 Bitou a le cœur brisé et n'a pas la tête à prendre de"
-              " nouveaux engagements..."
+              f"⏰✨ {nom} ({mins} min) fait DANS L'ORDRE ! +6 Ponctualité,"
+              " +5 Organisation, +3 Santé Mentale."
           )
+        else:
+          self.dernier_message = f"✅ {nom} ({mins} min) accompli !"
+
+      elif action == "etudier_lecon":
+        mat = param if param in PROGRAMME_3EME else self.lecon_en_cours.get("matiere", "maths")
+        idx = self.chapitres_valides.get(mat, 0)
+        chaps = PROGRAMME_3EME[mat]
+        if idx >= len(chaps):
+          self.dernier_message = f"🎓 Tous les chapitres de {mat.upper()} sont validés !"
+          return
+        if nrj < 12:
+          self.dernier_message = "🥱 Bitou est trop fatigué pour étudier ! Fais une pause ou goûter."
+          return
+        chap_nom = chaps[idx]
+        if self.lecon_en_cours.get("matiere") == mat and self.lecon_en_cours.get("lecture_faite"):
+          self._set_energie(bitou, nrj - 15)
+          self._set_soc(bitou, soc - 3)
+          self.chapitres_valides[mat] = idx + 1
+          self.lecon_en_cours = {"matiere": mat, "lecture_faite": False}
+          bonus_org = 0.6 if self.organisation >= 65 else 0.0
+          self.notes[mat] = min(20.0, round(self.notes[mat] + 1.2 + bonus_org, 1))
+          bitou.connaissances = min(100, getattr(bitou, "connaissances", 0) + 2)
+          self.jours_experience += 0.25
+          self.dernier_message = (
+              f"✍️✅ Exercices réussis sur « {chap_nom} » ! Note {mat.upper()} :"
+              f" {self.notes[mat]}/20 (+2% Érudition, -3 Sociabilité)."
+          )
+        else:
+          self._set_energie(bitou, nrj - 10)
+          self.lecon_en_cours = {"matiere": mat, "lecture_faite": True}
+          self.dernier_message = (
+              f"📖 Leçon lue : « {chap_nom} » (50% assimilée). Clique encore"
+              " pour faire les exercices d'application !"
+          )
+
+      elif action == "passer_brevet":
+        moy = sum(self.notes.values()) / max(1, len(self.notes))
+        if moy >= 16:
+          self.brevet_obtenu = "Mention Très Bien"
+          bitou.solde_usd += 250
+          self.reputation = min(100, self.reputation + 15)
+        elif moy >= 14:
+          self.brevet_obtenu = "Mention Bien"
+          bitou.solde_usd += 150
+        elif moy >= 10:
+          self.brevet_obtenu = "Admis"
+          bitou.solde_usd += 80
+        else:
+          self.brevet_obtenu = "Rattrapage requis"
+          self.sante_mentale = max(10, self.sante_mentale - 10)
+        self.dernier_message = f"🎓 Résultat Brevet (Moyenne {moy:.1f}/20) : {self.brevet_obtenu} !"
+
+      elif action == "choisir_voie_18":
+        if param == "etudes_parents":
+          self.voie_18ans = "etudes_parents"
+          self.dernier_message = (
+              "🎓 Bitou choisit les Études Supérieures chez ses parents (logé"
+              " gratuitement pendant ses diplômes) !"
+          )
+        elif param == "vie_active":
+          self.voie_18ans = "vie_active"
+          self.dernier_message = (
+              "💼 Bitou entre directement dans la vie active et peut prendre son"
+                          " indépendance !"
+          )
+
+      elif action == "choisir_carriere":
+        if param in CARRIERES_INFO:
+          self.carriere = param
+          self.echelon_carriere = (
+              2 if self.voie_18ans == "etudes_parents" else 1
+          )
+          info = CARRIERES_INFO[param]
+          self.dernier_message = f"🚀 Carrière lancée : {info['nom']} !"
+
+      elif action == "travailler_carriere":
+        if not self.carriere or self.carriere not in CARRIERES_INFO:
+          self.dernier_message = "Choisis d'abord une carrière !"
+          return
+        if nrj < 20:
+          self.dernier_message = "🥱 Trop fatigué pour travailler."
+          return
+        info = CARRIERES_INFO[self.carriere]
+        mult = 1.4 if self.echelon_carriere >= 2 else 1.0
+        gain = int(info["salaire"] * mult)
+        self._set_energie(bitou, nrj - 20)
+        bitou.solde_usd += gain
+        self.attitudes["experience"] = min(
+            100, self.attitudes["experience"] + 3
+        )
+        self.jours_experience += 0.25
+        self.dernier_message = f"💼 Travail ({info['nom']}) : +{gain}$ !"
+
+      elif action == "prendre_rdv":
+        if self.rdv_actif:
+          self.dernier_message = "⚠️ Bitou a déjà un service en cours !"
           return
         offres = {
             "voisine": {
-                "titre": "👵 Service à Mme Moreau (courses & jardin)",
+                "titre": "👵 Service à Mme Moreau",
                 "gain": 22,
                 "energie": 18,
                 "soc": 7,
                 "type": "service",
             },
             "journaux": {
-                "titre": "📰 Tournée des journaux du quartier",
+                "titre": "📰 Tournée des journaux",
                 "gain": 28,
                 "energie": 25,
                 "soc": -2,
                 "type": "travail",
             },
             "menage": {
-                "titre": "🧹 Travaux domestiques à la maison",
+                "titre": "🧹 Travaux maison",
                 "gain": 15,
                 "energie": 15,
                 "soc": 3,
@@ -287,295 +496,169 @@ class MoteurVie:
             },
         }
         if param in offres:
-          o = offres[param].copy()
-          o["deadline_ts"] = maintenant_ts + 7200
-          self.rdv_actif = o
+          self.rdv_actif = offres[param].copy()
           self.dernier_message = (
-              f"📅 RDV fixé : {o['titre']} (à honorer dans les 2h !)."
+              f"📅 Service accepté : {self.rdv_actif['titre']}."
           )
 
       elif action == "honorer_rdv":
         r = self.rdv_actif
         if not isinstance(r, dict):
-          self.dernier_message = "Aucun rendez-vous actif à honorer."
+          self.dernier_message = "Aucun service actif à honorer."
           return
         if nrj < r.get("energie", 15):
-          self.dernier_message = f"🥱 Bitou est trop épuisé ({nrj}%) pour ce service !"
+          self.dernier_message = f"🥱 Trop épuisé ({nrj}%) pour ce service !"
           return
         self.rdv_actif = None
         self._set_energie(bitou, nrj - r.get("energie", 15))
         bitou.solde_usd += r.get("gain", 15)
-        self._set_soc(bitou, self._get_soc(bitou) + r.get("soc", 0))
+        self._set_soc(bitou, soc + r.get("soc", 0))
         self.reputation = min(100, self.reputation + 8)
         self.jours_experience += 0.15
         if r.get("type") == "domestique" and self.aac_statut == "pacte_parents":
           self.aac_services_faits += 1
-        self.dernier_message = f"✅ Service honoré (+{r.get('gain', 15)}$, +8 Réputation)."
-      
-      
-        
-
-      elif action == "rejoindre_club":
-        if bitou.solde_usd < 20:
-          self.dernier_message = "💸 Il faut 20$ pour l'inscription au club."
-          return
-        bitou.solde_usd -= 20
-        self.club = param
         self.dernier_message = (
-            f"🏅 Bitou est désormais inscrit au club : {param.upper()} !"
+            f"✅ Service honoré (+{r.get('gain', 15)}$, +8 Réputation)."
         )
 
       elif action == "seance_sport":
-        nrj = self._get_energie(bitou)
         if nrj < 20:
-          self.dernier_message = "🥱 Bitou est trop fatigué pour s'entraîner."
+          self.dernier_message = "🥱 Bitou est trop fatigué pour le sport."
           return
         self._set_energie(bitou, nrj - 25)
-        self._set_soc(bitou, self._get_soc(bitou) + 5)
+        self._set_soc(bitou, soc + 5)
+        self.sante_mentale = min(100, self.sante_mentale + 6)
+        self.attitudes["combattant"] = min(
+            100, self.attitudes["combattant"] + 3
+        )
         bitou.xp = min(100, getattr(bitou, "xp", 0) + 15)
-        self.jours_experience += 0.10
         if self.peine_coeur > 0:
           self.peine_coeur = max(0, self.peine_coeur - 15)
-          msg_extra = (
-              f"💔 Il évacue sa peine de cœur par le sport (Peine :"
-              f" {self.peine_coeur}%)."
-          )
-          if self.rdv_actif:
-            rate = self.rdv_actif["titre"]
-            self.rdv_actif = None
-            self.reputation = max(0, self.reputation - 10)
-            msg_extra += f" ⚠️ Absorbé par le sport, il a raté « {rate} » !"
-          self.dernier_message = "🏃 Séance intensive ! " + msg_extra
-        else:
-          self.dernier_message = (
-              "⚽ Bon entraînement sportif ! +5 Sociabilité, +15 XP."
-          )
+        self.dernier_message = (
+            "⚽ Séance de sport accomplie (+6 Santé Mentale)."
+        )
 
       elif action == "culture":
-        nrj = self._get_energie(bitou)
-        if param == "cinema":
-          if bitou.solde_usd < 12:
-            self.dernier_message = "💸 Le billet de cinéma coûte 12$."
-            return
+        if param == "cinema" and bitou.solde_usd >= 12:
           bitou.solde_usd -= 12
           self.culture = min(100, self.culture + 6)
-          self._set_soc(bitou, self._get_soc(bitou) + 6)
-          self._set_energie(bitou, nrj + 15)
-          if self.peine_coeur > 0:
-            self.peine_coeur = max(0, self.peine_coeur - 10)
+          self.sante_mentale = min(100, self.sante_mentale + 6)
           self.dernier_message = (
-              "🎬 Sortie cinéma ! +6 Culture, +6 Sociabilité, moral reboosté."
+              "🎬 Sortie cinéma (+6 Culture, +6 Santé Mentale)."
           )
         elif param == "livre":
           self.culture = min(100, self.culture + 5)
           bitou.connaissances = min(100, getattr(bitou, "connaissances", 0) + 2)
-          self._set_energie(bitou, nrj - 5)
-          self.jours_experience += 0.10
           self.dernier_message = (
-              "📚 Lecture enrichissante ! +5 Culture, +2% Érudition."
+              "📚 Lecture enrichissante (+5 Culture, +2% Érudition)."
           )
         elif param == "musique":
           self.culture = min(100, self.culture + 3)
-          self._set_energie(bitou, nrj + 12)
-          if self.peine_coeur > 0:
-            self.peine_coeur = max(0, self.peine_coeur - 5)
+          self.sante_mentale = min(100, self.sante_mentale + 5)
           self.dernier_message = (
-              "🎧 Session musique au casque : esprit apaisé (+12 Énergie, +3"
-              " Culture)."
+              "🎧 Musique apaisante (+5 Santé Mentale, +3 Culture)."
           )
 
       elif action == "aller_rdv_sante":
         if not self.sante_rdv:
           return
-        nom = (
-            "Dentiste" if self.sante_rdv["type"] == "dentiste" else "Docteur"
-        )
         self.sante_rdv = None
-        self._set_energie(bitou, self._get_energie(bitou) + 20)
-        bitou.xp = min(100, getattr(bitou, "xp", 0) + 20)
+        self.sante_buccale = 100
+        self.sante_mentale = min(100, self.sante_mentale + 10)
         self.dernier_message = (
-            f"🦷✅ RDV chez le {nom} passé avec succès ! Plus de boule au"
-            " ventre (+20 XP)."
+            "🦷✅ Dentiste/Docteur passé ! Santé buccale à 100%."
         )
 
       elif action == "choix_aac":
-        if param == "solo":
-          if bitou.solde_usd < 400:
-            self.dernier_message = (
-                "💸 Il faut au moins 400$ d'acompte pour démarrer l'auto-école"
-                " seul."
-            )
-            return
+        if param == "solo" and bitou.solde_usd >= 400:
           bitou.solde_usd -= 400
           self.aac_statut = "solo"
-          self._set_soc(bitou, self._get_soc(bitou) + 10)
-          self.dernier_message = (
-              "🚗 Bitou finance sa conduite accompagnée 100% seul ! (+10"
-              " Sociabilité)."
-          )
+          self.dernier_message = "🚗 Conduite accompagnée financée seul !"
         elif param == "pacte":
           self.aac_statut = "pacte_parents"
           self.dernier_message = (
-              "🤝 Pacte signé avec les parents : ils financent le permis"
-              " contre 8 services domestiques !"
+              "🤝 Pacte signé avec les parents (8 tâches maison)."
           )
 
       elif action == "rouler_aac":
-        if self.aac_statut not in ("solo", "pacte_parents"):
-          return
-        nrj = self._get_energie(bitou)
-        if nrj < 15:
-          self.dernier_message = "🥱 Trop fatigué pour prendre le volant."
-          return
-        self._set_energie(bitou, nrj - 15)
-        self.aac_km += 250
-        if self.aac_km >= 3000 and (
-            self.aac_statut == "solo"
-            or self.aac_services_faits >= self.aac_services_requis
-        ):
-          self.aac_statut = "permis_ok"
-          self.dernier_message = (
-              "🎉🚗 3 000 km atteints et conditions remplies : Bitou a son"
-              " PERMIS !"
-          )
-        else:
-          self.dernier_message = (
-              f"🛣️ Session conduite accompagnée : {self.aac_km}/3 000 km"
-              " parcourus !"
-          )
+        if self.aac_statut in ("solo", "pacte_parents") and nrj >= 15:
+          self._set_energie(bitou, nrj - 15)
+          self.aac_km += 250
+          if self.aac_km >= 3000:
+            self.aac_statut = "permis_ok"
+            self.dernier_message = "🎉🚗 PERMIS OBTENU !"
+          else:
+            self.dernier_message = f"🛣️ Conduite : {self.aac_km}/3 000 km."
 
       elif action == "amour":
-        nrj = self._get_energie(bitou)
-        if (
-            param == "rencontre"
-            and not self.en_couple
-            and self.peine_coeur == 0
-        ):
+        if param == "rencontre" and not self.en_couple:
           self.en_couple = True
           self.complicite = 50
           self._generer_sms_lea()
-          self._set_soc(bitou, self._get_soc(bitou) + 15)
           self.dernier_message = (
-              f"❤️ Bitou s'est mis en couple avec {self.nom_partenaire} ! (+15"
-              " Sociabilité, mais elle attend des attentions régulières)."
+              f"❤️ Bitou est en couple avec {self.nom_partenaire} !"
           )
         elif param == "repondre_oui" and self.en_couple:
           self.sms_lea = None
           self.complicite = min(100, self.complicite + 12)
-          self._set_soc(bitou, self._get_soc(bitou) + 6)
-          self._set_energie(bitou, nrj - 12)
+          self.sante_mentale = min(100, self.sante_mentale + 5)
           self.dernier_message = (
-              f"💕 Moment complice avec {self.nom_partenaire} (+12 Complicité,"
-              " mais moins de temps pour tes courbes ce soir)."
+              f"💕 Moment complice avec {self.nom_partenaire} (+12 Complicité)."
           )
         elif param == "repondre_non" and self.en_couple:
           self.sms_lea = None
           self.complicite = max(0, self.complicite - 12)
-          bitou.connaissances = min(100, getattr(bitou, "connaissances", 0) + 2)
-          if self.complicite == 0:
-            self.en_couple = False
-            self.peine_coeur = 100
-            self.dernier_message = (
-                f"💔 {self.nom_partenaire} en a eu marre de passer après tes"
-                " écrans... Rupture ! Peine de cœur à 100%."
-            )
-          else:
-            self.dernier_message = (
-                f"📱 Tu as décliné l'invitation de {self.nom_partenaire} (-12"
-                " Complicité, +2% Érudition)."
-            )
-        elif param == "sortie_couple" and self.en_couple:
-          if bitou.solde_usd < 15:
-            self.dernier_message = "💸 Il faut 15$ pour inviter sa copine."
-            return
+          self.dernier_message = "📱 Invitation déclinée (-12 Complicité)."
+        elif (
+            param == "sortie_couple"
+            and self.en_couple
+            and bitou.solde_usd >= 15
+        ):
           bitou.solde_usd -= 15
           self.complicite = min(100, self.complicite + 15)
-          self._set_soc(bitou, self._get_soc(bitou) + 8)
-          self._set_energie(bitou, nrj - 15)
-          if self.sms_lea is None:
-            self._generer_sms_lea()
           self.dernier_message = (
-              f"💑 Belle soirée avec {self.nom_partenaire} (+15 Complicité, +8"
-              " Sociabilité)."
+              f"💑 Sortie réussie avec {self.nom_partenaire} (+15 Complicité)."
           )
         elif param == "rupture" and self.en_couple:
           self.en_couple = False
-          self.sms_lea = None
           self.complicite = 0
           self.peine_coeur = 100
-          self._set_soc(bitou, self._get_soc(bitou) - 15)
-          self._set_energie(bitou, nrj - 25)
+          self.sante_mentale = max(10, self.sante_mentale - 15)
           self.dernier_message = (
-              "💔 Rupture douloureuse... Peine de cœur à 100%. Il faudra du"
-              " temps et du sport pour s'en remettre."
+              "💔 Rupture douloureuse... Peine de cœur à 100%."
           )
 
       elif action == "resoudre_imprevu" and self.imprevu_actif:
-        imp = self.imprevu_actif
         self.imprevu_actif = None
-        nrj = self._get_energie(bitou)
-        if imp["id"] == "bagarre":
-          if param == "calme":
-            self._set_soc(bitou, self._get_soc(bitou) + 8)
-            bitou.xp = min(100, getattr(bitou, "xp", 0) + 15)
-            self.dernier_message = (
-                "🧠 Bitou a désamorcé l'altercation avec calme ! (+8"
-                " Sociabilité)."
-            )
-          else:
-            bitou.sante = max(10, getattr(bitou, "sante", 100) - 25)
-            self._set_energie(bitou, nrj - 25)
-            self.dernier_message = (
-                "🤕 Bagarre évitable : -25 Santé, -25 Énergie et convocation."
-            )
-        elif imp["id"] == "engueulade":
-          if param == "excuse":
-            self.reputation = min(100, self.reputation + 5)
-            self._set_energie(bitou, nrj - 15)
-            self.dernier_message = (
-                "🤝 Excuses acceptées et corvées rattrapées (+5 Réputation)."
-            )
-          else:
-            self.reputation = max(0, self.reputation - 15)
-            self._set_soc(bitou, self._get_soc(bitou) - 8)
-            self.dernier_message = (
-                "😤 Porte claquée : ambiance glaciale à la maison (-15"
-                " Réputation)."
-            )
-        elif imp["id"] == "panne_auto":
-          if param == "garage":
-            bitou.solde_usd = max(0, bitou.solde_usd - 120)
-            self.dernier_message = (
-                "🔧 Garagiste payé (-120$), voiture réparée."
-            )
-          else:
-            bitou.solde_usd = max(0, bitou.solde_usd - 35)
-            self._set_energie(bitou, nrj - 30)
-            self.dernier_message = "🛠️ Réparation maison réussie (-35$, -30 Énergie) !"
+        if param in ("calme", "excuse"):
+          self.reputation = min(100, self.reputation + 5)
+          self.sante_mentale = min(100, self.sante_mentale + 3)
+          self.dernier_message = "🧠 Situation désamorcée avec maturité !"
+        else:
+          self.sante_mentale = max(10, self.sante_mentale - 10)
+          self.reputation = max(0, self.reputation - 10)
+          self.dernier_message = (
+              "😤 Réaction impulsive (-10 Santé Mentale, -10 Réputation)."
+          )
 
       elif action == "choix_vie":
-        if self.choix_faits_aujourdhui >= self.max_choix_jour:
-          self.dernier_message = "⏳ Quota de 3 choix atteint pour aujourd'hui !"
-          return
-        self.choix_faits_aujourdhui += 1
-        nrj = self._get_energie(bitou)
-        soc = self._get_soc(bitou)
         if param == "famille":
           self._set_soc(bitou, soc + 7)
-          self._set_energie(bitou, nrj + 10)
-          self.dernier_message = "🍽️ Moment en famille (+7 Sociabilité, +10 Énergie)."
+          self.sante_mentale = min(100, self.sante_mentale + 5)
+          self.dernier_message = "🍽️ Moment chaleureux en famille."
         elif param == "etude":
-          self._set_soc(bitou, soc - 4)
           bitou.connaissances = min(100, getattr(bitou, "connaissances", 0) + 3)
-          self.jours_experience += 0.15
-          self.dernier_message = "📈 Analyse graphique (+3% Érudition, -4 Sociabilité)."
+          self.dernier_message = "📈 Analyse graphique (+3% Érudition)."
         elif param == "negocier":
-          gain = 25 if soc > 15 else 10
-          bitou.solde_usd += gain
-          self.dernier_message = f"💰 Négociation réussie : +{gain}$ !"
+          bitou.solde_usd += 20
+          self.dernier_message = "💰 Négociation réussie (+20$)."
         elif param == "repos":
           self._set_energie(bitou, nrj + 25)
-          self.dernier_message = "😴 Bonne sieste (+25 Énergie)."
+          self.sante_mentale = min(100, self.sante_mentale + 5)
+          self.dernier_message = (
+              "😴 Bonne sieste réparatrice (+25 Énergie, +5 Santé Mentale)."
+          )
     except Exception as err:
       self.dernier_message = f"⚠️ Info : {err}"
-
+    
+    
