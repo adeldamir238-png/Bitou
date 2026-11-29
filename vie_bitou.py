@@ -135,6 +135,10 @@ class MoteurVie:
     self.taches_faites_jour = []
     self.minutes_routine_jour = 0
     self.bonus_ordre_jour = False
+    self.auto_plan_fin = 0.0
+    self.veillee_faite = False
+    self.reveil_difficile = False
+      
     self.notes = {
         "maths": 11.0,
         "sciences": 11.5,
@@ -201,26 +205,34 @@ class MoteurVie:
       jours_reels = 0
     age = 14 + int((jours_reels + self.jours_experience) // 7)
     return max(14, age)
-  def calendrier_direct(self):
+  def info_calendrier(self):
     try:
       dt0 = datetime.datetime.fromisoformat(self.date_debut)
       sec = max(0.0, (datetime.datetime.now() - dt0).total_seconds())
     except Exception:
       sec = 0.0
     jours_eq = (sec / 86400.0) + self.jours_experience
-    jours_fictifs = int(jours_eq * (365.0 / 7.0))
-    date_sim = datetime.date(2026, 9, 1) + datetime.timedelta(days=jours_fictifs)
-    mois_fr = [
+    jours_f = jours_eq * (365.0 / 7.0)
+    j_int = int(jours_f)
+    frac = jours_f - j_int
+    d_sim = datetime.date(2026, 9, 1) + datetime.timedelta(days=j_int)
+    j_sem = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    idx = d_sim.weekday()
+    est_we = idx >= 5
+    h_sim = int((10 + frac * 14) if est_we else (6 + frac * 16))
+    mois = [
         "", "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
         "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
     ]
-    saison = (
-        "❄️ Hiver" if date_sim.month in (12, 1, 2)
-        else "🌸 Printemps" if date_sim.month in (3, 4, 5)
-        else "☀️ Été" if date_sim.month in (6, 7, 8)
-        else "🍂 Automne"
-    )
-    return f"📅 {date_sim.day} {mois_fr[date_sim.month]} ({saison})"
+    plan_ok = datetime.datetime.now().timestamp() < getattr(self, "auto_plan_fin", 0.0)
+    return {
+        "cle_jour": d_sim.isoformat(),
+        "texte": f"📅 {j_sem[idx]} {d_sim.day} {mois[d_sim.month]} — {h_sim:02d}h00",
+        "idx_sem": idx,
+        "est_we": est_we,
+        "heure": h_sim,
+        "plan_actif": plan_ok,
+    }
       
 
   def _get_energie(self, bitou):
@@ -265,8 +277,8 @@ class MoteurVie:
     self.sms_lea = random.choice(scenarios)
 
   def verifier_nouveau_jour(self, bitou):
-    auj = self.calendrier_direct()
-      
+    cal = self.info_calendrier()
+    auj = cal["cle_jour"]
     age = self.calculer_age(bitou)
 
     if age > self.dernier_age_anniv:
@@ -282,20 +294,35 @@ class MoteurVie:
 
     if self.jour_courant != auj:
       nb_faites = len(self.taches_faites_jour)
-        
       self.jour_courant = auj
       self.choix_faits_aujourdhui = 0
       self.taches_faites_jour = []
       self.minutes_routine_jour = 0
       self.bonus_ordre_jour = False
-      if nb_faites < 3:
-                
-        self.hygiene_corporelle = max(10, getattr(self, "hygiene_corporelle", 85) - 12)
-        self.rigueur = max(10, getattr(self, "rigueur", 50) - 5)
-        self.sante_mentale = max(10, self.sante_mentale - 5)
+      self.reveil_difficile = getattr(self, "veillee_faite", False)
+      self.veillee_faite = False
+      if self.reveil_difficile:
+        self._set_energie(bitou, self._get_energie(bitou) - 15)
+        self.ponctualite = max(10, self.ponctualite - 5)
+      if cal["plan_actif"]:
+        self.taches_faites_jour = [
+            "douche", "dents_matin", "lit", "cafe",
+            "sac", "bureau", "diner", "dents_soir"
+        ]
+        self.rigueur = min(100, getattr(self, "rigueur", 50) + 3)
+        self.organisation = min(100, self.organisation + 3)
+        self.sante_buccale = min(100, self.sante_buccale + 10)
+      elif nb_faites < 3:
+        self.hygiene_corporelle = max(
+            10, getattr(self, "hygiene_corporelle", 85) - 10
+        )
+        self.rigueur = max(10, getattr(self, "rigueur", 50) - 4)
+        self.sante_mentale = max(10, self.sante_mentale - 6)
         bitou.sante = max(10, getattr(bitou, "sante", 90) - 4)
-        self.dernier_message = "⚠️ Routine négligée hier : -12% Hygiène corporelle, -4 Santé et humeur en baisse !"
-                
+        self.dernier_message = (
+            "⚠️ Semaine négligée : -10% Hygiène, -4% Rigueur et moral en baisse !"
+            )
+          
       self.sante_buccale = max(0, self.sante_buccale - 15)
       if self.sante_buccale < 55 and self.sante_rdv is None:
         self.sante_rdv = {"type": "dentiste", "boule_ventre": True}
