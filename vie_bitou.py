@@ -792,17 +792,56 @@ class MoteurVie:
             "💼 Aller travailler aujourd'hui</button></form>"
         )
       car_html += "</div>"
-
+    cal = self.info_calendrier()
+    jours_lbl = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+    sem_html = "<div style='display:flex;gap:4px;margin:8px 0;'>"
+    for i, jl in enumerate(jours_lbl):
+      actif = i == cal["idx_sem"]
+      bg_j = "#0284c7" if actif else "#0f172a"
+      sem_html += f"<span style='flex:1;text-align:center;padding:4px 0;border-radius:6px;background:{bg_j};font-size:11px;font-weight:bold;border:1px solid #334155;'>{jl}</span>"
+    sem_html += "</div>"
+    horaire_txt = (
+        "🌞 Week-end : Réveil 10h00 (journée libre)"
+        if cal["est_we"]
+        else "⏰ Semaine : 06h00-07h30 (Matin) • 17h00-22h00 (Soir)"
+    )
+    alerte_reveil = (
+        "<p style='font-size:11px;color:#f87171;'>🥱 Réveil difficile à 06h00 suite à la veillée de nuit !</p>"
+        if getattr(self, "reveil_difficile", False)
+        else ""
+    )
+    statut_plan = (
+        "<span style='color:#4ade80;font-size:11px;'>✅ Auto-Planification ACTIVE</span>"
+        if cal["plan_actif"]
+        else "<span style='color:#94a3b8;font-size:11px;'>Mode manuel (connexion toutes les ~3h30)</span>"
+      )
+      
     return (
-        "<div class='card'><h3>🗓️ Agenda & Routine Quotidienne</h3>"
-        f"<p style='font-size:12px;color:#a7f3d0;font-weight:bold;'>{self.calendrier_direct()}</p>"
-        f"<p style='font-size:12px;'>📏 Rigueur : <b>{getattr(self, 'rigueur', 50)}%</b> | 🧼 Hygiène : <b>{getattr(self, 'hygiene_corporelle', 85)}%</b></p>"
-        
-        f"<p style='font-size:12px;color:#38bdf8;'>{ag['phase']}</p>"
+        "<div class='card'><h3>🗓️ Semainier & Routine Quotidienne</h3>"
+        f"<p style='font-size:12px;color:#a7f3d0;font-weight:bold;'>{cal['texte']}</p>"
+        f"{sem_html}"
+        f"<p style='font-size:11px;color:#38bdf8;'>{horaire_txt}</p>"
+        f"{alerte_reveil}"
+        f"<p style='font-size:12px;'>📏 Rigueur : <b>{getattr(self, 'rigueur', 50)}%</b> | "
+        f"🧼 Hygiène : <b>{getattr(self, 'hygiene_corporelle', 85)}%</b> | "
+        f"🦷 Dents : <b>{self.sante_buccale}%</b></p>"
         f"<p style='font-size:12px;'>⏰ Ponctualité : <b>{self.ponctualite}%</b> | "
-        f"🗂️ Organisation : <b>{self.organisation}%</b> | "
-        f"🦷 Santé buccale : <b>{self.sante_buccale}%</b></p>"
-        f"<div style='margin-top:8px;'>{taches_html}</div></div>"
+        f"🗂️ Organisation : <b>{self.organisation}%</b></p>"
+        f"<div style='margin:6px 0;'>{statut_plan}</div>"
+        "<div style='display:flex;gap:6px;margin-bottom:8px;'>"
+        "<form action='/vie/acheter_plan_auto/1' method='post' style='flex:1;'>"
+        "<button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#0369a1;color:white;border:none;font-size:11px;'>📅 Auto 1 mois (100$)</button></form>"
+        "<form action='/vie/acheter_plan_auto/2' method='post' style='flex:1;'>"
+        "<button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#4338ca;color:white;border:none;font-size:11px;'>📅 Auto 2 mois max (200$)</button></form></div>"
+        f"<div style='margin-top:6px;'>{taches_html}</div>"
+        "<div style='margin-top:10px;padding-top:8px;border-top:1px solid #334155;'>"
+        "<p style='font-size:11px;color:#c084fc;margin-bottom:5px;'>🌙 Extra Veillée de nuit (22h00-01h00 — réveil dur demain à 06h00) :</p>"
+        "<div style='display:flex;gap:6px;'>"
+        "<form action='/vie/veillee_nuit/coder' method='post' style='flex:1;'>"
+        "<button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#581c87;color:white;border:none;font-size:11px;'>💻 Veillée Code (+4% Érud.)</button></form>"
+        "<form action='/vie/veillee_nuit/sortie' method='post' style='flex:1;'>"
+        "<button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#701a75;color:white;border:none;font-size:11px;'>🎉 Veillée Amis (+8 Soc.)</button></form></div></div></div>"
+            
         f"<div class='card'><h3>📚 Programme Officiel 3ème (Moyenne : {ag['moyenne_generale']}/20)</h3>"
         f"{mat_html}"
         "<form action='/vie/passer_brevet' method='post' style='margin-top:8px;'>"
