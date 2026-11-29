@@ -993,7 +993,8 @@ def accueil():
             <div id="subnav" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
             
     
-
+        <div id="tab-accueil" class="tab active">
+        
       <div class="card">
         <div style="font-size:0.8em; color:#94a3b8;">Portefeuille Total</div>
         <div style="display:flex; align-items:center; gap:10px; margin:4px 0 12px;">
@@ -1108,7 +1109,8 @@ def accueil():
     <form method="POST" action="/vie/choix_aac" style="display:inline;"><input type="hidden" name="param" value="pacte"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0284c7;color:white;cursor:pointer;">🤝 AAC Pacte Parents</button></form>''' if v.aac_statut == 'choix_requis' else ('''<form method="POST" action="/vie/rouler_aac" style="display:inline;"><button type="submit" style="margin:4px 4px 0 0;padding:5px 9px;border-radius:6px;border:none;background:#0284c7;color:white;cursor:pointer;">🛣️ Rouler (+250 km)</button></form>''' if v.aac_statut in ('solo', 'pacte_parents') else '')}
   </div>
 </div>
-    
+            </div>
+            
     <div id="tab-mentor" class="tab {'active' if tab_actif=='mentor' else ''}">
       <div class="card">
         <h3 style="margin:0 0 8px;">💬 Parler à Bitou (Mode Mentor)</h3>
