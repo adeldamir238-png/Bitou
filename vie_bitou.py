@@ -298,10 +298,10 @@ class MoteurVie:
           return
         nrj = self._get_energie(bitou)
         if nrj < self.rdv_actif["energie"]:
-        self.dernier_message = (
-            f"🥱 Bitou est trop épuisé ({nrj}%) pour honorer ce service !"
-        )
-        return
+          self.dernier_message = (
+              f"🥱 Bitou est trop épuisé ({nrj}%) pour honorer ce service !"
+          )
+          return
       r = self.rdv_actif
         self.rdv_actif = None
       
