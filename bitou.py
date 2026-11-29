@@ -1267,7 +1267,7 @@ def accueil():
                 ).join('');
             }}
         }}
-        window.addEventListener('DOMContentLoaded', () => showTab('{tab_active}'));
+        window.addEventListener('DOMContentLoaded', () => showTab('{tab_actif}'));
 
 
     
