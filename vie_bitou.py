@@ -295,26 +295,24 @@ class MoteurVie:
           )
 
       elif action == "honorer_rdv":
-        if not self.rdv_actif:
+        r = self.rdv_actif
+        if not isinstance(r, dict):
           self.dernier_message = "Aucun rendez-vous actif à honorer."
           return
-        nrj = self._get_energie(bitou)
-        if nrj < self.rdv_actif["energie"]:
-            self.dernier_message = (
-              f"🥱 Bitou est trop épuisé ({nrj}%) pour honorer ce service !"
-            )
-            return
-      r = self.rdv_actif
-      self.rdv_actif = None
+        if nrj < r.get("energie", 15):
+          self.dernier_message = f"🥱 Bitou est trop épuisé ({nrj}%) pour ce service !"
+          return
+        self.rdv_actif = None
+        self._set_energie(bitou, nrj - r.get("energie", 15))
+        bitou.solde_usd += r.get("gain", 15)
+        self._set_soc(bitou, self._get_soc(bitou) + r.get("soc", 0))
+        self.reputation = min(100, self.reputation + 8)
+        self.jours_experience += 0.15
+        if r.get("type") == "domestique" and self.aac_statut == "pacte_parents":
+          self.aac_services_faits += 1
+        self.dernier_message = f"✅ Service honoré (+{r.get('gain', 15)}$, +8 Réputation)."
       
-      self._set_energie(bitou, nrj - r["energie"])
-      bitou.solde_usd += r["gain"]
-      self._set_soc(bitou, self._get_soc(bitou) + r["soc"])
-      self.reputation = min(100, self.reputation + 8)
-      self.jours_experience += 0.15
-      if r["type"] == "domestique" and self.aac_statut == "pacte_parents":
-        self.aac_services_faits += 1
-        self.dernier_message = f"✅ Service honoré (+{r['gain']}$, +8 Réputation)."
+      
         
 
       elif action == "rejoindre_club":
