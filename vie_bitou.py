@@ -312,9 +312,8 @@ class MoteurVie:
       self.jours_experience += 0.15
       if r["type"] == "domestique" and self.aac_statut == "pacte_parents":
         self.aac_services_faits += 1
-      self.dernier_message = (
-          f"✅ Service honoré : {r['titre']} (+{r['gain']}$, +8 Réputation)."
-      )
+      self.dernier_message = f"✅ Service honoré : {r['titre']} (+{r['gain']}$, +8 Réputation)."
+        
 
       elif action == "rejoindre_club":
         if bitou.solde_usd < 20:
