@@ -694,6 +694,12 @@ def route_retrograder():
 def route_strategie(code):
   bitou.etudier_ouverture(code)
   return redirect("/?tab=cursus")
+@app.route("/vie/valider_edt", methods=["POST"])
+def route_valider_edt():
+    bitou.vie.enregistrer_edt(bitou, request.form)
+    bitou.sauvegarder_memoire()
+    return redirect("/?tab=vie")
+    
 @app.route("/vie/<action>", methods=["POST"])
 @app.route("/vie/<action>/<param>", methods=["POST"])
 def route_vie_bitou(action, param=""):
