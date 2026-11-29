@@ -76,6 +76,10 @@ TACHES_QUOTIDIENNES = [
     ("vetements", "👕 Préparer ses vêtements du lendemain", 10, "soir"),
     ("dents_soir", "🪥 Se brosser les dents (soir)", 15, "soir"),
     ("ecrans_off", "📵 Couper les écrans 30 min avant dormir", 20, "soir"),
+    ("planifier", "📓 Planifier ses objectifs du jour", 15, "matin"),
+    ("etirements", "🧘 Étirements & respiration", 10, "matin"),
+    ("lessive", "🧺 Faire sa lessive & plier le linge", 20, "aprem"),
+    ("bilan_perso", "📑 Bilan & budget personnel", 20, "soir"),
 ]
 
 CARRIERES_INFO = {
@@ -125,6 +129,9 @@ class MoteurVie:
     self.sante_buccale = 85
     self.organisation = 50
     self.ponctualite = 50
+    self.rigueur = 50
+    self.hygiene_corporelle = 85
+      
     self.taches_faites_jour = []
     self.minutes_routine_jour = 0
     self.bonus_ordre_jour = False
@@ -194,6 +201,27 @@ class MoteurVie:
       jours_reels = 0
     age = 14 + int((jours_reels + self.jours_experience) // 7)
     return max(14, age)
+  def calendrier_direct(self):
+    try:
+      dt0 = datetime.datetime.fromisoformat(self.date_debut)
+      sec = max(0.0, (datetime.datetime.now() - dt0).total_seconds())
+    except Exception:
+      sec = 0.0
+    jours_eq = (sec / 86400.0) + self.jours_experience
+    jours_fictifs = int(jours_eq * (365.0 / 7.0))
+    date_sim = datetime.date(2026, 9, 1) + datetime.timedelta(days=jours_fictifs)
+    mois_fr = [
+        "", "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
+        "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
+    ]
+    saison = (
+        "❄️ Hiver" if date_sim.month in (12, 1, 2)
+        else "🌸 Printemps" if date_sim.month in (3, 4, 5)
+        else "☀️ Été" if date_sim.month in (6, 7, 8)
+        else "🍂 Automne"
+    )
+    return f"📅 {date_sim.day} {mois_fr[date_sim.month]} ({saison})"
+      
 
   def _get_energie(self, bitou):
     return int(getattr(bitou, "satiete", getattr(bitou, "energie", 80)))
@@ -237,7 +265,8 @@ class MoteurVie:
     self.sms_lea = random.choice(scenarios)
 
   def verifier_nouveau_jour(self, bitou):
-    auj = str(datetime.date.today())
+    auj = self.calendrier_direct()
+      
     age = self.calculer_age(bitou)
 
     if age > self.dernier_age_anniv:
@@ -252,11 +281,21 @@ class MoteurVie:
       self.aac_statut = "choix_requis"
 
     if self.jour_courant != auj:
+       nb_faites = len(self.taches_faites_jour)
+        
       self.jour_courant = auj
       self.choix_faits_aujourdhui = 0
       self.taches_faites_jour = []
       self.minutes_routine_jour = 0
       self.bonus_ordre_jour = False
+      if nb_faites < 3:
+                
+        self.hygiene_corporelle = max(10, getattr(self, "hygiene_corporelle", 85) - 12)
+        self.rigueur = max(10, getattr(self, "rigueur", 50) - 5)
+        self.sante_mentale = max(10, self.sante_mentale - 5)
+        bitou.sante = max(10, getattr(bitou, "sante", 90) - 4)
+        self.dernier_message = "⚠️ Routine négligée hier : -12% Hygiène corporelle, -4 Santé et humeur en baisse !"
+                
       self.sante_buccale = max(0, self.sante_buccale - 15)
       if self.sante_buccale < 55 and self.sante_rdv is None:
         self.sante_rdv = {"type": "dentiste", "boule_ventre": True}
