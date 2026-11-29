@@ -660,5 +660,137 @@ class MoteurVie:
           )
     except Exception as err:
       self.dernier_message = f"⚠️ Info : {err}"
+  def generer_html_vie(self, bitou):
+    age = self.calculer_age(bitou)
+    ag = self.etat_agenda(bitou)
+    taches_html = ""
+    for tid, nom, mins, moment in TACHES_QUOTIDIENNES:
+      fait = tid in self.taches_faites_jour
+      bg = "#14532d" if fait else "#1e293b"
+      taches_html += (
+          f"<form action='/vie/tache_quotidienne/{tid}' method='post'"
+          " style='display:inline-block;margin:3px;'>"
+          "<button type='submit' style='padding:6px 9px;border-radius:8px;"
+          f"border:1px solid #334155;background:{bg};color:white;font-size:11px;'>"
+          f"{'✅' if fait else '⏱️'} {nom} ({mins}m)</button></form>"
+      )
+    mat_html = ""
+    for m, chaps in PROGRAMME_3EME.items():
+      idx = self.chapitres_valides.get(m, 0)
+      note = self.notes.get(m, 11.0)
+      chap_txt = chaps[idx] if idx < len(chaps) else "Programme validé 🎓"
+      etape = (
+          "✍️ Exercices"
+          if (
+              self.lecon_en_cours.get("matiere") == m
+              and self.lecon_en_cours.get("lecture_faite")
+          )
+          else "📖 Lire"
+      )
+      mat_html += (
+          "<div style='padding:8px;margin-bottom:6px;background:#0f172a;"
+          "border-radius:8px;border:1px solid #334155;'>"
+          f"<div style='display:flex;justify-content:space-between;font-size:12px;'>"
+          f"<b>{m.upper()}</b><span>Note : <b>{note}/20</b> ({idx}/{len(chaps)})</span></div>"
+          f"<div style='font-size:11px;color:#94a3b8;margin:4px 0;'>{chap_txt}</div>"
+          f"<form action='/vie/etudier_lecon/{m}' method='post'>"
+          "<button type='submit' style='padding:5px 10px;border-radius:6px;"
+          f"border:none;background:#0284c7;color:white;font-size:11px;'>{etape}</button></form></div>"
+      )
+    car_html = ""
+    if age >= 18:
+      car_html += "<div class='card'><h4>🎓 Orientation & Carrières (18+ ans)</h4>"
+      if not self.voie_18ans:
+        car_html += (
+            "<form action='/vie/choisir_voie_18/etudes_parents' method='post'"
+            " style='margin-bottom:6px;'><button type='submit' style='width:100%;"
+            "padding:8px;border-radius:8px;background:#7c3aed;color:white;border:none;'>"
+            "🎓 Études Supérieures chez les Parents</button></form>"
+            "<form action='/vie/choisir_voie_18/vie_active' method='post'>"
+            "<button type='submit' style='width:100%;padding:8px;border-radius:8px;"
+            "background:#059669;color:white;border:none;'>"
+            "💼 Entrer dans la Vie Active</button></form>"
+        )
+      for cid, info in CARRIERES_INFO.items():
+        car_html += (
+            f"<form action='/vie/choisir_carriere/{cid}' method='post' style='margin-top:6px;'>"
+            "<button type='submit' style='width:100%;padding:7px;border-radius:8px;"
+            "background:#1e293b;color:white;border:1px solid #475569;text-align:left;font-size:12px;'>"
+            f"{info['nom']} — {info['salaire']}$/j ({info['req']})</button></form>"
+        )
+      if self.carriere:
+        car_html += (
+            "<form action='/vie/travailler_carriere' method='post' style='margin-top:8px;'>"
+            "<button type='submit' style='width:100%;padding:9px;border-radius:8px;"
+            "background:#d97706;color:white;border:none;font-weight:bold;'>"
+            "💼 Aller travailler aujourd'hui</button></form>"
+        )
+      car_html += "</div>"
+
+    return (
+        "<div class='card'><h3>🗓️ Agenda & Routine Quotidienne</h3>"
+        f"<p style='font-size:12px;color:#38bdf8;'>{ag['phase']}</p>"
+        f"<p style='font-size:12px;'>⏰ Ponctualité : <b>{self.ponctualite}%</b> | "
+        f"🗂️ Organisation : <b>{self.organisation}%</b> | "
+        f"🦷 Santé buccale : <b>{self.sante_buccale}%</b></p>"
+        f"<div style='margin-top:8px;'>{taches_html}</div></div>"
+        f"<div class='card'><h3>📚 Programme Officiel 3ème (Moyenne : {ag['moyenne_generale']}/20)</h3>"
+        f"{mat_html}"
+        "<form action='/vie/passer_brevet' method='post' style='margin-top:8px;'>"
+        "<button type='submit' style='width:100%;padding:9px;border-radius:8px;"
+        "background:#16a34a;color:white;border:none;font-weight:bold;'>"
+        "🎓 Passer l'Examen du Brevet</button></form></div>"
+        f"{car_html}"
+    )
+
+  def generer_html_caractere(self, bitou):
+    att_html = ""
+    for k, v in self.attitudes.items():
+      att_html += (
+          "<div style='margin-bottom:6px;font-size:12px;'>"
+          f"<div style='display:flex;justify-content:space-between;'><span>{k.capitalize()}</span><b>{v}%</b></div>"
+          "<div style='background:#0f172a;height:7px;border-radius:4px;'>"
+          f"<div style='background:#38bdf8;width:{v}%;height:7px;border-radius:4px;'></div></div></div>"
+      )
+    lea_html = "<div class='card'><h3>❤️ Vie Sentimentale & Léa</h3>"
+    if self.en_couple:
+      lea_html += (
+          f"<p style='font-size:12px;'>En couple avec <b>{self.nom_partenaire}</b>"
+          f" — Complicité : <b>{self.complicite}%</b></p>"
+      )
+      if self.sms_lea:
+        lea_html += (
+            "<div style='background:#1e1b4b;padding:10px;border-radius:8px;"
+            "border:1px solid #6366f1;margin-bottom:8px;'>"
+            f"<p style='font-size:12px;margin-bottom:8px;'>{self.sms_lea['texte']}</p>"
+            "<form action='/vie/amour/repondre_oui' method='post' style='margin-bottom:5px;'>"
+            "<button type='submit' style='width:100%;padding:7px;border-radius:6px;"
+            f"background:#16a34a;color:white;border:none;font-size:11px;'>{self.sms_lea['oui']}</button></form>"
+            "<form action='/vie/amour/repondre_non' method='post'>"
+            "<button type='submit' style='width:100%;padding:7px;border-radius:6px;"
+            f"background:#dc2626;color:white;border:none;font-size:11px;'>{self.sms_lea['non']}</button></form></div>"
+        )
+      lea_html += (
+          "<form action='/vie/amour/sortie_couple' method='post' style='margin-bottom:6px;'>"
+          "<button type='submit' style='width:100%;padding:8px;border-radius:8px;"
+          "background:#db2777;color:white;border:none;'>💑 Sortie romantique (-15$, +15 Complicité)</button></form>"
+          "<form action='/vie/amour/rupture' method='post'>"
+          "<button type='submit' style='width:100%;padding:7px;border-radius:8px;"
+          "background:#334155;color:#fca5a5;border:none;font-size:11px;'>💔 Rompre</button></form>"
+      )
+    else:
+      lea_html += (
+          f"<p style='font-size:12px;color:#94a3b8;'>Célibataire (Peine de cœur : {self.peine_coeur}%)</p>"
+          "<form action='/vie/amour/rencontre' method='post'>"
+          "<button type='submit' style='width:100%;padding:8px;border-radius:8px;"
+          "background:#e11d48;color:white;border:none;'>❤️ Sortir avec Léa</button></form>"
+      )
+    lea_html += "</div>"
+    return (
+        f"<div class='card'><h3>💭 État d'Esprit & Humeur</h3><p style='font-size:12px;color:#fbbf24;'>« {self.dernier_message} »</p></div>"
+        f"{lea_html}"
+        f"<div class='card'><h3>🎭 Jauges de Caractère & Attitudes</h3>{att_html}</div>"
+      )
+      
     
     
