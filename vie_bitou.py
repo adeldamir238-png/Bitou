@@ -235,6 +235,8 @@ class MoteurVie:
 
   def executer_action(self, bitou, action, param=""):
     try:
+      nrj = self._get_energie(bitou)
+      
       self.verifier_nouveau_jour(bitou)
       maintenant_ts = datetime.datetime.now().timestamp()
 
