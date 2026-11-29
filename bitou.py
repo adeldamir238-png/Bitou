@@ -981,11 +981,11 @@ def accueil():
             <span class="hud-pill" style="color:#38bdf8;">⚡ {bitou.xp}%</span>
         </div>
                 <select class="hud-select" onchange="showTab(this.value)">
-            <option value="accueil" {'selected' if tab_active=='accueil' else ''}>🏠 Maison & 3D</option>
-            <option value="vie" {'selected' if tab_active=='vie' else ''}>🧑 Vie & Humeur</option>
-            <option value="trading_ia" {'selected' if tab_active in ('mentor','cursus','analyse','savoir') else ''}>📈 Trading & IA</option>
-            <option value="finance_shop" {'selected' if tab_active in ('finance','ville','shopping') else ''}>💰 Finance & Shopping</option>
-            <option value="sante_dynastie" {'selected' if tab_active in ('sante','dynastie') else ''}>🩺 Santé & Dynastie</option>
+            <option value="accueil" {'selected' if tab_actif=='accueil' else ''}>🏠 Maison & 3D</option>
+            <option value="vie" {'selected' if tab_actif=='vie' else ''}>🧑 Vie & Humeur</option>
+            <option value="trading_ia" {'selected' if tab_actif in ('mentor','cursus','analyse','savoir') else ''}>📈 Trading & IA</option>
+            <option value="finance_shop" {'selected' if tab_actif in ('finance','ville','shopping') else ''}>💰 Finance & Shopping</option>
+            <option value="sante_dynastie" {'selected' if tab_actif in ('sante','dynastie') else ''}>🩺 Santé & Dynastie</option>
         </select>
         
     </div>
