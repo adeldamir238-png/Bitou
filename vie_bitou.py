@@ -551,4 +551,31 @@ class MoteurVie:
           else:
             bitou.solde_usd = max(0, bitou.solde_usd - 35)
             self._set_energie(bitou, nrj - 30)
-  
+            self.dernier_message = "🛠️ Réparation maison réussie (-35$, -30 Énergie) !"
+
+      elif action == "choix_vie":
+        if self.choix_faits_aujourdhui >= self.max_choix_jour:
+          self.dernier_message = "⏳ Quota de 3 choix atteint pour aujourd'hui !"
+          return
+        self.choix_faits_aujourdhui += 1
+        nrj = self._get_energie(bitou)
+        soc = self._get_soc(bitou)
+        if param == "famille":
+          self._set_soc(bitou, soc + 7)
+          self._set_energie(bitou, nrj + 10)
+          self.dernier_message = "🍽️ Moment en famille (+7 Sociabilité, +10 Énergie)."
+        elif param == "etude":
+          self._set_soc(bitou, soc - 4)
+          bitou.connaissances = min(100, getattr(bitou, "connaissances", 0) + 3)
+          self.jours_experience += 0.15
+          self.dernier_message = "📈 Analyse graphique (+3% Érudition, -4 Sociabilité)."
+        elif param == "negocier":
+          gain = 25 if soc > 15 else 10
+          bitou.solde_usd += gain
+          self.dernier_message = f"💰 Négociation réussie : +{gain}$ !"
+        elif param == "repos":
+          self._set_energie(bitou, nrj + 25)
+          self.dernier_message = "😴 Bonne sieste (+25 Énergie)."
+    except Exception as err:
+      self.dernier_message = f"⚠️ Info : {err}"
+
