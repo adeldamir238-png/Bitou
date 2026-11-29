@@ -699,8 +699,14 @@ def route_strategie(code):
 def route_vie_bitou(action, param=""):
     bitou.vie.executer_action(bitou, action, param)
     bitou.sauvegarder_memoire()
-    onglet = "caractere" if action in ("amour", "resoudre_imprevu") else "vie"
+    if action in ("prendre_rdv", "honorer_rdv", "choix_aac", "rouler_aac", "choix_vie"):
+        onglet = "accueil"
+    elif action in ("amour", "resoudre_imprevu"):
+        onglet = "caractere"
+    else:
+        onglet = "vie"
     return redirect(f"/?tab={onglet}")
+
     
 @app.route("/detente/<lieu>", methods=["POST"])
 def route_detente(lieu):
