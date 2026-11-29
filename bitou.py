@@ -1266,7 +1266,7 @@ def accueil():
                     `<button type="button" onclick="showTab('${{s}}')" style="padding:6px 10px;border-radius:8px;border:1px solid ${{s===name?'#38bdf8':'#334155'}};background:${{s===name?'#0284c7':'#1e293b'}};color:white;font-size:12px;cursor:pointer;">${{SUB_LABELS[s]}}</button>`
                 ).join('');
             }}
-        }}
+        
         window.addEventListener('DOMContentLoaded', () => showTab('{tab_actif}'));
 
 
