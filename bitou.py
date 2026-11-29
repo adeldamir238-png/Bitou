@@ -980,17 +980,18 @@ def accueil():
             <span class="hud-pill" style="color:#4ade80;">💵 {bitou.solde_usd:.0f}$</span>
             <span class="hud-pill" style="color:#38bdf8;">⚡ {bitou.xp}%</span>
         </div>
-        <select class="hud-select" onchange="showTab(this.value)">
-            <option value="accueil" {'selected' if tab_actif=='accueil' else ''}>🏠 Campement</option>
-            <option value="mentor" {'selected' if tab_actif=='mentor' else ''}>🧠 Mentor</option>
-            <option value="cursus" {'selected' if tab_actif=='cursus' else ''}>🎓 École</option>
-            <option value="analyse" {'selected' if tab_actif=='analyse' else ''}>📈 Marché</option>
-            <option value="ville" {'selected' if tab_actif=='ville' else ''}>🏙️ Ville</option>
-            <option value="finance" {'selected' if tab_actif=='finance' else ''}>🏦 Banque</option>
-            <option value="savoir" {'selected' if tab_actif=='savoir' else ''}>📖 Savoir</option>
+                <select class="hud-select" onchange="showTab(this.value)">
+            <option value="accueil" {'selected' if tab_active=='accueil' else ''}>🏠 Maison & 3D</option>
+            <option value="vie" {'selected' if tab_active=='vie' else ''}>🧑 Vie & Humeur</option>
+            <option value="trading_ia" {'selected' if tab_active in ('mentor','cursus','analyse','savoir') else ''}>📈 Trading & IA</option>
+            <option value="finance_shop" {'selected' if tab_active in ('finance','ville','shopping') else ''}>💰 Finance & Shopping</option>
+            <option value="sante_dynastie" {'selected' if tab_active in ('sante','dynastie') else ''}>🩺 Santé & Dynastie</option>
         </select>
+        
     </div>
     <div class="container">
+            <div id="subnav" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
+            
     
 
       <div class="card">
@@ -1236,11 +1237,38 @@ def accueil():
 
 
       <script>
+                const MENUS_CONFIG = {{
+            'accueil': ['accueil', 'vue3d'],
+            'vie': ['vie', 'caractere'],
+            'trading_ia': ['mentor', 'cursus', 'analyse', 'savoir'],
+            'finance_shop': ['finance', 'ville', 'shopping'],
+            'sante_dynastie': ['sante', 'dynastie']
+        }};
+        const SUB_LABELS = {{
+            'accueil': '🛏️ Logement', 'vue3d': '🎮 Vue 3D',
+            'vie': '🗓️ Agenda & École', 'caractere': '🎭 Humeur & Attitudes',
+            'mentor': '🎓 Mentor', 'cursus': '📚 Cursus', 'analyse': '📊 Analyse', 'savoir': '📖 Bible & Wiki',
+            'finance': '🏦 Banque & Dons', 'ville': '🏙️ Ville', 'shopping': '🛍️ Shopping',
+            'sante': '🩺 Santé Mentale & Physique', 'dynastie': '🌳 Dynastie & Héritage'
+        }};
         function showTab(name) {{
+            if (MENUS_CONFIG[name]) name = MENUS_CONFIG[name][0];
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             const el = document.getElementById('tab-' + name);
             if (el) el.classList.add('active');
+            let grp = 'accueil';
+            for (const [k, arr] of Object.entries(MENUS_CONFIG)) {{
+                if (arr.includes(name)) {{ grp = k; break; }}
+            }}
+            const sub = document.getElementById('subnav');
+            if (sub) {{
+                sub.innerHTML = MENUS_CONFIG[grp].map(s =>
+                    `<button type="button" onclick="showTab('${{s}}')" style="padding:6px 10px;border-radius:8px;border:1px solid ${{s===name?'#38bdf8':'#334155'}};background:${{s===name?'#0284c7':'#1e293b'}};color:white;font-size:12px;cursor:pointer;">${{SUB_LABELS[s]}}</button>`
+                ).join('');
+            }}
         }}
+        window.addEventListener('DOMContentLoaded', () => showTab('{tab_active}'));
+
 
     
             const c = document.getElementById('camp'), ctx = c.getContext('2d');
