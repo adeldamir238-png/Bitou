@@ -4,6 +4,8 @@ import requests
 import yfinance as yf
 from histoire import profil_personnalite, tirer_scene_aleatoire
 from vie_bitou import MoteurVie
+from scene_3d import generer_html_scene_3d
+
 
 
 
@@ -852,6 +854,8 @@ def route_archetype(code):
 def accueil():
   bitou.executer_cycle_si_pret()
   tab_actif = request.args.get("tab") or request.args.get("tab_actif") or "accueil"
+  html_scene_3d = generer_html_scene_3d()
+
 
   cursus = calculer_cursus(bitou.niveau, bitou.trades_gagnes, bitou.trades_totaux)
   val_btc = bitou.solde_btc * bitou.prix_btc
@@ -1008,6 +1012,8 @@ def accueil():
         
     </div>
     <div class="container">
+    {html_scene_3d}
+    
             <div id="subnav" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
             
     
