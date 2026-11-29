@@ -838,12 +838,7 @@ def route_archetype(code):
     bitou.sauvegarder_memoire()
   return redirect("/?tab=ville")
       
-@app.route("/vie/<action>", methods=["POST"])
-def action_vie(action):
-  param = request.form.get("param", "")
-  bitou.vie.executer_action(bitou, action, param)
-  bitou.sauvegarder_memoire()
-  return redirect("/")
+
     
 @app.route("/")
 def accueil():
