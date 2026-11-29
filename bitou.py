@@ -885,14 +885,30 @@ def accueil():
         <button type="submit" {dis} style="background:#0284c7; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-weight:700; font-size:0.78em; cursor:pointer;">{lbl}</button>
       </form>
     </div>"""
-    age_bitou = 10 + bitou.niveau * 2
+    age_bitou = bitou.vie.calculer_age(bitou)
+      
     bitou.age = age_bitou
     bitou.vie.verifier_nouveau_jour(bitou)
     ag = bitou.vie.etat_agenda(bitou)
     v = bitou.vie
       
-    majeur = bitou.niveau >= 4
+    majeur = age_bitou >= 18
+      
     cap_tot = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd
+    if majeur or cap_tot >= 1500:
+      if "Maman" in bitou.scene_actuelle.get(
+          "texte", ""
+      ) or "Papa" in bitou.scene_actuelle.get("texte", ""):
+        bitou.scene_actuelle = {
+            "personnage": "🏢 Vie d'Adulte Indépendant",
+            "texte": (
+                "« Nouveau cap franchi ! Tu gères désormais ton chez-toi, tes"
+                " factures et tes projets en toute autonomie. »"
+            ),
+            "choix_a": ("💼 Développer mon réseau", "soc", 8),
+            "choix_b": ("📊 Approfondir mes analyses", "savoir", 4),
+        }
+          
     if cap_tot >= 5000:
       lieu_titre = "🏙️ PENTHOUSE & SALLE DE MARCHÉ"
       lieu_desc = "Bitou gère son empire depuis son penthouse panoramique."
