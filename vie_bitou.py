@@ -281,7 +281,7 @@ class MoteurVie:
       self.aac_statut = "choix_requis"
 
     if self.jour_courant != auj:
-       nb_faites = len(self.taches_faites_jour)
+      nb_faites = len(self.taches_faites_jour)
         
       self.jour_courant = auj
       self.choix_faits_aujourdhui = 0
