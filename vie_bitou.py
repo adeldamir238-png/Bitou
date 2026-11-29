@@ -768,6 +768,9 @@ class MoteurVie:
 
     return (
         "<div class='card'><h3>🗓️ Agenda & Routine Quotidienne</h3>"
+        f"<p style='font-size:12px;color:#a7f3d0;font-weight:bold;'>{self.calendrier_direct()}</p>"
+        f"<p style='font-size:12px;'>📏 Rigueur : <b>{getattr(self, 'rigueur', 50)}%</b> | 🧼 Hygiène : <b>{getattr(self, 'hygiene_corporelle', 85)}%</b></p>"
+        
         f"<p style='font-size:12px;color:#38bdf8;'>{ag['phase']}</p>"
         f"<p style='font-size:12px;'>⏰ Ponctualité : <b>{self.ponctualite}%</b> | "
         f"🗂️ Organisation : <b>{self.organisation}%</b> | "
