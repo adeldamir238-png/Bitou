@@ -694,6 +694,14 @@ def route_retrograder():
 def route_strategie(code):
   bitou.etudier_ouverture(code)
   return redirect("/?tab=cursus")
+@app.route("/vie/<action>", methods=["POST"])
+@app.route("/vie/<action>/<param>", methods=["POST"])
+def route_vie_bitou(action, param=""):
+    bitou.vie.executer_action(bitou, action, param)
+    bitou.sauvegarder_memoire()
+    onglet = "caractere" if action in ("amour", "resoudre_imprevu") else "vie"
+    return redirect(f"/?tab={onglet}")
+    
 @app.route("/detente/<lieu>", methods=["POST"])
 def route_detente(lieu):
   if lieu in LIEUX_DETENTE:
