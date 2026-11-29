@@ -842,7 +842,8 @@ def action_vie(action):
 @app.route("/")
 def accueil():
   bitou.executer_cycle_si_pret()
-  tab_actif = request.args.get("tab", "accueil")
+  tab_actif = request.args.get("tab") or request.args.get("tab_actif") or "accueil"
+
   cursus = calculer_cursus(bitou.niveau, bitou.trades_gagnes, bitou.trades_totaux)
   val_btc = bitou.solde_btc * bitou.prix_btc
   pnl_l = bitou.calculer_pnl_levier()
@@ -1271,7 +1272,9 @@ def accueil():
         function showTab(name) {{
             if (MENUS_CONFIG[name]) name = MENUS_CONFIG[name][0];
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            const el = document.getElementById('tab-' + name);
+            
+            const el = document.getElementById('tab-' + name) || document.getElementById('tab-accueil');
+
             if (el) el.classList.add('active');
             let grp = 'accueil';
             for (const [k, arr] of Object.entries(MENUS_CONFIG)) {{
