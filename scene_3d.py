@@ -49,9 +49,11 @@ def generer_html_scene_3d(bitou=None):
 </div>
 
 <script>
-document.write('<scr'+'ipt src="https://cdnjs.'+'://cloudflare.com"></scr'+'ipt>');
-document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></scr'+'ipt>');
+var p = window.location.protocol + "//";
+document.write('<scr'+'ipt src="' + p + '://cloudflare.com"></scr'+'ipt>');
+document.write('<scr'+'ipt src="' + p + 'cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></scr'+'ipt>');
 </script>
+
 
 <script>
 (function(){
@@ -148,6 +150,53 @@ document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/three@0.128.0/ex
     return g;
   }
   window.setLieu3D = function(lieu){
+  // 1. La mémoire et l'état de Bitou
+var bitou = {
+    soldeUSD: 1000,
+    soldeBTC: 0,
+    historiqueTrades: [],
+    // Sa règle actuelle (du texte qu'il pourra réécrire lui-même)
+    regleCode: "if (prix < moyenne) { return 'ACHETER'; } else { return 'VENDRE'; }"
+};
+
+// 2. Le "coin virtuel" (Bac à sable) pour exécuter sa règle sans tout casser
+function faireReflechirBitou(prixActuel, moyenneMobile) {
+    try {
+        // Transforme le texte de sa règle en vraie fonction JavaScript
+        var cerveauDynamique = new Function("prix", "moyenne", bitou.regleCode);
+        return cerveauDynamique(prixActuel, moyenneMobile);
+    } catch (erreur) {
+        // Garde-fou : si Bitou fait une erreur de syntaxe en réécrivant son code, il ne plante pas le jeu
+        console.log("Bitou a fait une erreur de code, il garde son ancienne règle.");
+        return "ATTENDRE";
+    }
+}
+async function ameliorerCodeBitou() {
+    var prompt = "Tu es Bitou, une IA de trading. Voici tes derniers résultats : " + 
+                 JSON.stringify(bitou.historiqueTrades) + 
+                 ". Voici ton code actuel : '" + bitou.regleCode + 
+                 "'. Réécris uniquement le code JavaScript (avec les variables 'prix' et 'moyenne') pour gagner plus d'argent.";
+
+    // Appel à une API d'IA (exemple générique)
+    var reponse = await fetch("URL_DE_TON_API_IA", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer TA_CLE_API" },
+        body: JSON.stringify({ prompt: prompt })
+    });
+    
+    var data = await reponse.json();
+    var nouveauCode = data.nouvelleRegle; // Le texte renvoyé par l'IA
+
+    // Test dans le bac à sable avant d'accepter le nouveau code
+    try {
+        new Function("prix", "moyenne", nouveauCode); // Vérifie si le code est valide
+        bitou.regleCode = nouveauCode; // Bitou vient de mettre à jour son propre cerveau !
+        console.log("Nouveau code adopté par Bitou :", bitou.regleCode);
+    } catch (e) {
+        console.log("Nouveau code rejeté car invalide.");
+    }
+}
+
     while(worldGroup.children.length > 0){ worldGroup.remove(worldGroup.children[0]); }
     interactifs = new Array();
     bitouMesh = null;
