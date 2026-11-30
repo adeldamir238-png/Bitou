@@ -213,9 +213,9 @@ class Bitou:
     if sk["xp"] >= req:
         sk["niv"] += 1
         sk["xp"] = 0
-         up = True
-         prime_niveau = sk["niv"] * 50
-         self.capital += prime_niveau
+        up = True
+        prime_niveau = sk["niv"] * 50
+        self.capital += prime_niveau
             
     
     try:
