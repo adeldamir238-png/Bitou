@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitou — la vie du trader</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#8fd3f4;--bg2:#d6f0ff;--panel:rgba(20,70,120,.92);--ink:#fff;--line:rgba(255,255,255,.25);--btn:#2c8fd6;--btn2:#1f6fb0;--gold:#ffd24a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg1:#12263a;--bg2:#1d3b57;--panel:rgba(10,30,55,.95)}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:linear-gradient(var(--bg1),var(--bg2));font-family:"Nunito",system-ui,sans-serif;color:var(--ink);display:flex;justify-content:center;min-height:100vh}
+main{width:100%;max-width:480px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#0d3b66;font-weight:800}
+.top span{background:var(--gold);color:#4a3500;border-radius:16px;padding:4px 12px}
+canvas{width:100%;display:block;touch-action:manipulation}
+.panel{background:var(--panel);border-radius:18px 18px 0 0;padding:12px 14px 16px;margin-top:auto;border-top:2px solid var(--line)}
+.needs{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-bottom:12px}
+.need{font-size:13px;font-weight:700}
+.track{height:9px;border-radius:5px;background:rgba(0,0,0,.35);margin-top:3px;overflow:hidden}
+.track i{display:block;height:100%;width:50%;border-radius:5px;transition:width .3s}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font-family:inherit;font-weight:800;font-size:14px;color:#fff;background:var(--btn);border:0;border-bottom:3px solid var(--btn2);border-radius:12px;padding:10px 4px;cursor:pointer}
+button:active{transform:translateY(2px)}
+.mkt{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.mkt p{margin:0 0 8px;font-size:13px;font-weight:700}
+.mkt .acts{grid-template-columns:1fr 1fr}
+.buy{background:#2fa35b;border-bottom-color:#1f7a42}.sell{background:#d65151;border-bottom-color:#a33a3a}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div id="lvl">Bitou · Niv. 1</div><span id="money"></span></div>
+<canvas id="cv" width="720" height="660"></canvas>
+<div class="panel">
+<div class="needs" id="needs"></div>
+<div class="acts">
+<button id="aEat">🍽️ Manger<br>15 $</button>
+<button id="aSleep">😴 Dormir</button>
+<button id="aFun">🛋️ Détente</button>
+</div>
+<div class="mkt"><p id="mk"></p>
+<div class="acts"><button class="buy" id="aBuy">Acheter 25 %</button><button class="sell" id="aSell">Tout vendre</button></div></div>
+</div>
+</main>
+<script>
+var KEY="bitou-sims-v1",N=6,TW=32,TH=16,OX=180,OY=110;
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");ctx.scale(2,2);
+function $(i){return document.getElementById(i)}
+function fresh(){return{money:1000,btc:0,avg:0,price:60000,prev:60000,hunger:80,energy:80,fun:60,health:100,xp:0}}
+var S=fresh();
+try{var sv=localStorage.getItem(KEY);if(sv){var o=JSON.parse(sv);for(var k in o)S[k]=o[k]}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var B={x:3,y:3,goal:null,fn:null,moving:false,busy:0,sleeping:false,say:"",sayT:0,t:0};
+function say(t,s){B.say=t;B.sayT=s||3}
+function P(x,y,z){return[OX+(x-y)*TW,OY+(x+y)*TH-(z||0)*30]}
+function poly(pts,c){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=c;ctx.fill()}
+function box(x,y,w,d,h,z,top,l,r){z=z||0;
+poly([P(x,y+d,z+h),P(x+w,y+d,z+h),P(x+w,y+d,z),P(x,y+d,z)],l);
+poly([P(x+w,y,z+h),P(x+w,y+d,z+h),P(x+w,y+d,z),P(x+w,y,z)],r);
+poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],top)}
+var F=[
+{id:"bed",x:.1,y:1.3,w:1.4,d:2.3,spot:[2.1,2.6],draw:function(){box(.1,1.3,1.4,2.3,.3,0,"#c9a27a","#a98260","#8f6b4b");box(.1,1.3,1.4,2.3,.15,.3,"#f4f1ff","#d6d0f0","#bfb8e0");box(.1,1.3,1.4,.6,.2,.45,"#fff","#e8e8f4","#d4d4e6")}},
+{id:"desk",x:2.2,y:.1,w:2,d:1,spot:[3.2,1.6],draw:function(){box(2.2,.1,2,1,.75,0,"#b98a5c","#8f6b44","#7a5a38");box(2.55,.2,1.1,.12,.7,.75,"#2a2a33","#4fd1ff","#1a1a22")}},
+{id:"fridge",x:4.9,y:.1,w:1,d:1,spot:[5.2,1.7],draw:function(){box(4.9,.1,1,1,1.9,0,"#f5f7fa","#dfe5ec","#c5ced8");box(5.15,1.1,.1,.02,.5,.9,"#8894a3","#8894a3","#8894a3")}},
+{id:"sofa",x:3.4,y:4.7,w:2.2,d:1.1,spot:[4.5,5.3],draw:function(){box(3.4,4.7,2.2,.3,1,0,"#7e57c2","#6a46ab","#5b3b96");box(3.4,5,2.2,.8,.5,0,"#9575cd","#7e57c2","#6a46ab")}}
+];
+function floor(){
+for(var i=0;i<N;i++)for(var j=0;j<N;j++)poly([P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],(i+j)%2?"#e3c28f":"#d9b680");
+poly([P(2,2),P(5,2),P(5,4),P(2,4)],"rgba(214,81,120,.55)");
+poly([P(0,0),P(N,0),P(N,0,3.2),P(0,0,3.2)],"#bfe3f2");
+poly([P(0,0),P(0,N),P(0,N,3.2),P(0,0,3.2)],"#a5d2e6");
+poly([P(.6,0,1.4),P(1.8,0,1.4),P(1.8,0,2.6),P(.6,0,2.6)],"#fff");
+poly([P(.7,0,1.5),P(1.7,0,1.5),P(1.7,0,2.5),P(.7,0,2.5)],"#8fd3ff");
+po
