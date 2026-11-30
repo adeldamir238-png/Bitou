@@ -8,10 +8,10 @@ def generer_html_scene_3d():
       <button type="button" onclick="changerLieu3D('quartier')" id="btn-lieu-quartier" style="background:rgba(15,23,42,0.85);color:#cbd5e1;border:1px solid #334155;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;">🌳 Quartier & Léa</button>
       <button type="button" onclick="changerLieu3D('college')" id="btn-lieu-college" style="background:rgba(15,23,42,0.85);color:#cbd5e1;border:1px solid #334155;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;">🏫 Collège 3ème</button>
     </div>
-    <button type="button" onclick="ouvrirOrdiOS()" style="pointer-events:auto;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,0.5);">🖥️ Écran PC OS</button>
+    <button type="button" onclick="document.getElementById('modal-pc-os').style.display='block'" style="pointer-events:auto;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,0.5);">🖥️ Écran PC OS</button>
   </div>
 
-  <div id="canvas-3d-container" style="width:100%;height:100%;touch-action:none;cursor:pointer;"></div>
+  <div id="canvas-3d-container" style="width:100%;height:100%;touch-action:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#38bdf8;font-size:13px;">Chargement du moteur 3D...</div>
 
   <div id="bulle-interaction-3d" style="display:none;position:absolute;bottom:14px;left:14px;right:14px;z-index:15;background:rgba(15,23,42,0.94);backdrop-filter:blur(12px);border:1px solid #38bdf8;border-radius:14px;padding:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.7);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -21,53 +21,55 @@ def generer_html_scene_3d():
     <p id="desc-obj-3d" style="font-size:12px;color:#cbd5e1;margin:0 0 10px 0;"></p>
     <div id="actions-obj-3d" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
   </div>
+
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:none;" onload="
+    if(!window._threeCharge){
+      window._threeCharge = true;
+      var sc = document.createElement('script');
+      sc.src = 'https://cloudflare.com';
+      sc.onload = function(){ window.initSceneBitou3D(); };
+      document.head.appendChild(sc);
+    } else if(typeof THREE !== 'undefined'){
+      window.initSceneBitou3D();
+    }
+  ">
 </div>
 
 <div id="modal-pc-os" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.88);backdrop-filter:blur(10px);padding:12px;overflow-y:auto;">
   <div style="max-width:680px;margin:20px auto;background:#0f172a;border:2px solid #38bdf8;border-radius:16px;padding:14px;box-shadow:0 0 40px rgba(56,189,248,0.25);">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:12px;">
       <span style="color:#38bdf8;font-weight:bold;font-size:14px;">🖥️ BITOU-OS v3.0 — Poste de Contrôle</span>
-      <button type="button" onclick="fermerOrdiOS()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-weight:bold;cursor:pointer;">Fermer ✖</button>
+      <button type="button" onclick="document.getElementById('modal-pc-os').style.display='none'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-weight:bold;cursor:pointer;">Fermer ✖</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button type="button" onclick="naviguerDepuisPC('trading','mentor')" style="background:#1e293b;color:#f8fafc;border:1px solid #38bdf8;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">📈 <strong>Trading & Mentor</strong><br><small style="color:#94a3b8;">Marché BTC, ordres & leçons</small></button>
-      <button type="button" onclick="naviguerDepuisPC('trading','wiki')" style="background:#1e293b;color:#f8fafc;border:1px solid #a855f7;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">📖 <strong>Bible & Wikipédia</strong><br><small style="color:#94a3b8;">Savoir vérifié & règles d'or</small></button>
-      <button type="button" onclick="naviguerDepuisPC('vie','agenda')" style="background:#1e293b;color:#f8fafc;border:1px solid #10b981;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🗓️ <strong>Agenda & Collège 3ème</strong><br><small style="color:#94a3b8;">Routine, Pythagore & Carrières</small></button>
-      <button type="button" onclick="naviguerDepuisPC('sante','sante')" style="background:#1e293b;color:#f8fafc;border:1px solid #f43f5e;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🩺 <strong>Santé & Psychologie</strong><br><small style="color:#94a3b8;">Mental, dents, sommeil & stress</small></button>
-      <button type="button" onclick="naviguerDepuisPC('shopping','shopping')" style="background:#1e293b;color:#f8fafc;border:1px solid #f59e0b;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🛍️ <strong>Boutique & Équipement</strong><br><small style="color:#94a3b8;">PC 2 écrans, mode & sorties</small></button>
-      <button type="button" onclick="naviguerDepuisPC('dynastie','dynastie')" style="background:#1e293b;color:#f8fafc;border:1px solid #eab308;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🌳 <strong>Dynastie & Héritage</strong><br><small style="color:#94a3b8;">Famille, enfants & transmission</small></button>
+      <button type="button" onclick="naviguerDepuisPC('mentor')" style="background:#1e293b;color:#f8fafc;border:1px solid #38bdf8;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">📈 <strong>Trading & Mentor</strong><br><small style="color:#94a3b8;">Marché BTC, ordres & leçons</small></button>
+      <button type="button" onclick="naviguerDepuisPC('wiki')" style="background:#1e293b;color:#f8fafc;border:1px solid #a855f7;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">📖 <strong>Bible & Wikipédia</strong><br><small style="color:#94a3b8;">Savoir vérifié & règles d'or</small></button>
+      <button type="button" onclick="naviguerDepuisPC('agenda')" style="background:#1e293b;color:#f8fafc;border:1px solid #10b981;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🗓️ <strong>Agenda & Collège 3ème</strong><br><small style="color:#94a3b8;">Routine, Pythagore & Carrières</small></button>
+      <button type="button" onclick="naviguerDepuisPC('sante')" style="background:#1e293b;color:#f8fafc;border:1px solid #f43f5e;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🩺 <strong>Santé & Psychologie</strong><br><small style="color:#94a3b8;">Mental, dents, sommeil & stress</small></button>
     </div>
     <div id="pc-os-contenu" style="margin-top:12px;padding:12px;background:#020617;border:1px solid #1e293b;border-radius:10px;color:#e2e8f0;font-size:13px;display:none;"></div>
   </div>
 </div>
 
-<script src="https://cloudflare.com"></script>
-<script>
-window.ouvrirOrdiOS = function(){ document.getElementById('modal-pc-os').style.display = 'block'; };
-window.fermerOrdiOS = function(){ document.getElementById('modal-pc-os').style.display = 'none'; };
-window.naviguerDepuisPC = function(cat, sub){
+<textarea id="code-moteur-3d" style="display:none;">
+window.naviguerDepuisPC = function(sub){
   const zone = document.getElementById('pc-os-contenu');
   zone.style.display = 'block';
   const infos = {
-    mentor: "📈 <strong>Terminal Trading :</strong> Analyse du cours BTC/EUR en direct. Règle d'or : ne mise jamais plus de 2% de ton capital.",
-    wiki: "📖 <strong>Encyclopédie :</strong> Fiches de révision, culture générale et stratégies.",
-    agenda: "🗓️ <strong>Planning 3ème :</strong> Révisions Brevet (Pythagore), sport et énergie.",
-    sante: "🩺 <strong>Bilan Santé :</strong> Sommeil : 8h recommandées. Surveille ton niveau de stress.",
-    shopping: "🛍️ <strong>Catalogue :</strong> Setup Double Écran (450€), Chaise Ergonomique (220€), Tenue (85€).",
-    dynastie: "🌳 <strong>Arbre Familial :</strong> Relations avec tes parents, Léa et projets d'avenir."
+    mentor: "📈 <strong>Terminal Trading :</strong> Analyse BTC/EUR. Règle d'or : ne mise jamais plus de 2% de ton capital.",
+    wiki: "📖 <strong>Encyclopédie :</strong> Fiches de révision et culture générale.",
+    agenda: "🗓️ <strong>Planning 3ème :</strong> Révisions Brevet (Pythagore) et gestion d'énergie.",
+    sante: "🩺 <strong>Bilan Santé :</strong> Sommeil 8h recommandées. Surveille ton stress."
   };
   zone.innerHTML = infos[sub] || "Module chargé.";
-  if(typeof window.onAppNavigate === 'function') window.onAppNavigate(cat, sub);
 };
 
-function demarrerDesQuePret(essais = 0){
+window.initSceneBitou3D = function(){
   const cont = document.getElementById('canvas-3d-container');
-  if(typeof THREE === 'undefined' || !cont || cont.clientWidth === 0){
-    if(essais < 40) setTimeout(() => demarrerDesQuePret(essais + 1), 150);
-    return;
-  }
-  const largeur = cont.clientWidth || 360;
+  if(!cont || typeof THREE === 'undefined') return;
+  const largeur = cont.clientWidth || 350;
   const hauteur = cont.clientHeight || 520;
+
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x0b1120, 0.018);
 
@@ -102,7 +104,7 @@ function demarrerDesQuePret(essais = 0){
       ctx.fillRect(20, 122, 75, 10);
       ctx.fillRect(150, 122, 75, 10);
     } else if(type === 'herbe'){
-      for(let i=0; i<600; i++){
+      for(let i=0; i<500; i++){
         ctx.fillStyle = Math.random()>0.5 ? 'rgba(134,239,172,0.18)' : 'rgba(6,78,59,0.22)';
         ctx.fillRect(Math.random()*256, Math.random()*256, 3, 5);
       }
@@ -138,7 +140,7 @@ function demarrerDesQuePret(essais = 0){
       new THREE.BoxGeometry(w, h, p),
       new THREE.MeshStandardMaterial({
         color: couleur, roughness: 0.45, metalness: 0.08,
-                map: opts.map || null, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emissiveIntensity || 0
+        map: opts.map || null, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emissiveIntensity || 0
       })
     );
     m.position.set(x, y, z);
@@ -154,7 +156,7 @@ function demarrerDesQuePret(essais = 0){
     perso.position.set(x, 0, z);
     const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.75, 0.28), new THREE.MeshStandardMaterial({color: 0x1e293b}));
     p1.position.y = 0.375; perso.add(p1);
-    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.75, 0.34), new THREE.MeshStandardMaterial({color: pull}));
+        const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.75, 0.34), new THREE.MeshStandardMaterial({color: pull}));
     p2.position.y = 1.12; perso.add(p2);
     const p3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshStandardMaterial({color: 0xfdba74}));
     p3.position.y = 1.72; perso.add(p3);
@@ -174,7 +176,9 @@ function demarrerDesQuePret(essais = 0){
   }
 
   function construireLieu(lieu){
-    while(groupeMonde.children.length > 0) groupeMonde.remove(groupeMonde.children);
+    while(groupeMonde.children.length > 0){
+      groupeMonde.remove(groupeMonde.children[0]);
+    }
     interactifs = []; animes = [];
     document.getElementById('bulle-interaction-3d').style.display = 'none';
 
@@ -239,8 +243,8 @@ function demarrerDesQuePret(essais = 0){
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const touches = raycaster.intersectObjects(interactifs, false);
-    if(touches.length > 0 && touches.object.userData.titre){
-      const data = touches.object.userData;
+    if(touches.length > 0 && touches[0].object.userData.titre){
+      const data = touches[0].object.userData;
       document.getElementById('titre-obj-3d').textContent = data.titre;
       document.getElementById('desc-obj-3d').textContent = data.desc;
       const z = document.getElementById('actions-obj-3d');
@@ -251,7 +255,7 @@ function demarrerDesQuePret(essais = 0){
         b.textContent = act.label;
         b.style.cssText = 'background:#0284c7;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;';
         b.onclick = function(){
-          if(act.action === 'ouvrir_pc') ouvrirOrdiOS();
+          if(act.action === 'ouvrir_pc') document.getElementById('modal-pc-os').style.display='block';
           else document.getElementById('desc-obj-3d').textContent = "✅ Action effectuée : " + act.label;
         };
         z.appendChild(b);
@@ -269,8 +273,8 @@ function demarrerDesQuePret(essais = 0){
     renderer.render(scene, camera);
   }
   animer();
-}
-demarrerDesQuePret();
-</script>
+};
+</textarea>
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:none;" onload="eval(document.getElementById('code-moteur-3d').value);">
 """
   
