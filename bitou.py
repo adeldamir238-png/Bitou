@@ -207,11 +207,17 @@ class Bitou:
     sk = self.skills[code]
     sk["xp"] += 10
     req = self.xp_requis_skill(code)
+    
     up = False
+    prime_niveau = 0
     if sk["xp"] >= req:
-      sk["niv"] += 1
-      sk["xp"] = 0
-      up = True
+        sk["niv"] += 1
+        sk["xp"] = 0
+         up = True
+         prime_niveau = sk["niv"] * 50
+         self.capital += prime_niveau
+            
+    
     try:
       w_title = THEMES_ETUDE[code]["wiki"]
       r = requests.get(f"https://wikipedia.org{w_title}", headers={"User-Agent": "BitouBot/1.0"}, timeout=5)
@@ -222,7 +228,9 @@ class Bitou:
     except Exception:
       pass
     heure = time.strftime("%H:%M")
-    msg = f"🎓 {THEMES_ETUDE[code]['nom']} passe Niv.{sk['niv']} !" if up else f"📖 Étude {THEMES_ETUDE[code]['nom']} ({int(sk['xp']/req*100)}%)"
+    bonus_txt = f" (+{prime_niveau} € de bourse !)" if up else ""
+    msg = f"🎓 {THEMES_ETUDE[code]['nom']} passe niveau {sk['niv']}{bonus_txt}" if up else f"🎓 {THEMES_ETUDE[code]['nom']} étudié ({sk['xp']}/{req} XP)"
+      
     self.derniere_action = msg
     self.journal_actions.insert(0, f"[{heure}] {msg}")
     self.journal_actions = self.journal_actions[:8]
