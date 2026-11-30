@@ -405,3 +405,426 @@ class Bitou:
     self.derniere_action = "Attente (Observation)"
     self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
     if self.satiete == 0:
+              self.sante = max(0, self.sante - 5)
+      self.derniere_action = "🚨 ALERTE FAMINE : Énergie 0% (-5% Santé) !"
+    if self.sante <= 0:
+      self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
+      self.solde_usd, self.solde_btc, self.position_levier = 1000.0, 0.0, None
+      self.derniere_action = "💀 EXTINCTION : Réinitialisation au Niv.1."
+    return False
+
+  def enregistrer_lecon(self, lecon):
+    lecon = lecon.strip()[:140]
+    if lecon and lecon not in self.bible_regles:
+      self.bible_regles.insert(0, lecon)
+      self.bible_regles = self.bible_regles[:10]
+      self.regles_apprises = " | ".join(self.bible_regles)
+
+  def retrograder_niveau(self):
+    if self.niveau <= 1:
+      return False
+    self.niveau -= 1
+    self.xp += 100
+    if self.bible_regles:
+      self.bible_regles = self.bible_regles[2:]
+      self.regles_apprises = " | ".join(self.bible_regles) if self.bible_regles else "Mémoire partiellement effacée."
+    self.derniere_action = f"⏪ RÉTROGRADATION Niv.{self.niveau} (+100 XP)"
+    self.sauvegarder_memoire()
+    return True
+
+  def gerer_finance(self):
+    if self.pari_actif and self.prix_btc > 0:
+      p = self.pari_actif
+      gagne = (p["sens"] == "HAUSSE" and self.prix_btc > p["prix_depart"]) or (p["sens"] == "BAISSE" and self.prix_btc < p["prix_depart"])
+      if gagne and self.reserve_banque >= p["mise"]:
+        self.solde_usd += p["mise"] * 1.9
+        self.reserve_banque -= p["mise"] * 0.9
+        self.derniere_action = f"🔮 PARI GAGNÉ (+{p['mise']*0.9:.0f}$)"
+      else:
+        self.reserve_banque += p["mise"]
+        self.derniere_action = "🔮 PARI PERDU (banque renflouée)"
+      self.pari_actif = None
+    if self.epargne_usd > 0:
+      interet = round(self.epargne_usd * 0.0002, 4)
+      if self.reserve_banque >= interet + 100:
+        self.epargne_usd += interet
+        self.reserve_banque -= interet
+    if self.dette_usd > 0:
+      interet_dette = round(self.dette_usd * 0.0005, 4)
+      self.dette_usd += interet_dette
+      self.reserve_banque += interet_dette
+      if self.dette_usd > (self.solde_btc * self.prix_btc) * 0.8:
+        self.solde_btc, self.dette_usd = 0.0, 0.0
+        self.derniere_action = "🚨 LIQUIDATION BANCAIRE"
+    self.sauvegarder_memoire()
+
+  def reflechir(self, info_marche):
+    if not GEMINI_API_KEY or self.prix_btc == 0:
+      self.pensee = "En attente de connexion API..."
+      return
+    if self.position_levier:
+      pnl_pct = (self.calculer_pnl_levier() / self.position_levier["marge"]) * 100
+      if pnl_pct >= 12.0 or pnl_pct <= -15.0:
+        self.executer_ordre("fermer_levier")
+    if self.solde_btc > 0.00001 and self.prix_moyen_achat > 0:
+      var_spot = ((self.prix_btc - self.prix_moyen_achat) / self.prix_moyen_achat) * 100
+      sl_spot = -2.0 if self.skills["risque"]["niv"] >= 2 else -2.5
+      if var_spot >= 4.0 or var_spot <= sl_spot:
+        self.executer_ordre("vendre")
+    info_lev = f"Levier actif: {self.position_levier['type']} x{self.position_levier['levier']}." if self.position_levier else f"Aucun levier actif (Max: x{self.levier_max()})."
+    cursus = calculer_cursus(self.niveau, self.trades_gagnes, self.trades_totaux)
+    bloc_mentor = f" INFO DU MENTOR (À VÉRIFIER AVEC LE MARCHÉ RÉEL) : '{self.info_mentor}'." if self.info_mentor else ""
+    urgence = "URGENCE FAMINE (Énergie <= 20%) : cherche une opportunité cohérente pour te nourrir !" if self.satiete <= 20 else ""
+    strat = OUVERTURES_ECHECS.get(self.ouverture_active, OUVERTURES_ECHECS["carokann"])
+    arch = ARCHETYPES_BITOU.get(self.archetype, ARCHETYPES_BITOU["audacieux"])
+    prompt = (
+        f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Énergie:{self.satiete}%). {urgence} "
+        f"ARCHÉTYPE ({arch['nom']}) : {arch['style']} "
+        f"STRATÉGIE ÉCHECS ({strat['nom']}) : {strat['style']} "
+        f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
+        f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
+        "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase sérieuse), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle' (règle courte ou ''), et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
+    )
+    txt = demander_ia(prompt, json_mode=True)
+    if not txt:
+      self.pensee = "Pause réflexion API."
+      return
+    try:
+      dec = json.loads(txt)
+      self.pensee = dec.get("pensee", "...")
+      if dec.get("nouvelle_regle"):
+        self.enregistrer_lecon(dec["nouvelle_regle"])
+      verdict = dec.get("verdict_mentor", "AUCUN").upper().strip()
+      coef = 0.5 if (self.info_mentor and verdict == "FAUX") else 1.0
+      succes = self.executer_ordre(dec.get("action", "attendre").lower().strip(), coef_recompense=coef)
+      if self.info_mentor:
+        if verdict == "VRAI":
+          self.xp += 15
+          self.bilan_mentor = "✅ Info VRAIE vérifiée : +15 XP bonus !"
+        elif verdict == "FAUX":
+          if succes:
+            self.bilan_mentor = "⚠️ Info FAUSSE, mais trade gagné : récompenses réduites (50%)."
+          else:
+            self.xp = max(0, self.xp - 15)
+            self.bilan_mentor = "❌ Info FAUSSE : -15 XP de pénalité !"
+        self.info_mentor = ""
+      if self.satiete > 0:
+        self.xp += max(1, int(5 * coef))
+      while self.xp >= 100:
+        self.niveau, self.xp = self.niveau + 1, self.xp - 100
+      heure = time.strftime("%H:%M")
+      self.journal_actions.insert(0, f"[{heure}] {self.derniere_action}")
+      self.journal_actions = self.journal_actions[:12]
+      tot_actuel = self.solde_usd + (self.solde_btc * self.prix_btc) + (max(0.0, self.position_levier["marge"] + self.calculer_pnl_levier()) if self.position_levier else 0.0)
+      self.courbe_capital.append(round(tot_actuel, 2))
+      if len(self.courbe_capital) > 25:
+        self.courbe_capital.pop(0)
+      self.gerer_finance()
+    except Exception as e:
+      self.pensee = f"Erreur analyse JSON : {type(e).__name__}"
+
+  def executer_cycle_si_pret(self, force=False):
+    maintenant = time.time()
+    if force or (maintenant - self.dernier_tick >= 240):
+      if self.verrou.acquire(blocking=False):
+        try:
+          self.dernier_tick = maintenant
+          self.reflechir(self.lire_marche())
+        finally:
+          self.verrou.release()
+
+
+bitou = Bitou()
+
+
+def boucle_autonome():
+  while True:
+    bitou.executer_cycle_si_pret()
+    time.sleep(60)
+
+
+threading.Thread(target=boucle_autonome, daemon=True).start()
+
+
+@app.route("/icon.png")
+def icon_png():
+  import struct, zlib
+  w = h = 192
+  raw = b"".join(b"\x00" + (b"\xf9\x73\x16\xff" if (x - 96) ** 2 + (y - 96) ** 2 < 4200 else b"\x0b\x0e\x14\xff") for y in range(h) for x in range(w))
+  chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+  png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+  return png, 200, {"Content-Type": "image/png"}
+
+
+@app.route("/sw.js")
+def sw():
+  return "self.addEventListener('fetch', e => {});", 200, {"Content-Type": "application/javascript"}
+
+
+@app.route("/manifest.json")
+def manifest():
+  return {
+      "name": "Bitou - Simulateur de Vie & Trading",
+      "short_name": "Bitou",
+      "start_url": "/",
+      "display": "standalone",
+      "background_color": "#090d16",
+      "theme_color": "#090d16",
+      "icons": [{"src": "/icon.png", "sizes": "192x192", "type": "image/png"}],
+  }
+
+
+@app.route("/ping")
+def ping():
+  bitou.executer_cycle_si_pret()
+  return "OK", 200
+
+
+@app.route("/forcer_cycle", methods=["POST"])
+def forcer_cycle():
+  bitou.executer_cycle_si_pret(force=True)
+  return redirect("/?tab=accueil")
+
+
+@app.route("/mentor", methods=["POST"])
+def envoyer_mentor():
+  msg = request.form.get("info_mentor", "").strip()
+  if msg:
+    ok = bitou.enseigner_mentor(msg)
+    heure = time.strftime("%H:%M")
+    bitou.journal_actions.insert(0, f"[{heure}] Mentor {'✅' if ok else '⛔'} : {bitou.bilan_mentor}")
+    bitou.journal_actions = bitou.journal_actions[:12]
+  return redirect("/?tab=mentor")
+
+
+@app.route("/histoire/<choix>", methods=["POST"])
+def route_histoire(choix):
+  scene = bitou.scene_actuelle
+  c = scene["choix_a"] if choix == "a" else scene["choix_b"]
+  bitou.personnalite = max(-100, min(100, bitou.personnalite + c["perso"]))
+  bitou.sante = max(0, min(100, bitou.sante + c["sante"]))
+  bitou.satiete = max(0, min(100, bitou.satiete + c["satiete"]))
+  bitou.xp = min(100, bitou.xp + c["xp"])
+  bitou.connaissances = min(100, bitou.connaissances + (5 if choix == "b" else 2))
+  bitou.solde_usd = max(0.0, bitou.solde_usd + c["usd"])
+  bitou.dernier_choix_histoire = c["reponse"]
+  heure = time.strftime("%H:%M")
+  bitou.journal_actions.insert(0, f"[{heure}] 🏠 {c['reponse']}")
+  bitou.journal_actions = bitou.journal_actions[:12]
+  bitou.scene_actuelle = tirer_scene_aleatoire(scene["id"])
+  bitou.sauvegarder_memoire()
+  return redirect("/?tab=accueil")
+
+
+@app.route("/etudier/<code>", methods=["POST"])
+def route_etudier(code):
+  bitou.etudier_theme(code)
+  return redirect("/?tab=cursus")
+
+
+@app.route("/retrograder", methods=["POST"])
+def route_retrograder():
+  bitou.retrograder_niveau()
+  return redirect("/?tab=cursus")
+
+
+@app.route("/strategie/<code>", methods=["POST"])
+def route_strategie(code):
+  bitou.etudier_ouverture(code)
+  return redirect("/?tab=cursus")
+
+
+@app.route("/vie/valider_edt", methods=["POST"])
+def route_valider_edt():
+  bitou.vie.enregistrer_edt(bitou, request.form)
+  bitou.sauvegarder_memoire()
+  return redirect("/?tab=vie")
+
+
+@app.route("/vie/<action>", methods=["POST"])
+@app.route("/vie/<action>/<param>", methods=["POST"])
+def route_vie_bitou(action, param=""):
+  p = param or request.form.get("param", "")
+  bitou.vie.executer_action(bitou, action, p)
+  bitou.sauvegarder_memoire()
+  if action in ("amour", "resoudre_imprevu"):
+          onglet = "caractere"
+  elif action == "acheter_shop":
+    onglet = "shopping"
+  elif action in ("soin_sante", "aller_rdv_sante"):
+    onglet = "sante"
+  elif action == "transmettre_dynastie":
+    onglet = "dynastie"
+  else:
+    onglet = "vie"
+  return redirect(f"/?tab={onglet}")
+
+
+@app.route("/detente/<lieu>", methods=["POST"])
+def route_detente(lieu):
+  if lieu in LIEUX_DETENTE:
+    l = LIEUX_DETENTE[lieu]
+    if bitou.solde_usd >= l["cout"]:
+      bitou.solde_usd -= l["cout"]
+      bitou.satiete = min(100, bitou.satiete + l["sat"])
+      bitou.sante = min(100, bitou.sante + l["sante"])
+      bitou.xp += l["xp"]
+      while bitou.xp >= 100:
+        bitou.niveau, bitou.xp = bitou.niveau + 1, bitou.xp - 100
+      bitou.chronique_vie.insert(0, l["recit"])
+      bitou.derniere_action = f"🍸 SORTIE : {l['nom']} (+{l['xp']} XP)"
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=ville")
+
+
+@app.route("/acheter_bien/<cb>", methods=["POST"])
+def route_bien(cb):
+  if cb in BIENS_VIE and cb not in bitou.biens_acquis:
+    b = BIENS_VIE[cb]
+    if bitou.niveau >= b["niv_req"] and bitou.solde_usd >= b["cout"]:
+      bitou.solde_usd -= b["cout"]
+      bitou.biens_acquis.append(cb)
+      bitou.chronique_vie.insert(0, b["recit"])
+      bitou.derniere_action = f"🏡 ACQUIS : {b['nom']}"
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=ville")
+
+
+@app.route("/acheter_livre/<cl>", methods=["POST"])
+def route_livre(cl):
+  if cl in LIVRES_BIBLIO and cl not in bitou.livres_acquis:
+    lv = LIVRES_BIBLIO[cl]
+    if bitou.solde_usd >= lv["cout"]:
+      bitou.solde_usd -= lv["cout"]
+      bitou.livres_acquis.append(cl)
+      bitou.enregistrer_lecon(f"Livre [{lv['nom']}] : {lv['regle']}")
+      bitou.chronique_vie.insert(0, f"📖 Bitou achète et étudie {lv['nom']}.")
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=savoir")
+
+
+@app.route("/banque/<op>", methods=["POST"])
+def route_banque(op):
+  if op == "deposer" and bitou.solde_usd >= 50:
+    bitou.solde_usd -= 50
+    bitou.epargne_usd += 50
+  elif op == "retirer" and bitou.epargne_usd > 0:
+    bitou.solde_usd += bitou.epargne_usd
+    bitou.epargne_usd = 0.0
+  elif op == "emprunter" and bitou.niveau >= 4:
+    if bitou.dette_usd + 50 <= (bitou.solde_btc * bitou.prix_btc) * 0.5:
+      bitou.dette_usd += 50
+      bitou.solde_usd += 50
+  elif op == "rembourser" and bitou.dette_usd > 0 and bitou.solde_usd > 0:
+    paye = min(bitou.solde_usd, bitou.dette_usd)
+    bitou.solde_usd -= paye
+    bitou.dette_usd -= paye
+  bitou.sauvegarder_memoire()
+  return redirect("/?tab=finance")
+
+
+@app.route("/parier/<sens>", methods=["POST"])
+def route_parier(sens):
+  if bitou.niveau >= 4 and not bitou.pari_actif and bitou.solde_usd >= 50 and sens in ("HAUSSE", "BAISSE"):
+    bitou.solde_usd -= 50
+    bitou.pari_actif = {"sens": sens, "prix_depart": bitou.prix_btc, "mise": 50}
+    bitou.derniere_action = f"🔮 PARI 50$ : BTC {sens}"
+    bitou.sauvegarder_memoire()
+  return redirect("/?tab=finance")
+
+
+@app.route("/se_refaire/<mode>", methods=["POST"])
+def route_se_refaire(mode):
+  cap = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd
+  if mode == "boulot" and cap < 50 and bitou.satiete >= 15:
+    bitou.satiete -= 10
+    bitou.solde_usd += 25
+    bitou.chronique_vie.insert(0, "🛠️ Petit boulot au bistrot : +25 $ gagnés.")
+  elif mode == "bourse" and bitou.xp >= 20:
+    bitou.xp -= 20
+    bitou.solde_usd += 35
+    bitou.chronique_vie.insert(0, "🎓 Bourse d'études obtenue : +35 $.")
+  elif mode == "faillite" and cap < 10:
+    bitou.solde_usd, bitou.solde_btc, bitou.epargne_usd, bitou.dette_usd = 800.0, 0.0, 0.0, 0.0
+    bitou.niveau, bitou.xp, bitou.biens_acquis = 1, 0, []
+    bitou.chronique_vie.insert(0, "💥 FAILLITE PERSONNELLE : retour Novice avec 800 $.")
+  bitou.sauvegarder_memoire()
+  return redirect("/?tab=ville")
+
+
+@app.route("/archetype/<code>", methods=["POST"])
+def route_archetype(code):
+  if code in ARCHETYPES_BITOU:
+    bitou.archetype = code
+    bitou.derniere_action = f"🎭 TEMPÉRAMENT : {ARCHETYPES_BITOU[code]['nom']}"
+    bitou.sauvegarder_memoire()
+  return redirect("/?tab=mentor")
+
+
+@app.route("/commander_analyse/<niveau>", methods=["POST"])
+def route_analyse_pro(niveau):
+  tarifs = {
+      "flash": (25, "Flash Technique Court Terme (zones d'entrée/sortie et RSI)"),
+      "plan": (60, "Plan de Bataille Stratégique (3 scénarios haussier/baissier/neutre + levier)"),
+      "macro": (120, "Audit Global Multi-Marchés (corrélation BTC, ETH, Or, Nasdaq)"),
+  }
+  if niveau in tarifs:
+    cout, titre = tarifs[niveau]
+    if bitou.solde_usd >= cout and (niveau != "macro" or bitou.niveau >= 4):
+      bitou.solde_usd -= cout
+      bitou.reserve_banque += cout
+      prompt_pro = (
+          f"Tu es BITOU (Niv.{bitou.niveau}, Archétype {bitou.archetype}). Le joueur vient de te payer {cout}$ pour : {titre}. "
+          f"Prix BTC actuel : {bitou.prix_btc:.0f}$. Tes règles apprises : {bitou.regles_apprises}. "
+          "Rédige une analyse financière claire, structurée en 4 lignes maximum avec des niveaux précis et un conseil de gestion du risque."
+      )
+      bitou.derniere_analyse_pro = demander_ia(prompt_pro) or f"Analyse {titre} : BTC à {bitou.prix_btc:.0f}$, privilégie la gestion du risque."
+      bitou.derniere_action = f"🔍 ANALYSE VENDUE (+{cout}$ coffre banque)"
+      bitou.sauvegarder_memoire()
+  return redirect("/?tab=analyse")
+
+
+@app.route("/")
+def accueil():
+  bitou.vie.verifier_nouveau_jour(bitou)
+  bitou.executer_cycle_si_pret()
+  tab_actif = request.args.get("tab") or "accueil"
+  pnl_lev = bitou.calculer_pnl_levier()
+  lev_val = max(0.0, bitou.position_levier["marge"] + pnl_lev) if bitou.position_levier else 0.0
+  capital_total = bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd + lev_val
+  winrate = round((bitou.trades_gagnes / bitou.trades_totaux) * 100) if bitou.trades_totaux > 0 else 0
+
+  pts = bitou.courbe_capital if len(bitou.courbe_capital) >= 2 else [1000.0, capital_total]
+  mn, mx = min(pts), max(pts)
+  span = max(1.0, mx - mn)
+  svg_points = " ".join(f"{int(i * (300 / (len(pts) - 1)))},{int(54 - ((v - mn) / span) * 48)}" for i, v in enumerate(pts))
+
+  return render_template(
+      "index.html",
+      bitou=bitou,
+      tab_actif=tab_actif,
+      age=bitou.vie.calculer_age(bitou),
+      capital_total=capital_total,
+      pnl_levier=pnl_lev,
+      winrate=winrate,
+      svg_points=svg_points,
+      profil=profil_personnalite(bitou.personnalite, bitou.connaissances),
+      archetypes=ARCHETYPES_BITOU,
+      ouvertures=OUVERTURES_ECHECS,
+      themes=THEMES_ETUDE,
+      livres=LIVRES_BIBLIO,
+      lieux=LIEUX_DETENTE,
+      biens=BIENS_VIE,
+      html_scene_3d=generer_html_scene_3d(bitou),
+      html_vie=bitou.vie.generer_html_vie(bitou),
+      html_caractere=bitou.vie.generer_html_caractere(bitou),
+      html_shopping=bitou.vie.generer_html_shopping(bitou),
+      html_sante=bitou.vie.generer_html_sante(bitou),
+      html_dynastie=bitou.vie.generer_html_dynastie(bitou),
+  )
+
+
+if __name__ == "__main__":
+  app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+        
+        
