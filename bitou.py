@@ -405,7 +405,7 @@ class Bitou:
     self.derniere_action = "Attente (Observation)"
     self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
     if self.satiete == 0:
-              self.sante = max(0, self.sante - 5)
+      self.sante = max(0, self.sante - 5)
       self.derniere_action = "🚨 ALERTE FAMINE : Énergie 0% (-5% Santé) !"
     if self.sante <= 0:
       self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
