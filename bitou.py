@@ -146,7 +146,7 @@ class Bitou:
     self.skills = {k: {"niv": 0, "xp": 0} for k in THEMES_ETUDE}
     self.dernier_tick = 0.0
     self.verrou = threading.Lock()
-        self.code_strategie = """
+    self.code_strategie = """
 def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
     if position_levier is None:
         if rsi < 30 and solde_usd >= 20:
