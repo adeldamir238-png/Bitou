@@ -8,7 +8,7 @@ def generer_html_scene_3d(bitou=None):
       else 11.5
   )
 
-  return f"""
+  return """
 <div id="wrap-3d" style="position:relative;width:100%;height:500px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at top,#1e293b,#090d16);border:1px solid rgba(56,189,248,0.35);box-shadow:0 12px 32px rgba(0,0,0,0.6);">
   <div style="position:absolute;top:10px;left:10px;right:10px;z-index:10;display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
     <div style="display:flex;gap:5px;flex-wrap:wrap;">
