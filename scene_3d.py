@@ -42,260 +42,117 @@ def generer_html_scene_3d():
 
 <script>
 const s3d = document.createElement('script');
-s3d.src = 'https://unpkg.com' + '/three@0.128.0/build/three.min.js';
+s3d.src = 'https://unpkg.com';
 s3d.onload = function(){ lancerMoteur3D(); };
 document.head.appendChild(s3d);
+
 function lancerMoteur3D(){
-
-
   const cont = document.getElementById('canvas-3d-container');
   if(!cont || typeof THREE === 'undefined') return;
 
   const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0b1120, 0.018);
+
   const aspect = cont.clientWidth / cont.clientHeight;
-  const d = 6.2;
+  const d = 6.0;
   const camera = new THREE.OrthographicCamera(-d*aspect, d*aspect, d, -d, 1, 100);
-  camera.position.set(10, 9.5, 10);
-  camera.lookAt(0, 1.2, 0);
+  camera.position.set(10.5, 9.2, 10.5);
+  camera.lookAt(0, 1.1, 0);
 
   const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   renderer.setSize(cont.clientWidth, cont.clientHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.outputEncoding = THREE.sRGBEncoding;
   cont.appendChild(renderer.domElement);
 
-  const ambLight = new THREE.AmbientLight(0xdbeafe, 0.72);
-  scene.add(ambLight);
-  const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
-  sunLight.position.set(8, 14, 6);
+  // Générateur de textures PBR procédurales (légères et sans fichier externe)
+  function creerTexture(type, couleurBase){
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = couleurBase;
+    ctx.fillRect(0, 0, 256, 256);
+
+    if(type === 'parquet'){
+      for(let y=0; y<256; y+=32){
+        ctx.fillStyle = (y%64===0) ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.06)';
+        ctx.fillRect(0, y, 256, 30);
+        ctx.fillStyle = 'rgba(20,10,0,0.35)';
+        ctx.fillRect(0, y+30, 256, 2);
+        const decal = (y%64===0) ? 64 : 160;
+        ctx.fillRect(decal, y, 2, 32);
+      }
+    } else if(type === 'route'){
+      for(let i=0; i<1800; i++){
+        ctx.fillStyle = Math.random()>0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)';
+        ctx.fillRect(Math.random()*256, Math.random()*256, 2, 2);
+      }
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(20, 122, 75, 10);
+      ctx.fillRect(150, 122, 75, 10);
+    } else if(type === 'herbe'){
+      for(let i=0; i<1400; i++){
+        ctx.fillStyle = Math.random()>0.5 ? 'rgba(134,239,172,0.15)' : 'rgba(6,78,59,0.22)';
+        ctx.fillRect(Math.random()*256, Math.random()*256, 3, 5);
+      }
+    } else if(type === 'tissu'){
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      for(let x=0; x<256; x+=8) ctx.fillRect(x, 0, 2, 256);
+      for(let y=0; y<256; y+=8) ctx.fillRect(0, y, 256, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  const texParquet = creerTexture('parquet', '#854d0e');
+  const texRoute = creerTexture('route', '#334155');
+  const texHerbe = creerTexture('herbe', '#15803d');
+  const texTissu = creerTexture('tissu', '#2563eb');
+
+  // Éclairage 3 points réaliste
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.65);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+  sunLight.position.set(7, 15, 8);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 1024;
-  sunLight.shadow.mapSize.height = 1024;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 35;
+  const dCam = 8;
+  sunLight.shadow.camera.left = -dCam;
+  sunLight.shadow.camera.right = dCam;
+  sunLight.shadow.camera.top = dCam;
+  sunLight.shadow.camera.bottom = -dCam;
   scene.add(sunLight);
 
-  const lampLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
-  lampLight.position.set(1.8, 2.6, -1.8);
+  const lampLight = new THREE.PointLight(0x38bdf8, 1.1, 7);
+  lampLight.position.set(1.8, 2.3, -2.2);
   scene.add(lampLight);
 
   const groupeMonde = new THREE.Group();
   scene.add(groupeMonde);
   let interactifs = [];
+  let animes = [];
 
-  function creerBoite(w, h, p, couleur, x, y, z, meta=null){
+  function creerBoite(w, h, p, couleur, x, y, z, meta=null, opts={}){
     const geo = new THREE.BoxGeometry(w, h, p);
-    const mat = new THREE.MeshStandardMaterial({color: couleur, roughness: 0.55, metalness: 0.1});
+    const mat = new THREE.MeshStandardMaterial({
+      color: couleur,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.45,
+      metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+      map: opts.map || null
+    });
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    if(meta){ m.userData = meta; interactifs.push(m); }
-    groupeMonde.add(m);
-    return m;
-  }
-
-  function creerPersonnage(nom, couleurHaut, couleurPantalon, x, z, titre, desc, boutons){
-    const g = new THREE.Group();
-    const jambes = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.75, 0.35), new THREE.MeshStandardMaterial({color: couleurPantalon}));
-    jambes.position.y = 0.38;
-    const torse = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.38), new THREE.MeshStandardMaterial({color: couleurHaut}));
-    torse.position.y = 1.15;
-    const tete = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), new THREE.MeshStandardMaterial({color: 0xfcd5b5}));
-    tete.position.y = 1.82;
-    [jambes, torse, tete].forEach(part => {
-      part.castShadow = true;
-      part.userData = {titre, desc, boutons};
-      interactifs.push(part);
-      g.add(part);
-    });
-    g.position.set(x, 0, z);
-    groupeMonde.add(g);
-    return g;
-  }
-
-  function creerChat(x, z){
-    const g = new THREE.Group();
-    const corps = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.5), new THREE.MeshStandardMaterial({color: 0xf97316}));
-    corps.position.y = 0.16;
-    const tete = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshStandardMaterial({color: 0xf97316}));
-    tete.position.set(0, 0.32, 0.24);
-    [corps, tete].forEach(p => {
-      p.castShadow = true;
-      p.userData = {
-        titre: "🐱 Félix (Le Chat de Bitou)",
-        desc: "Ronronne près du bureau. Le caresser apaise le stress et améliore la santé mentale !",
-        boutons: [{label:"🐾 Caresser Félix (+Santé Mentale)", action:"vie_etape", val:"dents_matin"}]
-      };
-      interactifs.push(p);
-      g.add(p);
-    });
-    g.position.set(x, 0, z);
-    groupeMonde.add(g);
-  }
-
-  window.changerLieu3D = function(lieu){
-    while(groupeMonde.children.length > 0){ groupeMonde.remove(groupeMonde.children[0]); }
-    interactifs = [];
-    ['chambre','famille','quartier','college'].forEach(l => {
-      const b = document.getElementById('btn-lieu-'+l);
-      if(b) b.style.background = (l === lieu) ? '#0284c7' : 'rgba(15,23,42,0.85)';
-    });
-
-    if(lieu === 'chambre'){
-      creerBoite(7.5, 0.25, 7.5, 0x92400e, 0, -0.12, 0);
-      creerBoite(7.5, 3.8, 0.2, 0x334155, 0, 1.8, -3.65);
-      creerBoite(0.2, 3.8, 7.5, 0x475569, -3.65, 1.8, 0);
-      // Fenêtre lumineuse
-      creerBoite(2.2, 1.7, 0.25, 0x7dd3fc, -1.2, 2.2, -3.62, {
-        titre:"🪟 Fenêtre sur le Quartier", desc:"Vue sur la rue et la maison de Mme Moreau.",
-        boutons:[{label:"🌳 Sortir dans le Quartier", js:"changerLieu3D('quartier')"}]
-      });
-      // Lit
-      creerBoite(1.9, 0.45, 2.8, 0x78350f, -2.3, 0.22, -1.6);
-      creerBoite(1.75, 0.25, 2.5, 0x2563eb, -2.3, 0.55, -1.5, {
-        titre:"🛏️ Lit de Bitou", desc:"Faire son lit le matin renforce l'organisation (+5%) et la santé mentale.",
-        boutons:[
-          {label:"🛏️ Faire son lit (10 min)", action:"vie_etape", val:"lit"},
-          {label:"📵 Couper écrans & Dormir", action:"vie_etape", val:"ecrans_off"}
-        ]
-      });
-      // Bureau + Grand Écran PC OS
-      creerBoite(2.8, 0.14, 1.3, 0xd97706, 1.8, 1.15, -2.5);
-      creerBoite(1.7, 1.05, 0.12, 0x0f172a, 1.8, 1.9, -2.7);
-      const ecran = creerBoite(1.56, 0.92, 0.14, 0x10b981, 1.8, 1.9, -2.68, {
-        titre:"🖥️ Grand Écran PC (BITOU-OS)", desc:"Accédez au Trading Bitcoin, à la Bible, à Wikipédia et aux cours.",
-        boutons:[{label:"🚀 Ouvrir BITOU-OS", js:"ouvrirOrdiOS()"}]
-      });
-      ecran.material.emissive = new THREE.Color(0x059669);
-      ecran.material.emissiveIntensity = 0.6;
-      // Sac de cours 3ème
-      creerBoite(0.55, 0.65, 0.4, 0xef4444, 3.1, 0.35, -1.8, {
-        titre:"🎒 Sac de Collège (3ème)", desc:"Préparer son sac augmente la ponctualité (+8%) ou lance la révision du jour.",
-        boutons:[
-          {label:"🎒 Préparer son sac (5 min)", action:"vie_etape", val:"sac"},
-          {label:"📖 Ouvrir l'Agenda 3ème", js:"naviguerDepuisPC('vie','agenda')"}
-        ]
-      });
-      // Porte Salle de Bain
-      creerBoite(0.22, 2.6, 1.1, 0x0ea5e9, -3.55, 1.3, 2.1, {
-        titre:"🚿 Salle de Bain & Hygiène", desc:"La douche et le brossage de dents protègent la santé buccale et évitent le dentiste.",
-        boutons:[
-          {label:"🚿 Prendre sa douche (15 min)", action:"vie_etape", val:"douche"},
-          {label:"🪥 Brosser les dents (15 min)", action:"vie_etape", val:"dents_matin"}
-        ]
-      });
-      creerPersonnage("Bitou", 0x3b82f6, 0x1e293b, 0.6, 0.3, "🧑 Bitou (14 ans - 3ème)", "Prêt pour sa journée : routine, révisions et trading.", [{label:"🖥️ Aller sur son PC", js:"ouvrirOrdiOS()"}]);
-      creerChat(1.4, 0.8);
-    }
-    else if(lieu === 'famille'){
-      creerBoite(8, 0.25, 8, 0xb45309, 0, -0.12, 0);
-      creerBoite(2.6, 0.65, 1.1, 0x475569, 0, 0.32, -2.2);
-      creerPersonnage("Maman", 0xec4899, 0x334155, -1.4, -0.5, "👩 Maman de Bitou", "Veille sur sa chambre rangée, ses notes de 3ème et son équilibre.", [
-        {label:"🗑️ Aider aux tâches maison (15 min)", action:"vie_etape", val:"poubelles"}
-      ]);
-      creerPersonnage("Papa", 0x0284c7, 0x1e293b, 1.4, -0.5, "👨 Papa de Bitou", "Discute de ses projets d'avenir, du permis AAC à 16 ans et des études à 18 ans.", [
-        {label:"🍽️ Dîner en famille (30 min)", action:"vie_etape", val:"diner"}
-      ]);
-      creerPersonnage("Petite Sœur", 0xf59e0b, 0x4f46e5, 0.2, 1.4, "👧 Chloé (Petite Sœur)", "Taquine Bitou et lui demande parfois de l'aide pour ses devoirs.", [
-        {label:"🤝 Aider sa sœur (+Patience & Réput)", action:"vie_etape", val:"gouter"}
-      ]);
-      creerChat(-2.2, 1.5);
-    }
-    else if(lieu === 'quartier'){
-      creerBoite(8.5, 0.25, 8.5, 0x15803d, 0, -0.12, 0);
-      creerBoite(8.5, 0.27, 2.2, 0x334155, 0, -0.11, 2.4);
-      creerPersonnage("Léa", 0xf43f5e, 0x1e293b, -1.2, 0.4, "❤️ Léa (Camarade & Amie proche)", "Toujours partante pour réviser ensemble ou sortir au parc.", [
-        {label:"💬 Voir Léa & SMS", js:"naviguerDepuisPC('vie','agenda')"}
-      ]);
-      creerPersonnage("Mme Moreau", 0xa855f7, 0x475569, 2.2, -1.2, "👵 Mme Moreau (La Voisine)", "Propose des petits boulots rémunérés (jardinage, courses) pour gagner du cash honnêtement.", [
-        {label:"💼 Voir ses missions", js:"naviguerDepuisPC('vie','agenda')"}
-      ]);
-      creerPersonnage("Ami", 0x10b981, 0x0f172a, -2.4, 2.0, "⚽ Lucas (Pote du collège)", "Propose une partie de foot ou une session jeux vidéo.", [
-        {label:"🛍️ Sorties & Loisirs", js:"naviguerDepuisPC('shopping','shopping')"}
-      ]);
-    }
-    else if(lieu === 'college'){
-      creerBoite(8, 0.25, 8, 0x64748b, 0, -0.12, 0);
-      creerBoite(3.4, 1.6, 0.15, 0x065f46, 0, 1.8, -3.2);
-      creerPersonnage("Professeur Principal", 0x1e3a8a, 0x0f172a, 0, -1.8, "👨‍🏫 Professeur Principal (3ème)", "Prépare la classe au Brevet : Maths, Sciences, Techno, Histoire-Éco, Français et Anglais.", [
-        {label:"📚 Passer aux cours & exercices", js:"naviguerDepuisPC('vie','agenda')"}
-      ]);
-      creerPersonnage("Bitou Élève", 0x3b82f6, 0x1e293b, -1.2, 0.8, "🧑 Bitou en classe", "Suit le programme officiel de 3ème.", [
-        {label:"🖥️ Ouvrir le Cahier de Textes", js:"naviguerDepuisPC('vie','agenda')"}
-      ]);
-      creerPersonnage("Léa Classe", 0xf43f5e, 0x1e293b, 1.2, 0.8, "👧 Léa (Binôme de classe)", "Révise le théorème de Pythagore avec Bitou.", [
-        {label:"📖 Réviser ensemble", js:"naviguerDepuisPC('vie','agenda')"}
-      ]);
-    }
-  };
-
-  window.ouvrirOrdiOS = function(){
-    document.getElementById('modal-pc-os').style.display = 'block';
-  };
-  window.fermerOrdiOS = function(){
-    document.getElementById('modal-pc-os').style.display = 'none';
-  };
-  window.naviguerDepuisPC = function(grand, sous){
-    fermerOrdiOS();
-    if(typeof ouvrirGrandMenu === 'function'){ ouvrirGrandMenu(grand, sous); }
-  };
-
-  const raycaster = new THREE.Raycaster();
-  const mouse = new THREE.Vector2();
-  let isDragging = false, prevX = 0;
-
-  function onTap(clientX, clientY){
-    const rect = renderer.domElement.getBoundingClientRect();
-    mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     
-    mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(mouse, camera);
-    const hits = raycaster.intersectObjects(interactifs);
-    if(hits.length > 0){
-      const data = hits[0].object.userData;
-      if(data && data.titre){
-        document.getElementById('titre-obj-3d').innerText = data.titre;
-        document.getElementById('desc-obj-3d').innerText = data.desc;
-        const box = document.getElementById('actions-obj-3d');
-        box.innerHTML = '';
-        (data.boutons || []).forEach(b => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.innerText = b.label;
-          btn.style.cssText = 'background:#0284c7;color:#fff;border:none;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;';
-          btn.onclick = function(){
-            if(b.js){ eval(b.js); }
-            else if(b.action){
-              const f = document.createElement('form');
-              f.method = 'POST'; f.action = '/action';
-              f.innerHTML = '<input type="hidden" name="action" value="'+b.action+'"><input type="hidden" name="val" value="'+(b.val||'')+'">';
-              document.body.appendChild(f); f.submit();
-            }
-          };
-          box.appendChild(btn);
-        });
-        document.getElementById('bulle-interaction-3d').style.display = 'block';
-      }
-    }
-  }
-
-  renderer.domElement.addEventListener('pointerdown', e => { isDragging = false; prevX = e.clientX; });
-  renderer.domElement.addEventListener('pointermove', e => {
-    if(e.buttons === 1 && Math.abs(e.clientX - prevX) > 4){
-      isDragging = true;
-      groupeMonde.rotation.y += (e.clientX - prevX) * 0.012;
-      prevX = e.clientX;
-    }
-  });
-  renderer.domElement.addEventListener('pointerup', e => { if(!isDragging) onTap(e.clientX, e.clientY); });
-
-  changerLieu3D('chambre');
-  function animate(){
-    requestAnimationFrame(animate);
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-</script>
-"""
-  
