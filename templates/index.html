@@ -191,6 +191,8 @@
           <div class="bar-fill" style="width:{{ bitou.connaissances }}%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div>
           </div>
 
+                </div>
+
         <div style="background:rgba(15,23,42,0.65);padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);margin-bottom:10px;">
           <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:4px;">{{ bitou.scene_actuelle.personnage }}</div>
           <div style="font-size:13px;line-height:1.45;color:#f1f5f9;">{{ bitou.scene_actuelle.texte }}</div>
@@ -202,7 +204,6 @@
         <div style="font-size:11px;color:#94a3b8;margin-top:8px;font-style:italic;">💬 {{ bitou.dernier_choix_histoire }}</div>
       </div>
 
-      <!-- JOURNAL D'ACTIVITÉ -->
       <div class="card">
         <h3>📜 Journal en Temps Réel</h3>
         {% for log in bitou.journal_actions[:6] %}
@@ -213,13 +214,8 @@
       </div>
     </div>
 
-    <div id="tab-vue3d" class="tab">
-      {{ html_scene_3d | safe }}
-    </div>
+    <div id="tab-vue3d" class="tab">{{ html_scene_3d | safe }}</div>
 
-    <!-- ========================================================= -->
-    <!-- PÔLE 2 : VIE QUOTIDIENNE & CARACTÈRE                      -->
-    <!-- ========================================================= -->
     <div id="tab-vie" class="tab">
       {% if bitou.vie.imprevu_actif %}
       <div class="card" style="background:rgba(127,29,29,0.85);border-color:#ef4444;">
@@ -248,17 +244,12 @@
       {{ html_vie | safe }}
     </div>
 
-    <div id="tab-caractere" class="tab">
-      {{ html_caractere | safe }}
-    </div>
+    <div id="tab-caractere" class="tab">{{ html_caractere | safe }}</div>
 
-    <!-- ========================================================= -->
-    <!-- PÔLE 3 : TRADING IA, ÉCHECS, CURSUS & ANALYSES            -->
-    <!-- ========================================================= -->
     <div id="tab-mentor" class="tab">
       <div class="card">
         <h3>🎓 Enseigner au Mentor IA ({{ bitou.mentor_compteur }}/20 aujourd'hui)</h3>
-        <p style="font-size:12px;color:#94a3b8;margin-top:0;">Envoie une règle de trading, d'économie ou de gestion du risque. Bitou la vérifiera face au marché réel !</p>
+        <p style="font-size:12px;color:#94a3b8;margin-top:0;">Envoie une règle de trading, d'économie ou de gestion du risque.</p>
         <form method="POST" action="/mentor">
           <input type="text" name="info_mentor" placeholder="Ex: Ne jamais acheter le Bitcoin quand le RSI dépasse 75..." required />
           <button type="submit" style="width:100%;">📤 Transmettre la Règle (+6 XP)</button>
@@ -320,7 +311,7 @@
         {% endfor %}
         <form method="POST" action="/retrograder" style="margin-top:8px;">
           <button type="submit" {% if bitou.niveau <= 1 %}disabled{% endif %} style="width:100%;background:#334155;color:#fca5a5;font-size:11px;">
-            ⏪ Rétrograder de niveau (+100 XP immédiats, perte d'acquis)
+            ⏪ Rétrograder de niveau (+100 XP immédiats)
           </button>
         </form>
       </div>
@@ -329,15 +320,12 @@
     <div id="tab-analyse" class="tab">
       <div class="card">
         <h3>📊 Bureau d'Analyses Pro (IA Gemini)</h3>
-        <p style="font-size:12px;color:#94a3b8;margin-top:0;">Commande un rapport stratégique en direct basé sur le cours réel du Bitcoin et tes règles.</p>
         <div style="display:grid;gap:8px;margin-bottom:12px;">
           <form method="POST" action="/commander_analyse/flash"><button type="submit" style="width:100%;">⚡ Flash Technique Court Terme (25 $)</button></form>
           <form method="POST" action="/commander_analyse/plan"><button type="submit" style="width:100%;background:#7c3aed;">🎯 Plan de Bataille 3 Scénarios (60 $)</button></form>
           <form method="POST" action="/commander_analyse/macro"><button type="submit" {% if bitou.niveau < 4 %}disabled{% endif %} style="width:100%;background:#d97706;">🌍 Audit Multi-Marchés Niv.4+ (120 $)</button></form>
         </div>
-        <div style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;font-size:12px;line-height:1.5;color:#e2e8f0;">
-          {{ bitou.derniere_analyse_pro }}
-        </div>
+        <div style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;font-size:12px;line-height:1.5;">{{ bitou.derniere_analyse_pro }}</div>
       </div>
     </div>
 
@@ -347,10 +335,9 @@
         {% for regle in bitou.bible_regles %}
           <div class="log-item" style="border-left-color:#10b981;">{{ regle }}</div>
         {% else %}
-          <div style="font-size:12px;color:#94a3b8;">Aucune règle enregistrée pour le moment.</div>
+          <div style="font-size:12px;color:#94a3b8;">Aucune règle enregistrée.</div>
         {% endfor %}
       </div>
-
       <div class="card">
         <h3>📚 Bibliothèque Rare</h3>
         {% for cl, lv in livres.items() %}
@@ -368,30 +355,21 @@
         </div>
         {% endfor %}
       </div>
-
-      <div class="card">
-        <h3>📜 Chronique de Vie</h3>
-                {% for ch in bitou.chronique_vie[:8] %}
-          <div class="log-item">{{ ch }}</div>
-        {% endfor %}
-      </div>
     </div>
 
-    <!-- PÔLE 4 : FINANCE, BANQUE, VILLE & SHOPPING -->
     <div id="tab-finance" class="tab">
       <div class="card">
         <h3>🏦 Banque Centrale & Épargne</h3>
-        <div style="font-size:12px;margin-bottom:10px;color:#cbd5e1;">
+        <div style="font-size:12px;margin-bottom:10px;">
           Épargne : <strong style="color:#4ade80;">{{ "%.2f"|format(bitou.epargne_usd) }} $</strong> •
-          Dette : <strong style="color:#f87171;">{{ "%.2f"|format(bitou.dette_usd) }} $</strong> •
-          Réserve Banque : <strong>{{ "%.0f"|format(bitou.reserve_banque) }} $</strong>
+          Dette : <strong style="color:#f87171;">{{ "%.2f"|format(bitou.dette_usd) }} $</strong>
         </div>
         <div class="grid2" style="margin-bottom:8px;">
           <form method="POST" action="/banque/deposer"><button type="submit" {% if bitou.solde_usd < 50 %}disabled{% endif %} style="width:100%;background:#10b981;">📥 Épargner 50 $</button></form>
           <form method="POST" action="/banque/retirer"><button type="submit" {% if bitou.epargne_usd <= 0 %}disabled{% endif %} style="width:100%;background:#0284c7;">📤 Retirer tout</button></form>
-        </div>
+                  </div>
         <div class="grid2">
-          <form method="POST" action="/banque/emprunter"><button type="submit" {% if bitou.niveau < 4 %}disabled{% endif %} style="width:100%;background:#d97706;">💳 Emprunter 50 $ (Niv.4+)</button></form>
+          <form method="POST" action="/banque/emprunter"><button type="submit" {% if bitou.niveau < 4 %}disabled{% endif %} style="width:100%;background:#d97706;">💳 Emprunter 50 $</button></form>
           <form method="POST" action="/banque/rembourser"><button type="submit" {% if bitou.dette_usd <= 0 %}disabled{% endif %} style="width:100%;background:#475569;">💸 Rembourser</button></form>
         </div>
       </div>
@@ -399,7 +377,7 @@
       <div class="card">
         <h3>🔮 Salle des Paris BTC (Niv.4+ • Gain x1.9)</h3>
         {% if bitou.pari_actif %}
-          <div style="font-size:12px;color:#fbbf24;">Pari en cours : <strong>{{ bitou.pari_actif.sens }}</strong> depuis {{ "%.0f"|format(bitou.pari_actif.prix_depart) }} $ (résolution au prochain cycle).</div>
+          <div style="font-size:12px;color:#fbbf24;">Pari en cours : <strong>{{ bitou.pari_actif.sens }}</strong> depuis {{ "%.0f"|format(bitou.pari_actif.prix_depart) }} $.</div>
         {% else %}
           <div class="grid2">
             <form method="POST" action="/parier/HAUSSE"><button type="submit" {% if bitou.niveau < 4 or bitou.solde_usd < 50 %}disabled{% endif %} style="width:100%;background:#16a34a;">📈 HAUSSE (50 $)</button></form>
@@ -455,7 +433,6 @@
     <div id="tab-dynastie" class="tab">{{ html_dynastie | safe }}</div>
   </div>
 
-  <!-- BARRE DE NAVIGATION INFÉRIEURE (5 PÔLES) -->
   <nav class="bottom-nav">
     <button type="button" class="nav-btn" id="nav-accueil" onclick="showTab('accueil')"><span class="nav-ico">🏠</span><span>Accueil</span></button>
     <button type="button" class="nav-btn" id="nav-vie" onclick="showTab('vie')"><span class="nav-ico">🗓️</span><span>Vie</span></button>
@@ -481,7 +458,7 @@
     };
 
     window.showTab = function(name) {
-      if (MENUS_CONFIG[name]) name = MENUS_CONFIG[name][0];
+      if (MENUS_CONFIG[name]) name = MENUS_CONFIG[name];
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       const el = document.getElementById('tab-' + name) || document.getElementById('tab-accueil');
       if (el) el.classList.add('active');
@@ -500,6 +477,7 @@
           `<button type="button" onclick="showTab('${s}')" style="white-space:nowrap;padding:6px 11px;border-radius:99px;border:1px solid ${s===name?'#38bdf8':'#334155'};background:${s===name?'#0284c7':'#1e293b'};color:#fff;font-size:11px;">${SUB_LABELS[s]}</button>`
         ).join('');
       }
+      if (name === 'vue3d') window.dispatchEvent(new Event('resize'));
     };
 
     window.addEventListener('DOMContentLoaded', () => showTab('{{ tab_actif }}'));
@@ -545,5 +523,7 @@
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
   </script>
 </body>
-  </html>
-  
+</html>
+
+
+    <        {%       
