@@ -457,7 +457,13 @@ class MoteurVie:
     bitou.solde_usd += g_usd
     self._set_energie(bitou, nrj - (malus_nuit * 5))
     self.edt_valide = True
-    self.edt_semaine_num = cal.get("num_semaine", 0)
+    try:
+      dt0_edt = datetime.datetime.fromisoformat(self.date_debut)
+      sec_ec = max(0.0, (datetime.datetime.now() - dt0_edt).total_seconds())
+    except Exception:
+      sec_ec = 0.0
+    self.edt_semaine_num = int((sec_ec + (self.jours_experience * 86400.0)) // (7.0 * (7.0 / 365.0) * 86400.0))
+      
     self.dernier_message = (
         f"📅✅ Emploi du temps validé ! (+{g_rig}% Rigueur, +{g_soc} Soc.,"
         f" +{g_erud}% Érud., +{g_usd}$, malus réveil : {malus_nuit}x)"
@@ -907,6 +913,38 @@ class MoteurVie:
       row_s += f"<td style='padding:3px;border:1px solid #334155;'><select name='soir_{d}' style='{st_sel}'>{opt_s}</select></td>"
       row_n += f"<td style='padding:3px;border:1px solid #334155;'><select name='nuit_{d}' style='{st_sel}'>{opt_n}</select></td>"
 
+    cal_edt = self.info_calendrier()
+    num_sem_actuelle = int(cal_edt.get("idx_sem", 0))
+    # Calcul du temps réel restant avant la fin de la semaine simulée (1 semaine = ~3h13 réelles)
+    try:
+      dt0_edt = datetime.datetime.fromisoformat(self.date_debut)
+      sec_ecoulees = max(0.0, (datetime.datetime.now() - dt0_edt).total_seconds())
+    except Exception:
+      sec_ecoulees = 0.0
+    sec_par_semaine = 7.0 * (7.0 / 365.0) * 86400.0
+    sem_courante_id = int((sec_ecoulees + (self.jours_experience * 86400.0)) // sec_par_semaine)
+    sec_restantes = max(60, int(sec_par_semaine - ((sec_ecoulees + (self.jours_experience * 86400.0)) % sec_par_semaine)))
+    h_rest = sec_restantes // 3600
+    m_rest = (sec_restantes % 3600) // 60
+
+    if getattr(self, "edt_valide", False) and getattr(self, "edt_semaine_num", -1) == sem_courante_id:
+      bouton_edt_html = (
+          f"<div style='margin-top:8px;padding:10px;background:rgba(16,185,129,0.18);border:1px solid #10b981;border-radius:8px;color:#6ee7b7;font-size:12px;text-align:center;'>"
+          f"✅ <strong>Programme validé pour cette semaine !</strong><br>"
+          f"⏳ Revenez dans <strong>{h_rest}h{m_rest:02d}</strong> pour l'actualisation de la prochaine semaine."
+          f"</div>"
+      )
+    else:
+      bouton_edt_html = (
+          "<button type='button' onclick=\""
+          "var fd=new URLSearchParams();"
+          "document.querySelectorAll('#zone-edt select').forEach(function(s){fd.append(s.name,s.value);});"
+          "this.textContent='⏳ Validation...';"
+          "fetch('/vie/valider_edt',{method:'POST',body:fd}).then(function(){window.location.href='/?tab=vie';});"
+          "\" style='width:100%;margin-top:8px;padding:10px;background:#10b981;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;'>"
+          "✅ Valider mon Emploi du Temps de la Semaine</button>"
+      )
+
     grille_edt_html = (
         "<div class='card' id='zone-edt'><h3>📊 Emploi du Temps Hebdomadaire (Lun → Dim)</h3>"
         "<div style='overflow-x:auto;'>"
@@ -916,14 +954,9 @@ class MoteurVie:
         f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌆 Soir</td>{row_s}</tr>"
         f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌙 Nuit</td>{row_n}</tr>"
         "</table></div>"
-        "<button type='button' onclick=\""
-        "var fd=new URLSearchParams();"
-        "document.querySelectorAll('#zone-edt select').forEach(function(s){fd.append(s.name,s.value);});"
-        "this.textContent='⏳ Validation...';"
-        "fetch('/vie/valider_edt',{method:'POST',body:fd}).then(function(){window.location.href='/?tab=vie';});"
-        "\" style='width:100%;margin-top:8px;padding:10px;background:#10b981;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;'>"
-        "✅ Valider mon Emploi du Temps de la Semaine</button></div>"
+        f"{bouton_edt_html}</div>"
 )
+      
         
       
       
