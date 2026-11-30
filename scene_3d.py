@@ -1,292 +1,226 @@
 def generer_html_scene_3d():
   return """
-<div id="wrap-3d" style="position:relative;width:100%;height:520px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at top,#1e293b,#090d16);border:1px solid rgba(56,189,248,0.3);box-shadow:0 12px 32px rgba(0,0,0,0.6);">
-  <div style="position:absolute;top:10px;left:10px;right:10px;z-index:10;display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;pointer-events:none;">
-    <div style="display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto;">
-      <button type="button" onclick="changerLieu3D('chambre')" id="btn-lieu-chambre" style="background:#0284c7;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;">🛏️ Chambre</button>
-      <button type="button" onclick="changerLieu3D('famille')" id="btn-lieu-famille" style="background:rgba(15,23,42,0.85);color:#cbd5e1;border:1px solid #334155;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;">🏠 Salon Famille</button>
-      <button type="button" onclick="changerLieu3D('quartier')" id="btn-lieu-quartier" style="background:rgba(15,23,42,0.85);color:#cbd5e1;border:1px solid #334155;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;">🌳 Quartier & Léa</button>
-      <button type="button" onclick="changerLieu3D('college')" id="btn-lieu-college" style="background:rgba(15,23,42,0.85);color:#cbd5e1;border:1px solid #334155;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;">🏫 Collège 3ème</button>
+<div id="wrap-3d" style="position:relative;width:100%;height:520px;border-radius:16px;overflow:hidden;background:#090d16;border:1px solid rgba(56,189,248,0.3);box-shadow:0 12px 32px rgba(0,0,0,0.6);">
+  <iframe id="frame-3d" style="width:100%;height:100%;border:none;display:block;" sandbox="allow-scripts allow-same-origin" srcdoc='
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body { background: radial-gradient(circle at top, #1e293b, #090d16); overflow: hidden; width: 100vw; height: 100vh; }
+  #hud { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; pointer-events: none; }
+  .nav-group { display: flex; gap: 5px; flex-wrap: wrap; pointer-events: auto; }
+  .btn-lieu { background: rgba(15,23,42,0.85); color: #cbd5e1; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  .btn-lieu.actif { background: #0284c7; color: #fff; border: none; font-weight: bold; }
+  #btn-pc { pointer-events: auto; background: linear-gradient(135deg,#10b981,#059669); color: #fff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  #bulle { display: none; position: absolute; bottom: 14px; left: 14px; right: 14px; z-index: 15; background: rgba(15,23,42,0.95); border: 1px solid #38bdf8; border-radius: 14px; padding: 12px; color: #f8fafc; }
+  #modal-pc { display: none; position: fixed; inset: 0; z-index: 99; background: rgba(2,6,23,0.92); padding: 14px; overflow-y: auto; }
+  .pc-box { max-width: 600px; margin: 10px auto; background: #0f172a; border: 2px solid #38bdf8; border-radius: 14px; padding: 14px; color: #fff; }
+  .grid-pc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .card-pc { background: #1e293b; color: #f8fafc; border: 1px solid #38bdf8; padding: 10px; border-radius: 8px; text-align: left; cursor: pointer; font-size: 12px; }
+</style>
+<script src="https://jsdelivr.net"></script>
+</head>
+<body>
+  <div id="hud">
+    <div class="nav-group">
+      <button class="btn-lieu actif" id="btn-chambre" onclick="changerLieu(&quot;chambre&quot;)">🛏️ Chambre</button>
+      <button class="btn-lieu" id="btn-famille" onclick="changerLieu(&quot;famille&quot;)">🏠 Salon Famille</button>
+      <button class="btn-lieu" id="btn-quartier" onclick="changerLieu(&quot;quartier&quot;)">🌳 Quartier &amp; Léa</button>
+      <button class="btn-lieu" id="btn-college" onclick="changerLieu(&quot;college&quot;)">🏫 Collège 3ème</button>
     </div>
-    <button type="button" onclick="document.getElementById('modal-pc-os').style.display='block'" style="pointer-events:auto;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,0.5);">🖥️ Écran PC OS</button>
+    <button id="btn-pc" onclick="document.getElementById(&quot;modal-pc&quot;).style.display=&quot;block&quot;">🖥️ Écran PC OS</button>
   </div>
 
-  <div id="canvas-3d-container" style="width:100%;height:100%;touch-action:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#38bdf8;font-size:13px;">Chargement du moteur 3D...</div>
-
-  <div id="bulle-interaction-3d" style="display:none;position:absolute;bottom:14px;left:14px;right:14px;z-index:15;background:rgba(15,23,42,0.94);backdrop-filter:blur(12px);border:1px solid #38bdf8;border-radius:14px;padding:12px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.7);">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong id="titre-obj-3d" style="color:#38bdf8;font-size:14px;">Interaction</strong>
-      <button type="button" onclick="document.getElementById('bulle-interaction-3d').style.display='none'" style="background:transparent;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✖</button>
+  <div id="bulle">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <strong id="b-titre" style="color:#38bdf8;font-size:14px;"></strong>
+      <button onclick="document.getElementById(&quot;bulle&quot;).style.display=&quot;none&quot;" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✖</button>
     </div>
-    <p id="desc-obj-3d" style="font-size:12px;color:#cbd5e1;margin:0 0 10px 0;"></p>
-    <div id="actions-obj-3d" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+    <p id="b-desc" style="font-size:12px;color:#cbd5e1;margin-bottom:10px;"></p>
+    <div id="b-actions" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
   </div>
 
-  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:none;" onload="
-    if(!window._threeCharge){
-      window._threeCharge = true;
-      var sc = document.createElement('script');
-      sc.src = 'https://cloudflare.com';
-      sc.onload = function(){ window.initSceneBitou3D(); };
-      document.head.appendChild(sc);
-    } else if(typeof THREE !== 'undefined'){
-      window.initSceneBitou3D();
-    }
-  ">
-</div>
-
-<div id="modal-pc-os" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.88);backdrop-filter:blur(10px);padding:12px;overflow-y:auto;">
-  <div style="max-width:680px;margin:20px auto;background:#0f172a;border:2px solid #38bdf8;border-radius:16px;padding:14px;box-shadow:0 0 40px rgba(56,189,248,0.25);">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:12px;">
-      <span style="color:#38bdf8;font-weight:bold;font-size:14px;">🖥️ BITOU-OS v3.0 — Poste de Contrôle</span>
-      <button type="button" onclick="document.getElementById('modal-pc-os').style.display='none'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-weight:bold;cursor:pointer;">Fermer ✖</button>
+  <div id="modal-pc">
+    <div class="pc-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;">
+        <span style="color:#38bdf8;font-weight:bold;font-size:13px;">🖥️ BITOU-OS v3.0</span>
+        <button onclick="document.getElementById(&quot;modal-pc&quot;).style.display=&quot;none&quot;" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;">✖</button>
+      </div>
+      <div class="grid-pc">
+        <button class="card-pc" onclick="ouvrirModule(&quot;mentor&quot;)">📈 <strong>Trading &amp; Mentor</strong><br><small style="color:#94a3b8;">Marché BTC &amp; règles</small></button>
+        <button class="card-pc" onclick="ouvrirModule(&quot;wiki&quot;)">📖 <strong>Bible &amp; Wikipédia</strong><br><small style="color:#94a3b8;">Savoir vérifié</small></button>
+        <button class="card-pc" onclick="ouvrirModule(&quot;agenda&quot;)">🗓️ <strong>Collège 3ème</strong><br><small style="color:#94a3b8;">Brevet &amp; Pythagore</small></button>
+        <button class="card-pc" onclick="ouvrirModule(&quot;sante&quot;)">🩺 <strong>Santé &amp; Mental</strong><br><small style="color:#94a3b8;">Énergie &amp; sommeil</small></button>
+      </div>
+      <div id="pc-info" style="display:none;margin-top:10px;padding:10px;background:#020617;border-radius:8px;font-size:12px;color:#e2e8f0;"></div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button type="button" onclick="naviguerDepuisPC('mentor')" style="background:#1e293b;color:#f8fafc;border:1px solid #38bdf8;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">📈 <strong>Trading & Mentor</strong><br><small style="color:#94a3b8;">Marché BTC, ordres & leçons</small></button>
-      <button type="button" onclick="naviguerDepuisPC('wiki')" style="background:#1e293b;color:#f8fafc;border:1px solid #a855f7;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">📖 <strong>Bible & Wikipédia</strong><br><small style="color:#94a3b8;">Savoir vérifié & règles d'or</small></button>
-      <button type="button" onclick="naviguerDepuisPC('agenda')" style="background:#1e293b;color:#f8fafc;border:1px solid #10b981;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🗓️ <strong>Agenda & Collège 3ème</strong><br><small style="color:#94a3b8;">Routine, Pythagore & Carrières</small></button>
-      <button type="button" onclick="naviguerDepuisPC('sante')" style="background:#1e293b;color:#f8fafc;border:1px solid #f43f5e;padding:12px;border-radius:10px;text-align:left;cursor:pointer;">🩺 <strong>Santé & Psychologie</strong><br><small style="color:#94a3b8;">Mental, dents, sommeil & stress</small></button>
-    </div>
-    <div id="pc-os-contenu" style="margin-top:12px;padding:12px;background:#020617;border:1px solid #1e293b;border-radius:10px;color:#e2e8f0;font-size:13px;display:none;"></div>
   </div>
-</div>
 
-<textarea id="code-moteur-3d" style="display:none;">
-window.naviguerDepuisPC = function(sub){
-  const zone = document.getElementById('pc-os-contenu');
-  zone.style.display = 'block';
-  const infos = {
-    mentor: "📈 <strong>Terminal Trading :</strong> Analyse BTC/EUR. Règle d'or : ne mise jamais plus de 2% de ton capital.",
-    wiki: "📖 <strong>Encyclopédie :</strong> Fiches de révision et culture générale.",
-    agenda: "🗓️ <strong>Planning 3ème :</strong> Révisions Brevet (Pythagore) et gestion d'énergie.",
-    sante: "🩺 <strong>Bilan Santé :</strong> Sommeil 8h recommandées. Surveille ton stress."
+<script>
+function ouvrirModule(m) {
+  const box = document.getElementById("pc-info");
+  box.style.display = "block";
+  const txt = {
+    mentor: "📈 <strong>Trading :</strong> Ne mise jamais plus de 2% de ton capital sur un seul trade.",
+    wiki: "📖 <strong>Encyclopédie :</strong> Fiches de culture générale et règles financières.",
+    agenda: "🗓️ <strong>Brevet 3ème :</strong> Théorème de Pythagore : BC² = AB² + AC².",
+    sante: "🩺 <strong>Santé :</strong> Pense à dormir pour recharger ta barre d&apos;énergie."
   };
-  zone.innerHTML = infos[sub] || "Module chargé.";
-};
+  box.innerHTML = txt[m] || "";
+}
 
-window.initSceneBitou3D = function(){
-  const cont = document.getElementById('canvas-3d-container');
-  if(!cont || typeof THREE === 'undefined') return;
-  const largeur = cont.clientWidth || 350;
-  const hauteur = cont.clientHeight || 520;
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b1120, 0.018);
+const d = 6.2;
+let aspect = window.innerWidth / window.innerHeight;
+const camera = new THREE.OrthographicCamera(-d*aspect, d*aspect, d, -d, 1, 100);
+camera.position.set(10.5, 9.2, 10.5);
+camera.lookAt(0, 1.1, 0);
 
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x0b1120, 0.018);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
 
-  const aspect = largeur / hauteur;
-  const d = 6.2;
-  const camera = new THREE.OrthographicCamera(-d*aspect, d*aspect, d, -d, 1, 100);
-  camera.position.set(10.5, 9.2, 10.5);
-  camera.lookAt(0, 1.1, 0);
+scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.9));
+const sun = new THREE.DirectionalLight(0xfffbeb, 1.1);
+sun.position.set(7, 15, 8);
+sun.castShadow = true;
+scene.add(sun);
 
-  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-  renderer.setSize(largeur, hauteur);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  cont.innerHTML = '';
-  cont.appendChild(renderer.domElement);
+const monde = new THREE.Group();
+scene.add(monde);
+let interactifs = [];
+let animes = [];
 
-  function creerTexture(type, couleurBase){
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = couleurBase;
-    ctx.fillRect(0, 0, 256, 256);
-    if(type === 'parquet'){
-      for(let y=0; y<256; y+=32){
-        ctx.fillStyle = (y%64===0) ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.06)';
-        ctx.fillRect(0, y, 256, 30);
-        ctx.fillStyle = 'rgba(20,10,0,0.35)';
-        ctx.fillRect(0, y+30, 256, 2);
-      }
-    } else if(type === 'route'){
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(20, 122, 75, 10);
-      ctx.fillRect(150, 122, 75, 10);
-    } else if(type === 'herbe'){
-      for(let i=0; i<500; i++){
-        ctx.fillStyle = Math.random()>0.5 ? 'rgba(134,239,172,0.18)' : 'rgba(6,78,59,0.22)';
-        ctx.fillRect(Math.random()*256, Math.random()*256, 3, 5);
-      }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
-    return tex;
+function boite(w, h, p, col, x, y, z, meta=null, em=0) {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, p),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.45, emissive: em, emissiveIntensity: em ? 0.4 : 0 })
+  );
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  if (meta) { m.userData = meta; interactifs.push(m); }
+  monde.add(m);
+  return m;
+}
+
+function perso(x, z, pull, chev, meta) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.75, 0.28), new THREE.MeshStandardMaterial({color: 0x1e293b}));
+  p1.position.y = 0.375; g.add(p1);
+  const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.75, 0.34), new THREE.MeshStandardMaterial({color: pull}));
+  p2.position.y = 1.12; g.add(p2);
+  const p3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshStandardMaterial({color: 0xfdba74}));
+  p3.position.y = 1.72; g.add(p3);
+  const p4 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.45), new THREE.MeshStandardMaterial({color: chev}));
+  p4.position.y = 1.96; g.add(p4);
+  if (meta) g.traverse(c => { if (c.isMesh) { c.userData = meta; interactifs.push(c); } });
+  monde.add(g);
+  animes.push({ obj: g, y: 0, v: 2.2, a: 0.04 });
+}
+
+function pieceBase(sol, mur) {
+  boite(8.5, 0.3, 8.5, sol, 0, -0.15, 0);
+  boite(8.5, 3.6, 0.25, mur, 0, 1.8, -4.12);
+  boite(0.25, 3.6, 8.5, mur, -4.12, 1.8, 0);
+}
+
+function changerLieu(lieu) {
+  document.querySelectorAll(".btn-lieu").forEach(b => b.classList.remove("actif"));
+  const btn = document.getElementById("btn-" + lieu);
+  if (btn) btn.classList.add("actif");
+  while (monde.children.length > 0) monde.remove(monde.children[0]);
+  interactifs = []; animes = [];
+  document.getElementById("bulle").style.display = "none";
+
+  if (lieu === "chambre") {
+    pieceBase(0x854d0e, 0x1e293b);
+    boite(2.2, 0.45, 3.4, 0x334155, -2.5, 0.22, -1.8);
+    boite(2.0, 0.25, 3.2, 0x2563eb, -2.5, 0.55, -1.8, { titre: "🛏️ Ton Lit", desc: "Récupère ton énergie.", act: "Dormir (+100% Énergie)" });
+    boite(1.4, 0.18, 0.6, 0xf8fafc, -2.5, 0.72, -3.0);
+    boite(2.8, 0.14, 1.3, 0x78350f, 1.8, 1.1, -2.8);
+    boite(0.14, 1.1, 1.1, 0x451a03, 0.55, 0.55, -2.8);
+    boite(0.14, 1.1, 1.1, 0x451a03, 3.05, 0.55, -2.8);
+    const ec = boite(1.5, 0.85, 0.08, 0x0284c7, 1.8, 1.75, -3.0, { titre: "🖥️ PC Trading", desc: "Ouvre BITOU-OS.", pc: true, act: "Allumer le PC OS" }, 0x0284c7);
+    animes.push({ obj: ec, y: 1.75, v: 1.5, a: 0.015 });
+    boite(0.85, 0.14, 0.85, 0x0f172a, 1.8, 0.65, -1.7);
+    boite(0.8, 1.1, 0.14, 0x0284c7, 1.8, 1.2, -1.32);
+    perso(0.2, 0.5, 0x0284c7, 0x1e1b18, { titre: "🧑 Toi (3ème & Trader)", desc: "Prêt à trader et réviser.", act: "Vérifier mon état" });
+  } else if (lieu === "famille") {
+    pieceBase(0xb45309, 0x475569);
+    boite(3.4, 0.55, 1.2, 0x334155, -1.2, 0.28, -2.8, { titre: "🛋️ Canapé", desc: "Détente en famille.", act: "Se reposer" });
+    boite(3.4, 0.75, 0.25, 0x1e293b, -1.2, 0.85, -3.3);
+    boite(1.8, 0.35, 1.0, 0x92400e, -1.2, 0.18, -1.1);
+    boite(2.4, 1.25, 0.12, 0x090d16, -1.2, 1.5, 2.2, { titre: "📺 Télévision", desc: "Infos boursières.", act: "Regarder les actus" });
+    perso(1.8, -1.5, 0xe11d48, 0x451a03, { titre: "👩 Maman", desc: "Elle veille sur tes études.", act: "Discuter des cours" });
+  } else if (lieu === "quartier") {
+    boite(9.0, 0.3, 9.0, 0x15803d, 0, -0.15, 0);
+    boite(9.0, 0.32, 2.6, 0x334155, 0, -0.14, 2.2);
+    boite(0.45, 2.0, 0.45, 0x78350f, -2.5, 1.0, -2.2);
+    boite(2.2, 1.8, 2.2, 0x16a34a, -2.5, 2.6, -2.2);
+        boite(2.0, 0.12, 0.7, 0xb45309, 0.5, 0.55, -1.8, { titre: "🪑 Banc du Parc", desc: "Point de rendez-vous.", act: "S&apos;asseoir" });
+    perso(0.8, -1.0, 0xa855f7, 0xfacc15, { titre: "👧 Léa", desc: "Amie du quartier.", act: "Discuter avec Léa" });
+  } else if (lieu === "college") {
+    pieceBase(0xcbd5e1, 0x94a3b8);
+    boite(4.2, 1.8, 0.12, 0x065f46, 0, 1.9, -3.95, { titre: "📐 Tableau : Pythagore", desc: "BC² = AB² + AC²", act: "Réviser le Brevet (+10 Intel)" });
+    boite(2.2, 0.85, 1.0, 0x78350f, -2.0, 0.42, -2.4);
+    boite(1.6, 0.75, 0.9, 0xd97706, 0.5, 0.38, 0.5);
+    boite(1.6, 0.75, 0.9, 0xd97706, 0.5, 0.38, 2.3);
+    perso(-2.0, -1.4, 0x0f766e, 0x64748b, { titre: "👨‍🏫 Prof de Maths", desc: "Préparation au Brevet.", act: "Demander un exercice" });
   }
+}
 
-  const texParquet = creerTexture('parquet', '#854d0e');
-  const texRoute = creerTexture('route', '#334155');
-  const texHerbe = creerTexture('herbe', '#15803d');
-
-  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.85));
-  const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.1);
-  sunLight.position.set(7, 15, 8);
-  sunLight.castShadow = true;
-  scene.add(sunLight);
-
-  const lampLight = new THREE.PointLight(0x38bdf8, 1.2, 8);
-  lampLight.position.set(1.8, 2.3, -2.2);
-  scene.add(lampLight);
-
-  const groupeMonde = new THREE.Group();
-  scene.add(groupeMonde);
-  let interactifs = [];
-  let animes = [];
-
-  function creerBoite(w, h, p, couleur, x, y, z, meta=null, opts={}){
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, p),
-      new THREE.MeshStandardMaterial({
-        color: couleur, roughness: 0.45, metalness: 0.08,
-        map: opts.map || null, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emissiveIntensity || 0
-      })
-    );
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    if(meta){ m.userData = meta; interactifs.push(m); }
-    groupeMonde.add(m);
-    return m;
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+renderer.domElement.addEventListener("pointerdown", e => {
+  ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+  ptr.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(interactifs, false);
+  if (hits.length > 0 && hits.object.userData.titre) {
+    const data = hits.object.userData;
+    document.getElementById("b-titre").textContent = data.titre;
+    document.getElementById("b-desc").textContent = data.desc;
+    const z = document.getElementById("b-actions");
+    z.innerHTML = "";
+    const b = document.createElement("button");
+    b.textContent = data.act;
+    b.style.cssText = "background:#0284c7;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;";
+    b.onclick = () => {
+      if (data.pc) document.getElementById("modal-pc").style.display = "block";
+      else document.getElementById("b-desc").textContent = "✅ Fait : " + data.act;
+    };
+    z.appendChild(b);
+    document.getElementById("bulle").style.display = "block";
   }
+});
 
-  function creerPersonnage(x, z, pull, cheveux, meta){
-    const perso = new THREE.Group();
-    perso.position.set(x, 0, z);
-    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.75, 0.28), new THREE.MeshStandardMaterial({color: 0x1e293b}));
-    p1.position.y = 0.375; perso.add(p1);
-        const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.75, 0.34), new THREE.MeshStandardMaterial({color: pull}));
-    p2.position.y = 1.12; perso.add(p2);
-    const p3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshStandardMaterial({color: 0xfdba74}));
-    p3.position.y = 1.72; perso.add(p3);
-    const p4 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.45), new THREE.MeshStandardMaterial({color: cheveux}));
-    p4.position.y = 1.96; perso.add(p4);
-    if(meta){
-      perso.traverse(c => { if(c.isMesh){ c.userData = meta; interactifs.push(c); } });
-    }
-    groupeMonde.add(perso);
-    animes.push({obj: perso, baseY: 0, vitesse: 2.2, amplitude: 0.04});
-  }
+window.addEventListener("resize", () => {
+  aspect = window.innerWidth / window.innerHeight;
+  camera.left = -d * aspect; camera.right = d * aspect;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
-  function creerBasePiece(solTex, solCouleur, murCouleur){
-    creerBoite(8.5, 0.3, 8.5, solCouleur, 0, -0.15, 0, null, {map: solTex});
-    creerBoite(8.5, 3.6, 0.25, murCouleur, 0, 1.8, -4.12);
-    creerBoite(0.25, 3.6, 8.5, murCouleur, -4.12, 1.8, 0);
-  }
-
-  function construireLieu(lieu){
-    while(groupeMonde.children.length > 0){
-      groupeMonde.remove(groupeMonde.children[0]);
-    }
-    interactifs = []; animes = [];
-    document.getElementById('bulle-interaction-3d').style.display = 'none';
-
-    if(lieu === 'chambre'){
-      lampLight.intensity = 1.2;
-      creerBasePiece(texParquet, 0xffffff, 0x1e293b);
-      creerBoite(2.2, 0.45, 3.4, 0x334155, -2.5, 0.22, -1.8);
-      creerBoite(2.0, 0.25, 3.2, 0x2563eb, -2.5, 0.55, -1.8, {titre:"🛏️ Ton Lit", desc:"Récupère ton énergie.", actions:[{label:"Dormir (+100% Énergie)", action:"dormir"}]});
-      creerBoite(1.4, 0.18, 0.6, 0xf8fafc, -2.5, 0.72, -3.0);
-      creerBoite(2.8, 0.14, 1.3, 0x78350f, 1.8, 1.1, -2.8);
-      creerBoite(0.14, 1.1, 1.1, 0x451a03, 0.55, 0.55, -2.8);
-      creerBoite(0.14, 1.1, 1.1, 0x451a03, 3.05, 0.55, -2.8);
-      const ec = creerBoite(1.5, 0.85, 0.08, 0x0284c7, 1.8, 1.75, -3.0, {titre:"🖥️ PC Trading BITOU-OS", desc:"Marchés crypto & agenda 3ème.", actions:[{label:"Allumer le PC OS", action:"ouvrir_pc"}]}, {emissive:0x0284c7, emissiveIntensity:0.5});
-      animes.push({obj: ec, baseY: 1.75, vitesse: 1.5, amplitude: 0.015});
-      creerBoite(0.85, 0.14, 0.85, 0x0f172a, 1.8, 0.65, -1.7);
-      creerBoite(0.8, 1.1, 0.14, 0x0284c7, 1.8, 1.2, -1.32);
-      creerPersonnage(0.2, 0.5, 0x0284c7, 0x1e1b18, {titre:"🧑 Toi (3ème & Trader)", desc:"Prêt pour ta journée.", actions:[{label:"Vérifier mon état", action:"statut_perso"}]});
-    } else if(lieu === 'famille'){
-      lampLight.intensity = 0.6;
-      creerBasePiece(texParquet, 0xfef3c7, 0x475569);
-      creerBoite(3.4, 0.55, 1.2, 0x334155, -1.2, 0.28, -2.8, {titre:"🛋️ Canapé Familial", desc:"Détente en famille.", actions:[{label:"Se reposer", action:"repos_salon"}]});
-      creerBoite(3.4, 0.75, 0.25, 0x1e293b, -1.2, 0.85, -3.3);
-      creerBoite(1.8, 0.35, 1.0, 0x92400e, -1.2, 0.18, -1.1);
-      creerBoite(2.4, 1.25, 0.12, 0x090d16, -1.2, 1.5, 2.2, {titre:"📺 Télévision", desc:"Infos économiques en direct.", actions:[{label:"Regarder les actus", action:"actus_tv"}]});
-      creerPersonnage(1.8, -1.5, 0xe11d48, 0x451a03, {titre:"👩 Maman", desc:"Elle veille sur tes études.", actions:[{label:"Discuter des cours", action:"parler_maman"}]});
-    } else if(lieu === 'quartier'){
-      lampLight.intensity = 0.2;
-      creerBoite(9.0, 0.3, 9.0, 0xffffff, 0, -0.15, 0, null, {map: texHerbe});
-      creerBoite(9.0, 0.32, 2.6, 0xffffff, 0, -0.14, 2.2, null, {map: texRoute});
-      creerBoite(0.45, 2.0, 0.45, 0x78350f, -2.5, 1.0, -2.2);
-      creerBoite(2.2, 1.8, 2.2, 0x16a34a, -2.5, 2.6, -2.2);
-      creerBoite(2.0, 0.12, 0.7, 0xb45309, 0.5, 0.55, -1.8, {titre:"🪑 Banc du Parc", desc:"Rendez-vous après les cours.", actions:[{label:"S'asseoir avec Léa", action:"banc_lea"}]});
-      creerPersonnage(0.8, -1.0, 0xa855f7, 0xfacc15, {titre:"👧 Léa", desc:"Amie du quartier.", actions:[{label:"Discuter avec Léa", action:"parler_lea"}]});
-    } else if(lieu === 'college'){
-      lampLight.intensity = 0.4;
-      creerBasePiece(texParquet, 0xe2e8f0, 0xcbd5e1);
-      creerBoite(4.2, 1.8, 0.12, 0x065f46, 0, 1.9, -3.95, {titre:"📐 Tableau : Pythagore", desc:"BC² = AB² + AC² dans un triangle rectangle en A.", actions:[{label:"Réviser le Brevet (+10 Intel)", action:"reviser_brevet"}]});
-      creerBoite(2.2, 0.85, 1.0, 0x78350f, -2.0, 0.42, -2.4);
-      creerBoite(1.6, 0.75, 0.9, 0xd97706, 0.5, 0.38, 0.5);
-      creerBoite(1.6, 0.75, 0.9, 0xd97706, 0.5, 0.38, 2.3);
-      creerPersonnage(-2.0, -1.4, 0x0f766e, 0x94a3b8, {titre:"👨‍🏫 Professeur de Maths", desc:"Préparation au Brevet.", actions:[{label:"Demander un exercice", action:"exercice_prof"}]});
-    }
-  }
-
-  window.changerLieu3D = function(lieu){
-    ['chambre','famille','quartier','college'].forEach(id => {
-      const btn = document.getElementById('btn-lieu-' + id);
-      if(btn){
-        btn.style.background = (id === lieu) ? '#0284c7' : 'rgba(15,23,42,0.85)';
-        btn.style.color = (id === lieu) ? '#fff' : '#cbd5e1';
-        btn.style.fontWeight = (id === lieu) ? 'bold' : 'normal';
-      }
-    });
-    construireLieu(lieu);
-  };
-
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
-  renderer.domElement.addEventListener('pointerdown', (e) => {
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    const touches = raycaster.intersectObjects(interactifs, false);
-    if(touches.length > 0 && touches[0].object.userData.titre){
-      const data = touches[0].object.userData;
-      document.getElementById('titre-obj-3d').textContent = data.titre;
-      document.getElementById('desc-obj-3d').textContent = data.desc;
-      const z = document.getElementById('actions-obj-3d');
-      z.innerHTML = '';
-      (data.actions || []).forEach(act => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = act.label;
-        b.style.cssText = 'background:#0284c7;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;';
-        b.onclick = function(){
-          if(act.action === 'ouvrir_pc') document.getElementById('modal-pc-os').style.display='block';
-          else document.getElementById('desc-obj-3d').textContent = "✅ Action effectuée : " + act.label;
-        };
-        z.appendChild(b);
-      });
-      document.getElementById('bulle-interaction-3d').style.display = 'block';
-    }
-  });
-
-  construireLieu('chambre');
-  const clock = new THREE.Clock();
-  function animer(){
-    requestAnimationFrame(animer);
-    const t = clock.getElapsedTime();
-    animes.forEach(i => { i.obj.position.y = i.baseY + Math.sin(t * i.vitesse) * i.amplitude; });
-    renderer.render(scene, camera);
-  }
-  animer();
-};
-</textarea>
-<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:none;" onload="
-  eval(document.getElementById('code-moteur-3d').value);
-  if(typeof THREE !== 'undefined'){
-    window.initSceneBitou3D();
-  } else if(!window._threeCharge){
-    window._threeCharge = true;
-    var sc = document.createElement('script');
-    sc.src = 'https://cdnjs.' + '://cloudflare.com';
-    sc.onload = function(){ window.initSceneBitou3D(); };
-    document.head.appendChild(sc);
-  }
-">
+changerLieu("chambre");
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const t = clock.getElapsedTime();
+  animes.forEach(i => i.obj.position.y = i.y + Math.sin(t * i.v) * i.a);
+  renderer.render(scene, camera);
+}
+loop();
+</script>
+</body>
+</html>
+'></iframe>
+</div>
 """
-  
   
