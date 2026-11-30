@@ -48,8 +48,11 @@ def generer_html_scene_3d(bitou=None):
   </div>
 </div>
 
-<script src="https://cloudflare.com"></script>
-<script src="https://jsdelivr.net"></script>
+<script>
+document.write('<scr'+'ipt src="https://cdnjs.'+'://cloudflare.com"></scr'+'ipt>');
+document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></scr'+'ipt>');
+</script>
+
 <script>
 (function(){
   window.infoPC = function(k){
