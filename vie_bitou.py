@@ -460,4 +460,274 @@ class MoteurVie:
     elif action == "choisir_carriere":
       if param in CARRIERES_INFO:
         self.carriere = param
+        self.dernier_message = f"💼 Carrière choisie : {CARRIERES_INFO[param]['nom']}."
+
+    elif action == "travailler_carriere":
+      if self.carriere in CARRIERES_INFO and nrj >= 15:
+        info = CARRIERES_INFO[self.carriere]
+        gain = int(info["salaire"] * (1 + (self.echelon_carriere - 1) * 0.2))
+        bitou.solde_usd += gain
+        self._set_energie(bitou, nrj - 15)
+        self.stress = min(100, getattr(self, "stress", 20) + 8)
+        self.jours_experience += 0.5
+        self.dernier_message = f"💼 Journée de travail accomplie ({info['nom']}) : +{gain}$ gagnés !"
+
+    elif action == "acheter_plan_auto":
+      mois = int(param) if param in ("1", "2") else 1
+      cout = 100 * mois
+      if bitou.solde_usd >= cout:
+        bitou.solde_usd -= cout
+        self.auto_plan_fin = datetime.datetime.now().timestamp() + (mois * 7 * 86400)
+        self.dernier_message = f"📅 Auto-Planification activée pour {mois} mois !"
+
+    elif action == "veillee_nuit":
+      self.veillee_faite = True
+      if param == "coder":
+        bitou.connaissances = min(100, bitou.connaissances + 4)
+        self.dernier_message = "💻 Veillée Code : +4% Érudition (attention au réveil à 06h00 !)."
+      else:
+        self._set_soc(bitou, soc + 8)
+        self.dernier_message = "🎉 Veillée Amis : +8 Sociabilité (attention au réveil à 06h00 !)."
+
+    elif action == "amour":
+      if param == "rencontre":
+        self.en_couple = True
+        self.complicite = 40
+        self._generer_sms_lea()
+        self.dernier_message = f"❤️ Tu es désormais en couple avec {self.nom_partenaire} !"
+      elif param == "repondre_oui" and self.sms_lea:
+        self.complicite = min(100, self.complicite + 12)
+        self._set_energie(bitou, nrj - 10)
+        bitou.connaissances = min(100, bitou.connaissances + 2)
+        self.sms_lea = None
+        self.dernier_message = "❤️ Moment complice avec Léa (+12 Complicité) !"
+      elif param == "repondre_non" and self.sms_lea:
+        self.complicite = max(0, self.complicite - 10)
+        bitou.connaissances = min(100, bitou.connaissances + 2)
+        self.sms_lea = None
+        self.dernier_message = "📈 Tu as privilégié tes écrans (-10 Complicité)."
+      elif param == "sortie_couple" and bitou.solde_usd >= 15:
+        bitou.solde_usd -= 15
+        self.complicite = min(100, self.complicite + 15)
+        self.sante_mentale = min(100, self.sante_mentale + 10)
+        self.dernier_message = "💑 Sortie romantique réussie (-15$, +15 Complicité) !"
+      elif param == "rupture":
+        self.en_couple = False
+        self.complicite = 0
+        self.sms_lea = None
+        self.peine_coeur = 60
+        self.dernier_message = "💔 Rupture actée."
+
+    elif action == "aller_rdv_sante":
+      self.sante_rdv = None
+      self.sante_buccale = 100
+      self.sante_mentale = min(100, self.sante_mentale + 10)
+      self.dernier_message = "🦷✅ Rendez-vous médical honoré : santé buccale à 100% !"
+
+    elif action == "soin_sante":
+      if param == "psy" and bitou.solde_usd >= 40:
+        bitou.solde_usd -= 40
+        self.sante_mentale = min(100, self.sante_mentale + 25)
+        self.stress = max(0, getattr(self, "stress", 20) - 25)
+        self.peine_coeur = max(0, self.peine_coeur - 30)
+        self.dernier_message = "🧠 Séance bien-être : +25% Santé Mentale, -25% Stress !"
+      elif param == "sport":
+        self._set_energie(bitou, nrj - 10)
+        bitou.sante = min(100, bitou.sante + 12)
+        self.stress = max(0, getattr(self, "stress", 20) - 15)
+        self.dernier_message = "🏃 Séance de sport : +12% Santé Physique, -15% Stress !"
+
+    elif action == "resoudre_imprevu" and self.imprevu_actif:
+      if param in ("calme", "excuse"):
+        self.reputation = min(100, self.reputation + 8)
+        self.sante_mentale = min(100, self.sante_mentale + 5)
+        self.dernier_message = "🧠 Sang-froid exemplaire : +8 Réputation !"
+      else:
+        self.reputation = max(0, self.reputation - 10)
+        bitou.sante = max(10, bitou.sante - 10)
+        self.dernier_message = "💥 Réaction impulsive : -10 Réputation, -10 Santé."
+      self.imprevu_actif = None
+
+    elif action == "acheter_shop" and param in ARTICLES_SHOP:
+      art = ARTICLES_SHOP[param]
+      achetes = getattr(self, "articles_achetes", [])
+      if param not in achetes and bitou.solde_usd >= art["cout"]:
+        bitou.solde_usd -= art["cout"]
+        achetes.append(param)
+        self.articles_achetes = achetes
+        self.reputation = min(100, self.reputation + 10)
+        self.sante_mentale = min(100, self.sante_mentale + 10)
+        self.dernier_message = f"🛍️ Achat effectué : {art['nom']} !"
+
+    elif action == "transmettre_dynastie":
+      age = self.calculer_age(bitou)
+      if age >= 25 or bitou.niveau >= 10:
+        cap = round(bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd, 2)
+        self.ancetres = getattr(self, "ancetres", [])
+        self.ancetres.insert(0, f"Gén.{getattr(self, 'generation', 1)} — Bitou ({age} ans, Niv.{bitou.niveau}, {cap:,.0f}$)")
+        self.generation = getattr(self, "generation", 1) + 1
+        self.heritage_cumule = getattr(self, "heritage_cumule", 0.0) + cap
+        bitou.solde_usd = max(1000.0, round(cap * 0.6, 2))
+        bitou.solde_btc = 0.0
+        bitou.niveau = 1
+        bitou.xp = 0
+        self.date_debut = str(datetime.date.today())
+        self.jours_experience = 0.0
+        self.dernier_age_anniv = 14
+        self.dernier_message = f"🌳 Héritage transmis à la Génération {self.generation} avec {bitou.solde_usd:,.0f}$ !"
+
+  def generer_html_vie(self, bitou):
+    ag = self.etat_agenda(bitou)
+    age = self.calculer_age(bitou)
+    taches_html = ""
+    for tid, nom, mins, _ in TACHES_QUOTIDIENNES:
+      fait = tid in self.taches_faites_jour
+      bg = "rgba(16,185,129,0.2)" if fait else "#0f172a"
+      brd = "#10b981" if fait else "#334155"
+      taches_html += (
+          f"<form action='/vie/tache_quotidienne/{tid}' method='post' style='display:inline-block;margin:2px;'>"
+          f"<button type='submit' {'disabled' if fait else ''} style='padding:5px 8px;border-radius:7px;"
+          f"background:{bg};color:{'#6ee7b7' if fait else '#e2e8f0'};border:1px solid {brd};font-size:11px;cursor:pointer;'>"
+          f"{'✅ ' if fait else ''}{nom} ({mins}m)</button></form>"
+      )
+    mat_html = ""
+    for m, chaps in PROGRAMME_3EME.items():
+      idx = self.chapitres_valides.get(m, 0)
+      note = self.notes.get(m, 11.0)
+      chap_txt = chaps[idx] if idx < len(chaps) else "🎉 Programme terminé !"
+      etape = "✍️ Faire les exercices" if (self.lecon_en_cours.get("matiere") == m and self.lecon_en_cours.get("lecture_faite")) else "📖 Lire la leçon"
+      mat_html += (
+          "<div style='padding:8px;margin-bottom:6px;background:#0f172a;border-radius:8px;border:1px solid #334155;'>"
+          f"<div style='display:flex;justify-content:space-between;font-size:12px;'><b>{m.upper()}</b><span>Note : <b>{note}/20</b> ({idx}/{len(chaps)})</span></div>"
+          f"<div style='font-size:11px;color:#94a3b8;margin:4px 0;'>{chap_txt}</div>"
+          f"<form action='/vie/etudier_lecon/{m}' method='post' style='margin:0;'>"
+          f"<button type='submit' style='padding:5px 10px;border-radius:6px;border:none;background:#0284c7;color:white;font-size:11px;'>{etape}</button></form></div>"
+      )
+    car_html = ""
+    if age >= 18:
+      car_html += "<div class='card'><h3>🎓 Orientation & Carrières (18+ ans)</h3>"
+      if not self.voie_18ans:
+        car_html += (
+            "<form action='/vie/choisir_voie_18/etudes_parents' method='post' style='margin-bottom:6px;'>"
+            "<button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#7c3aed;color:white;border:none;'>🎓 Études Supérieures chez les Parents</button></form>"
+            "<form action='/vie/choisir_voie_18/vie_active' method='post'>"
+            "<button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#059669;color:white;border:none;'>💼 Entrer dans la Vie Active</button></form>"
+        )
+      for cid, info in CARRIERES_INFO.items():
+        car_html += (
+            f"<form action='/vie/choisir_carriere/{cid}' method='post' style='margin-top:6px;'>"
+            "<button type='submit' style='width:100%;padding:7px;border-radius:8px;background:#1e293b;color:white;border:1px solid #475569;text-align:left;font-size:12px;'>"
+            f"{info['nom']} — {info['salaire']}$/j ({info['req']})</button></form>"
+        )
+      if self.carriere:
+        car_html += (
+            "<form action='/vie/travailler_carriere' method='post' style='margin-top:8px;'>"
+            "<button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#d97706;color:white;border:none;font-weight:bold;'>💼 Aller travailler aujourd'hui</button></form>"
+        )
+      car_html += "</div>"
+
+    cal = self.info_calendrier()
+    jours_c = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+    cols_h = "".join(f"<th style='padding:4px;background:#1e293b;border:1px solid #334155;'>{j}</th>" for j in jours_c)
+    row_m, row_s, row_n = "", "", ""
+    for d in range(7):
+      cur = self.edt_semaine.get(str(d), {})
+      vm, vs, vn = cur.get("matin", "routine_full"), cur.get("soir", "devoirs"), cur.get("nuit", "dormir")
+      st_sel = "background:#0f172a;color:white;border:1px solid #475569;font-size:10px;padding:3px;border-radius:4px;width:74px;"
+      row_m += f"<td style='padding:3px;border:1px solid #334155;'><select name='matin_{d}' style='{st_sel}'><option value='routine_full' {'selected' if vm=='routine_full' else ''}>🚿 Routine</option><option value='grasse_mat' {'selected' if vm=='grasse_mat' else ''}>😴 Grasse mat</option><option value='boulot_matin' {'selected' if vm=='boulot_matin' else ''}>💵 Job (+15$)</option></select></td>"
+      row_s += f"<td style='padding:3px;border:1px solid #334155;'><select name='soir_{d}' style='{st_sel}'><option value='devoirs' {'selected' if vs=='devoirs' else ''}>📚 Leçons</option><option value='sport' {'selected' if vs=='sport' else ''}>⚽ Sport</option><option value='trading' {'selected' if vs=='trading' else ''}>📈 Trading</option><option value='lea' {'selected' if vs=='lea' else ''}>❤️ Léa</option><option value='boulot' {'selected' if vs=='boulot' else ''}>💼 Job (+18$)</option></select></td>"
+      row_n += f"<td style='padding:3px;border:1px solid #334155;'><select name='nuit_{d}' style='{st_sel}'><option value='dormir' {'selected' if vn=='dormir' else ''}>🛌 Dormir</option><option value='veillee_code' {'selected' if vn=='veillee_code' else ''}>🌙 Code</option><option value='veillee_amis' {'selected' if vn=='veillee_amis' else ''}>🎉 Amis</option></select></td>"
+
+    brevet_badge = f"<div style='margin:6px 0;color:#4ade80;font-weight:bold;font-size:12px;'>🏅 {self.brevet_obtenu}</div>" if self.brevet_obtenu else ""
+    return (
+        "<div class='card' id='zone-edt'><h3>📊 Emploi du Temps Hebdomadaire (Lun → Dim)</h3>"
+        "<div style='overflow-x:auto;'><table style='width:100%;border-collapse:collapse;font-size:11px;text-align:center;'>"
+        f"<tr><th style='padding:4px;background:#0f172a;border:1px solid #334155;'>Créneau</th>{cols_h}</tr>"
+        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌅 Matin</td>{row_m}</tr>"
+        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌆 Soir</td>{row_s}</tr>"
+        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌙 Nuit</td>{row_n}</tr>"
+        "</table></div>"
+        "<button type='button' onclick=\"var fd=new URLSearchParams();document.querySelectorAll('#zone-edt select').forEach(function(s){fd.append(s.name,s.value);});fetch('/vie/valider_edt',{method:'POST',body:fd}).then(function(){window.location.href='/?tab=vie';});\" style='width:100%;margin-top:8px;padding:10px;background:#10b981;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;'>✅ Valider mon Emploi du Temps</button></div>"
+        "<div class='card'><h3>🗓️ Semainier & Routine Quotidienne</h3>"
+        f"<p style='font-size:12px;color:#a7f3d0;font-weight:bold;'>{cal['texte']} • {age} ans</p>"
+        f"<p style='font-size:12px;'>📏 Rigueur : <b>{self.rigueur}%</b> | 🧼 Hygiène : <b>{self.hygiene_corporelle}%</b> | 🦷 Dents : <b>{self.sante_buccale}%</b> | ⏰ Ponctualité : <b>{self.ponctualite}%</b></p>"
+        "<div style='display:flex;gap:6px;margin-bottom:8px;'>"
+        "<form action='/vie/acheter_plan_auto/1' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#0369a1;color:white;border:none;font-size:11px;'>📅 Auto 1 mois (100$)</button></form>"
+        "<form action='/vie/acheter_plan_auto/2' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#4338ca;color:white;border:none;font-size:11px;'>📅 Auto 2 mois (200$)</button></form></div>"
+        f"<div>{taches_html}</div></div>"
+        f"<div class='card'><h3>📚 Programme Officiel 3ème (Moyenne : {ag['moyenne_generale']}/20)</h3>{mat_html}{brevet_badge}"
+        "<form action='/vie/passer_brevet' method='post' style='margin-top:8px;'><button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#16a34a;color:white;border:none;font-weight:bold;'>🎓 Passer l'Examen du Brevet</button></form></div>"
+        f"{car_html}"
+    )
+
+  def generer_html_caractere(self, bitou):
+    att_html = "".join(
+        f"<div style='margin-bottom:6px;font-size:12px;'><div style='display:flex;justify-content:space-between;'><span>{k.capitalize()}</span><b>{v}%</b></div>"
+        f"<div style='background:#0f172a;height:7px;border-radius:4px;'><div style='background:#38bdf8;width:{v}%;height:7px;border-radius:4px;'></div></div></div>"
+        for k, v in self.attitudes.items()
+    )
+    lea_html = "<div class='card'><h3>❤️ Vie Sentimentale & Léa</h3>"
+    if self.en_couple:
+      lea_html += f"<p style='font-size:12px;'>En couple avec <b>{self.nom_partenaire}</b> — Complicité : <b>{self.complicite}%</b></p>"
+      if self.sms_lea:
+        lea_html += (
+            f"<div style='background:#1e1b4b;padding:10px;border-radius:8px;border:1px solid #6366f1;margin-bottom:8px;'><p style='font-size:12px;margin-bottom:8px;'>{self.sms_lea['texte']}</p>"
+            f"<form action='/vie/amour/repondre_oui' method='post' style='margin-bottom:5px;'><button type='submit' style='width:100%;padding:7px;border-radius:6px;background:#16a34a;color:white;border:none;font-size:11px;'>{self.sms_lea['oui']}</button></form>"
+            f"<form action='/vie/amour/repondre_non' method='post'><button type='submit' style='width:100%;padding:7px;border-radius:6px;background:#dc2626;color:white;border:none;font-size:11px;'>{self.sms_lea['non']}</button></form></div>"
+        )
+      lea_html += (
+          "<form action='/vie/amour/sortie_couple' method='post' style='margin-bottom:6px;'><button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#db2777;color:white;border:none;'>💑 Sortie romantique (-15$, +15 Complicité)</button></form>"
+          "<form action='/vie/amour/rupture' method='post'><button type='submit' style='width:100%;padding:7px;border-radius:8px;background:#334155;color:#fca5a5;border:none;font-size:11px;'>💔 Rompre</button></form>"
+      )
+    else:
+      lea_html += (
+          f"<p style='font-size:12px;color:#94a3b8;'>Célibataire (Peine de cœur : {self.peine_coeur}%)</p>"
+          "<form action='/vie/amour/rencontre' method='post'><button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#e11d48;color:white;border:none;'>❤️ Sortir avec Léa</button></form>"
+      )
+    lea_html += "</div>"
+    return f"<div class='card'><h3>💭 État d'Esprit & Humeur</h3><p style='font-size:12px;color:#fbbf24;'>« {self.dernier_message} »</p></div>{lea_html}<div class='card'><h3>🎭 Jauges de Caractère</h3>{att_html}</div>"
+
+  def generer_html_shopping(self, bitou):
+    achetes = getattr(self, "articles_achetes", [])
+    cartes = ""
+    for aid, info in ARTICLES_SHOP.items():
+      deja = aid in achetes
+      cartes += (
+          "<div style='padding:10px;background:#0f172a;border-radius:10px;border:1px solid #334155;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;'>"
+          f"<div><span style='font-size:10px;color:#38bdf8;font-weight:bold;'>{info['cat']}</span><br><b>{info['nom']}</b><br><small style='color:#94a3b8;'>{info['bonus']}</small></div>"
+          f"<form action='/vie/acheter_shop/{aid}' method='post' style='margin:0;'>"
+          f"<button type='submit' {'disabled' if deja or bitou.solde_usd < info['cout'] else ''} style='padding:8px 12px;border-radius:8px;background:{'#10b981' if deja else '#0284c7'};color:white;border:none;font-size:12px;font-weight:bold;'>{'✅ Acquis' if deja else str(info['cout']) + '$'}</button></form></div>"
+      )
+    return f"<div class='card'><h3>🛍️ Boutique Tech, Mode & Passions</h3><p style='font-size:12px;color:#94a3b8;'>Équipe Bitou pour améliorer sa réputation, son organisation et son équilibre mental.</p>{cartes}</div>"
+
+  def generer_html_sante(self, bitou):
+    stress = getattr(self, "stress", 20)
+    rdv_bloc = "<form action='/vie/aller_rdv_sante' method='post' style='margin-bottom:8px;'><button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#f59e0b;color:black;border:none;font-weight:bold;'>🦷 Honorer le RDV Dentiste</button></form>" if self.sante_rdv else ""
+    return (
+        "<div class='card'><h3>🩺 Bilan Santé Mentale & Physique</h3>"
+        f"<p style='font-size:12px;'>❤️ Santé Physique : <b>{bitou.sante}%</b> | 🧠 Santé Mentale : <b>{self.sante_mentale}%</b></p>"
+        f"<p style='font-size:12px;'>😰 Stress : <b>{stress}%</b> | 🦷 Hygiène Buccale : <b>{self.sante_buccale}%</b> | 💔 Peine de cœur : <b>{self.peine_coeur}%</b></p>"
+        f"{rdv_bloc}"
+        "<div style='display:flex;gap:8px;'>"
+        "<form action='/vie/soin_sante/sport' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#10b981;color:white;border:none;font-size:12px;'>🏃 Sport (-10 Énergie, +12 Santé)</button></form>"
+        "<form action='/vie/soin_sante/psy' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#7c3aed;color:white;border:none;font-size:12px;'>🧠 Thérapie (40$, +25 Mental)</button></form>"
+        "</div></div>"
+    )
+
+  def generer_html_dynastie(self, bitou):
+    age = self.calculer_age(bitou)
+    gen = getattr(self, "generation", 1)
+    herit = getattr(self, "heritage_cumule", 0.0)
+    ancetres = getattr(self, "ancetres", [])
+    liste_anc = "".join(f"<div style='padding:6px;background:#0f172a;border-radius:6px;margin-bottom:4px;font-size:12px;'>{a}</div>" for a in ancetres) or "<p style='font-size:12px;color:#94a3b8;'>Aucun ancêtre enregistré pour le moment.</p>"
+    dis = "" if (age >= 25 or bitou.niveau >= 10) else "disabled"
+    return (
+        "<div class='card'><h3>🌳 Dynastie & Héritage Familial</h3>"
+        f"<p style='font-size:12px;'>👑 Génération actuelle : <b>Génération {gen}</b> ({age} ans) | 💰 Patrimoine transmis cumulé : <b>{herit:,.2f} $</b></p>"
+        "<p style='font-size:11px;color:#94a3b8;'>Disponible dès 25 ans ou Niveau 10 : transmet 60% de ton capital total à ton héritier qui redémarre à 14 ans.</p>"
+        f"<form action='/vie/transmettre_dynastie' method='post' style='margin-bottom:12px;'><button type='submit' {dis} style='width:100%;padding:10px;border-radius:8px;background:#d97706;color:white;border:none;font-weight:bold;'>👑 Transmettre l'Héritage à la Génération {gen + 1}</button></form>"
+        f"<h4 style='font-size:13px;margin:0 0 6px 0;'>📜 Lignée des Générations</h4>{liste_anc}</div>"
+    )
+
+
       
