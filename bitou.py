@@ -215,7 +215,7 @@ class Bitou:
         sk["xp"] = 0
         up = True
         prime_niveau = sk["niv"] * 50
-        self.capital += prime_niveau
+        self.solde_usd += prime_niveau
             
     
     try:
