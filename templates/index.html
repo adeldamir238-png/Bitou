@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Bitou — Simulateur de Vie & Trading IA</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: rgba(15, 23, 42, 0.85);
+      --border: rgba(56, 189, 248, 0.22);
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 0 0 84px 0;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+    }
+    .container { max-width: 640px; margin: 0 auto; padding: 10px 12px; }
+    .hud-top {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+    .hud-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hud-pill {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 4px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .bar-bg { background: #1e293b; height: 6px; border-radius: 99px; overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .card h3 { margin: 0 0 10px 0; font-size: 15px; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+    .label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    button {
+      font-family: inherit; font-weight: 700; cursor: pointer;
+      border: none; border-radius: 10px; padding: 10px 12px;
+      color: #fff; background: linear-gradient(135deg, #0284c7, #0369a1);
+      transition: transform 0.1s ease, opacity 0.2s;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="text"] {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #334155; background: #0f172a; color: #fff;
+      font-size: 13px; margin-bottom: 8px;
+    }
+    .tab { display: none; }
+    .tab.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .subnav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .subnav::-webkit-scrollbar { display: none; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: rgba(9, 13, 22, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px 10px 4px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 700; padding: 4px 2px;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-ico { font-size: 18px; }
+    .log-item { font-size: 12px; padding: 6px 8px; background: rgba(15, 23, 42, 0.7); border-radius: 8px; margin-bottom: 5px; border-left: 3px solid var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- BARRE DE STATUT FIXE (HUD) -->
+  <div class="hud-top">
+    <div class="hud-row">
+      <div>
+        <span style="font-weight:900; font-size:15px; color:#fff;">🦊 BITOU</span>
+        <span class="hud-pill" style="color:#38bdf8; margin-left:4px;">Niv.{{ bitou.niveau }} • {{ age }} ans</span>
+      </div>
+      <div style="text-align:right;">
+        <span style="font-weight:900; color:#10b981; font-size:14px;">{{ "%.2f"|format(capital_total) }} $</span>
+        <div style="font-size:10px; color:#94a3b8;">Cash: {{ "%.0f"|format(bitou.solde_usd) }}$ • BTC: {{ "%.5f"|format(bitou.solde_btc) }}</div>
+      </div>
+    </div>
+    <div class="gauges">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#4ade80;"><span>❤️ Santé</span><span>{{ bitou.sante }}%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:{{ bitou.sante }}%;background:linear-gradient(90deg,#16a34a,#4ade80);"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#fbbf24;"><span>⚡ Énergie</span><span>{{ bitou.satiete }}%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:{{ bitou.satiete }}%;background:linear-gradient(90deg,#f97316,#fbbf24);"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#38bdf8;"><span>✨ XP</span><span>{{ bitou.xp }}%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:{{ bitou.xp }}%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- SOUS-NAVIGATION DYNAMIQUE -->
+    <div id="subnav" class="subnav"></div>
+
+    <!-- ========================================================= -->
+    <!-- PÔLE 1 : ACCUEIL & VUE 3D                                 -->
+    <!-- ========================================================= -->
+    <div id="tab-accueil" class="tab">
+      <!-- BOUTIQUE / MARCHÉ & PENSÉE IA EN DIRECT -->
+      <div class="card" style="border-color:rgba(56,189,248,0.45);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="label" style="margin:0;color:#38bdf8;">🧠 Cerveau Autonome & Marché</span>
+          <form method="POST" action="/forcer_cycle" style="margin:0;">
+            <button type="submit" style="padding:5px 10px;font-size:11px;background:linear-gradient(135deg,#10b981,#059669);">⚡ Cycle IA</button>
+          </form>
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;background:#0f172a;padding:8px;border-radius:8px;margin-bottom:8px;">
+          {{ bitou.info_marche }}
+        </div>
+        <div style="font-size:13px;color:#fef08a;font-style:italic;margin-bottom:6px;">
+          « {{ bitou.pensee }} »
+        </div>
+        <div style="font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;">
+          <span>Dernière action : <strong style="color:#fff;">{{ bitou.derniere_action }}</strong></span>
+          <span>Winrate : <strong>{{ winrate }}%</strong></span>
+        </div>
+
+        {% if bitou.position_levier %}
+        <div style="margin-top:8px;padding:8px;background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:8px;font-size:12px;">
+          ⚡ Position <strong>{{ bitou.position_levier.type }} x{{ bitou.position_levier.levier }}</strong>
+          (Entrée : {{ "%.0f"|format(bitou.position_levier.entree) }}$) • PnL :
+          <strong style="color:{{ '#4ade80' if pnl_levier >= 0 else '#f87171' }};">{{ "%+.2f"|format(pnl_levier) }} $</strong>
+        </div>
+        {% endif %}
+
+        <!-- COURBE SVG DU CAPITAL -->
+        <div style="margin-top:10px;background:#090d16;border-radius:10px;padding:8px;border:1px solid #1e293b;">
+          <div style="font-size:10px;color:#94a3b8;margin-bottom:4px;">📈 Évolution du Capital Total</div>
+          <svg viewBox="0 0 300 60" style="width:100%;height:55px;display:block;">
+            <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="{{ svg_points }}" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- CANVAS PIXEL ART CIVILIZATION -->
+      <div class="card" style="padding:10px;">
+        <canvas id="camp" width="380" height="116" style="width:100%;border-radius:10px;display:block;border:1px solid #1e293b;"></canvas>
+      </div>
+
+      <!-- SCÈNE D'HISTOIRE & PERSONNALITÉ -->
+      <div class="card" style="border-color:rgba(167,139,250,0.4);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="label" style="margin:0;color:#a78bfa;">🏠 Vie de Famille & Choix</span>
+          <span class="hud-pill" style="color:{{ profil.badge_color }};">{{ profil.titre }} ({{ "%+d"|format(bitou.personnalite) }})</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;margin-bottom:3px;">
+          <span>🎧 Introverti (-100)</span><span>🥂 Extraverti (+100)</span>
+        </div>
+        <div class="bar-bg" style="margin-bottom:8px;">
+          <div class="bar-fill" style="width:{{ ((bitou.personnalite + 100) // 2) }}%;background:linear-gradient(90deg,#38bdf8,#a78bfa,#fbbf24);"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#38bdf8;margin-bottom:3px;">
+          <span>📚 Érudition & Culture Tech</span><span>{{ bitou.connaissances }}%</span>
+        </div>
+        <div class="bar-bg" style="margin-bottom:10px;">
+          <div class="bar-fill" style="width:{{ bitou.connaissances }}%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div>
+          </div>
+
+        <div style="background:rgba(15,23,42,0.65);padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:4px;">{{ bitou.scene_actuelle.personnage }}</div>
+          <div style="font-size:13px;line-height:1.45;color:#f1f5f9;">{{ bitou.scene_actuelle.texte }}</div>
+        </div>
+        <div class="grid2">
+          <form method="POST" action="/histoire/a"><button type="submit" style="width:100%;font-size:12px;background:linear-gradient(135deg,#f59e0b,#d97706);">{{ bitou.scene_actuelle.choix_a.label }}</button></form>
+          <form method="POST" action="/histoire/b"><button type="submit" style="width:100%;font-size:12px;background:linear-gradient(135deg,#0284c7,#0369a1);">{{ bitou.scene_actuelle.choix_b.label }}</button></form>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:8px;font-style:italic;">💬 {{ bitou.dernier_choix_histoire }}</div>
+      </div>
+
+      <!-- JOURNAL D'ACTIVITÉ -->
+      <div class="card">
+        <h3>📜 Journal en Temps Réel</h3>
+        {% for log in bitou.journal_actions[:6] %}
+          <div class="log-item">{{ log }}</div>
+        {% else %}
+          <div style="font-size:12px;color:#94a3b8;">Aucune activité récente.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="tab-vue3d" class="tab">
+      {{ html_scene_3d | safe }}
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PÔLE 2 : VIE QUOTIDIENNE & CARACTÈRE                      -->
+    <!-- ========================================================= -->
+    <div id="tab-vie" class="tab">
+      {% if bitou.vie.imprevu_actif %}
+      <div class="card" style="background:rgba(127,29,29,0.85);border-color:#ef4444;">
+        <h3 style="color:#fca5a5;">{{ bitou.vie.imprevu_actif.titre }}</h3>
+        <p style="font-size:12px;margin:0 0 10px 0;">{{ bitou.vie.imprevu_actif.desc }}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          {% for lbl, val in bitou.vie.imprevu_actif.choix %}
+          <form method="POST" action="/vie/resoudre_imprevu" style="margin:0;">
+            <input type="hidden" name="param" value="{{ val }}" />
+            <button type="submit" style="background:#ef4444;font-size:12px;">{{ lbl }}</button>
+          </form>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if bitou.vie.sante_rdv %}
+      <div class="card" style="background:rgba(66,32,6,0.85);border-color:#f59e0b;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;">🦷 <strong>RDV Dentiste urgent</strong> (-20% concentration)</span>
+        <form method="POST" action="/vie/aller_rdv_sante" style="margin:0;">
+          <button type="submit" style="background:#f59e0b;color:#000;padding:6px 10px;font-size:11px;">Y aller</button>
+        </form>
+      </div>
+      {% endif %}
+
+      {{ html_vie | safe }}
+    </div>
+
+    <div id="tab-caractere" class="tab">
+      {{ html_caractere | safe }}
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PÔLE 3 : TRADING IA, ÉCHECS, CURSUS & ANALYSES            -->
+    <!-- ========================================================= -->
+    <div id="tab-mentor" class="tab">
+      <div class="card">
+        <h3>🎓 Enseigner au Mentor IA ({{ bitou.mentor_compteur }}/20 aujourd'hui)</h3>
+        <p style="font-size:12px;color:#94a3b8;margin-top:0;">Envoie une règle de trading, d'économie ou de gestion du risque. Bitou la vérifiera face au marché réel !</p>
+        <form method="POST" action="/mentor">
+          <input type="text" name="info_mentor" placeholder="Ex: Ne jamais acheter le Bitcoin quand le RSI dépasse 75..." required />
+          <button type="submit" style="width:100%;">📤 Transmettre la Règle (+6 XP)</button>
+        </form>
+        <div style="margin-top:8px;font-size:12px;color:#38bdf8;">{{ bitou.bilan_mentor }}</div>
+      </div>
+
+      <div class="card">
+        <h3>🎭 Tempérament & Archétype de Trading</h3>
+        {% for code, arch in archetypes.items() %}
+        <form method="POST" action="/archetype/{{ code }}" style="margin-bottom:8px;">
+          <button type="submit" style="width:100%;text-align:left;background:{{ '#0284c7' if bitou.archetype == code else '#1e293b' }};border:1px solid {{ '#38bdf8' if bitou.archetype == code else '#334155' }};">
+            <div style="font-size:13px;">{{ arch.nom }} {% if bitou.archetype == code %}✅{% endif %}</div>
+            <div style="font-size:11px;font-weight:400;color:#cbd5e1;margin-top:2px;">{{ arch.desc }}</div>
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="tab-cursus" class="tab">
+      <div class="card">
+        <h3>♟️ Stratégies d'Échecs Appliquées au Trading</h3>
+        {% for code, st in ouvertures.items() %}
+        {% set debloquee = code in bitou.ouvertures_debloquees %}
+        {% set active = bitou.ouverture_active == code %}
+        <div style="padding:10px;background:#0f172a;border-radius:10px;border:1px solid {{ '#38bdf8' if active else '#334155' }};margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">{{ st.nom }}</strong>
+            <form method="POST" action="/strategie/{{ code }}" style="margin:0;">
+              <button type="submit" style="padding:5px 10px;font-size:11px;background:{{ '#10b981' if active else ('#0284c7' if debloquee else '#7c3aed') }};">
+                {% if active %}✅ Active{% elif debloquee %}Activer{% else %}Débloquer ({{ st.cout }} XP){% endif %}
+              </button>
+            </form>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:5px;">{{ st.style }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h3>📚 Compétences & Modules d'Étude (10 XP / séance)</h3>
+        {% for code, th in themes.items() %}
+        {% set sk = bitou.skills[code] %}
+        {% set req = 100 * (2 ** sk.niv) %}
+        <div style="padding:10px;background:#0f172a;border-radius:10px;border:1px solid #334155;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong style="font-size:13px;">{{ th.nom }}</strong> <span class="hud-pill">Niv.{{ sk.niv }}/3</span>
+              <div style="font-size:11px;color:#94a3b8;margin-top:3px;">{{ th.desc }}</div>
+            </div>
+            <form method="POST" action="/etudier/{{ code }}" style="margin:0;">
+              <button type="submit" {% if bitou.xp < 10 or sk.niv >= 3 %}disabled{% endif %} style="padding:6px 10px;font-size:11px;">
+                {% if sk.niv >= 3 %}MAX{% else %}Étudier ({{ sk.xp }}/{{ req }}){% endif %}
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+        <form method="POST" action="/retrograder" style="margin-top:8px;">
+          <button type="submit" {% if bitou.niveau <= 1 %}disabled{% endif %} style="width:100%;background:#334155;color:#fca5a5;font-size:11px;">
+            ⏪ Rétrograder de niveau (+100 XP immédiats, perte d'acquis)
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div id="tab-analyse" class="tab">
+      <div class="card">
+        <h3>📊 Bureau d'Analyses Pro (IA Gemini)</h3>
+        <p style="font-size:12px;color:#94a3b8;margin-top:0;">Commande un rapport stratégique en direct basé sur le cours réel du Bitcoin et tes règles.</p>
+        <div style="display:grid;gap:8px;margin-bottom:12px;">
+          <form method="POST" action="/commander_analyse/flash"><button type="submit" style="width:100%;">⚡ Flash Technique Court Terme (25 $)</button></form>
+          <form method="POST" action="/commander_analyse/plan"><button type="submit" style="width:100%;background:#7c3aed;">🎯 Plan de Bataille 3 Scénarios (60 $)</button></form>
+          <form method="POST" action="/commander_analyse/macro"><button type="submit" {% if bitou.niveau < 4 %}disabled{% endif %} style="width:100%;background:#d97706;">🌍 Audit Multi-Marchés Niv.4+ (120 $)</button></form>
+        </div>
+        <div style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;font-size:12px;line-height:1.5;color:#e2e8f0;">
+          {{ bitou.derniere_analyse_pro }}
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-savoir" class="tab">
+      <div class="card">
+        <h3>📖 Bible des Règles Apprises</h3>
+        {% for regle in bitou.bible_regles %}
+          <div class="log-item" style="border-left-color:#10b981;">{{ regle }}</div>
+        {% else %}
+          <div style="font-size:12px;color:#94a3b8;">Aucune règle enregistrée pour le moment.</div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h3>📚 Bibliothèque Rare</h3>
+        {% for cl, lv in livres.items() %}
+        {% set acquis = cl in bitou.livres_acquis %}
+        <div style="padding:10px;background:#0f172a;border-radius:10px;border:1px solid #334155;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">{{ lv.nom }}</strong>
+            <form method="POST" action="/acheter_livre/{{ cl }}" style="margin:0;">
+              <button type="submit" {% if acquis or bitou.solde_usd < lv.cout %}disabled{% endif %} style="padding:6px 10px;font-size:11px;background:{{ '#10b981' if acquis else '#0284c7' }};">
+                {% if acquis %}✅ Lu{% else %}{{ lv.cout }} ${% endif %}
+              </button>
+            </form>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:4px;">{{ lv.regle }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h3>📜 Chronique de Vie</h3>
+                {% for ch in bitou.chronique_vie[:8] %}
+          <div class="log-item">{{ ch }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- PÔLE 4 : FINANCE, BANQUE, VILLE & SHOPPING -->
+    <div id="tab-finance" class="tab">
+      <div class="card">
+        <h3>🏦 Banque Centrale & Épargne</h3>
+        <div style="font-size:12px;margin-bottom:10px;color:#cbd5e1;">
+          Épargne : <strong style="color:#4ade80;">{{ "%.2f"|format(bitou.epargne_usd) }} $</strong> •
+          Dette : <strong style="color:#f87171;">{{ "%.2f"|format(bitou.dette_usd) }} $</strong> •
+          Réserve Banque : <strong>{{ "%.0f"|format(bitou.reserve_banque) }} $</strong>
+        </div>
+        <div class="grid2" style="margin-bottom:8px;">
+          <form method="POST" action="/banque/deposer"><button type="submit" {% if bitou.solde_usd < 50 %}disabled{% endif %} style="width:100%;background:#10b981;">📥 Épargner 50 $</button></form>
+          <form method="POST" action="/banque/retirer"><button type="submit" {% if bitou.epargne_usd <= 0 %}disabled{% endif %} style="width:100%;background:#0284c7;">📤 Retirer tout</button></form>
+        </div>
+        <div class="grid2">
+          <form method="POST" action="/banque/emprunter"><button type="submit" {% if bitou.niveau < 4 %}disabled{% endif %} style="width:100%;background:#d97706;">💳 Emprunter 50 $ (Niv.4+)</button></form>
+          <form method="POST" action="/banque/rembourser"><button type="submit" {% if bitou.dette_usd <= 0 %}disabled{% endif %} style="width:100%;background:#475569;">💸 Rembourser</button></form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔮 Salle des Paris BTC (Niv.4+ • Gain x1.9)</h3>
+        {% if bitou.pari_actif %}
+          <div style="font-size:12px;color:#fbbf24;">Pari en cours : <strong>{{ bitou.pari_actif.sens }}</strong> depuis {{ "%.0f"|format(bitou.pari_actif.prix_depart) }} $ (résolution au prochain cycle).</div>
+        {% else %}
+          <div class="grid2">
+            <form method="POST" action="/parier/HAUSSE"><button type="submit" {% if bitou.niveau < 4 or bitou.solde_usd < 50 %}disabled{% endif %} style="width:100%;background:#16a34a;">📈 HAUSSE (50 $)</button></form>
+            <form method="POST" action="/parier/BAISSE"><button type="submit" {% if bitou.niveau < 4 or bitou.solde_usd < 50 %}disabled{% endif %} style="width:100%;background:#dc2626;">📉 BAISSE (50 $)</button></form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div id="tab-ville" class="tab">
+      <div class="card">
+        <h3>🍸 Sorties & Détente en Ville</h3>
+        {% for lid, l in lieux.items() %}
+        <form method="POST" action="/detente/{{ lid }}" style="margin-bottom:8px;">
+          <button type="submit" {% if bitou.solde_usd < l.cout %}disabled{% endif %} style="width:100%;display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1px solid #334155;">
+            <span>{{ l.nom }} (+{{ l.sat }}⚡ +{{ l.sante }}❤️ +{{ l.xp }}XP)</span>
+            <span class="hud-pill" style="color:#fbbf24;">{{ l.cout }} $</span>
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h3>🏡 Immobilier & Investissements</h3>
+        {% for cb, b in biens.items() %}
+        {% set acquis = cb in bitou.biens_acquis %}
+        <div style="padding:10px;background:#0f172a;border-radius:10px;border:1px solid #334155;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">{{ b.nom }} (Niv.{{ b.niv_req }}+)</strong>
+            <form method="POST" action="/acheter_bien/{{ cb }}" style="margin:0;">
+              <button type="submit" {% if acquis or bitou.niveau < b.niv_req or bitou.solde_usd < b.cout %}disabled{% endif %} style="padding:6px 10px;font-size:11px;background:{{ '#10b981' if acquis else '#0284c7' }};">
+                {% if acquis %}✅ Acquis{% else %}{{ b.cout }} ${% endif %}
+              </button>
+            </form>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:4px;">{{ b.bonus }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h3>🆘 Coup Dur & Rebonds</h3>
+        <div class="grid3">
+          <form method="POST" action="/se_refaire/boulot"><button type="submit" style="width:100%;font-size:11px;background:#334155;">🛠️ Petit Boulot (+25$)</button></form>
+          <form method="POST" action="/se_refaire/bourse"><button type="submit" style="width:100%;font-size:11px;background:#334155;">🎓 Bourse (-20XP / +35$)</button></form>
+          <form method="POST" action="/se_refaire/faillite"><button type="submit" style="width:100%;font-size:11px;background:#7f1d1d;">💥 Faillite (Reset 800$)</button></form>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-shopping" class="tab">{{ html_shopping | safe }}</div>
+    <div id="tab-sante" class="tab">{{ html_sante | safe }}</div>
+    <div id="tab-dynastie" class="tab">{{ html_dynastie | safe }}</div>
+  </div>
+
+  <!-- BARRE DE NAVIGATION INFÉRIEURE (5 PÔLES) -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn" id="nav-accueil" onclick="showTab('accueil')"><span class="nav-ico">🏠</span><span>Accueil</span></button>
+    <button type="button" class="nav-btn" id="nav-vie" onclick="showTab('vie')"><span class="nav-ico">🗓️</span><span>Vie</span></button>
+    <button type="button" class="nav-btn" id="nav-trading_ia" onclick="showTab('mentor')"><span class="nav-ico">🧠</span><span>Trading IA</span></button>
+    <button type="button" class="nav-btn" id="nav-finance_shop" onclick="showTab('finance')"><span class="nav-ico">🏦</span><span>Finance</span></button>
+    <button type="button" class="nav-btn" id="nav-sante_dynastie" onclick="showTab('sante')"><span class="nav-ico">🩺</span><span>Santé</span></button>
+  </nav>
+
+  <script>
+    const MENUS_CONFIG = {
+      'accueil': ['accueil', 'vue3d'],
+      'vie': ['vie', 'caractere'],
+      'trading_ia': ['mentor', 'cursus', 'analyse', 'savoir'],
+      'finance_shop': ['finance', 'ville', 'shopping'],
+      'sante_dynastie': ['sante', 'dynastie']
+    };
+    const SUB_LABELS = {
+      'accueil': '🏠 Tableau de Bord', 'vue3d': '🎮 Vue 3D',
+      'vie': '🗓️ Agenda & École', 'caractere': '❤️ Léa & Caractère',
+      'mentor': '🎓 Mentor & Style', 'cursus': '♟️ Échecs & Études', 'analyse': '📊 Analyse Pro', 'savoir': '📖 Bible & Wiki',
+      'finance': '🏦 Banque & Paris', 'ville': '🏙️ Ville & Biens', 'shopping': '🛍️ Shopping',
+      'sante': '🩺 Santé Mentale', 'dynastie': '🌳 Dynastie'
+    };
+
+    window.showTab = function(name) {
+      if (MENUS_CONFIG[name]) name = MENUS_CONFIG[name][0];
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      const el = document.getElementById('tab-' + name) || document.getElementById('tab-accueil');
+      if (el) el.classList.add('active');
+
+      let grp = 'accueil';
+      for (const [k, arr] of Object.entries(MENUS_CONFIG)) {
+        if (arr.includes(name)) { grp = k; break; }
+      }
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const nb = document.getElementById('nav-' + grp);
+      if (nb) nb.classList.add('active');
+
+      const sub = document.getElementById('subnav');
+      if (sub) {
+        sub.innerHTML = MENUS_CONFIG[grp].map(s =>
+          `<button type="button" onclick="showTab('${s}')" style="white-space:nowrap;padding:6px 11px;border-radius:99px;border:1px solid ${s===name?'#38bdf8':'#334155'};background:${s===name?'#0284c7':'#1e293b'};color:#fff;font-size:11px;">${SUB_LABELS[s]}</button>`
+        ).join('');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => showTab('{{ tab_actif }}'));
+
+    const c = document.getElementById('camp');
+    if (c) {
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      let bx = 110, dir = 1, t = 0;
+      const niv = {{ bitou.niveau }}, xp = {{ bitou.xp }}, sat = {{ bitou.satiete }};
+      const ere = niv >= 15 ? "ERE SPATIALE" : (niv >= 7 ? "ERE INDUSTRIELLE" : (niv >= 3 ? "AGE DU BRONZE" : "AGE DE PIERRE"));
+      const prog = Math.min(100, ((niv - 1) * 25 + Math.floor(xp / 4)) % 100 || (niv > 1 ? 100 : xp));
+      function px(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(Math.floor(x)*4, Math.floor(y)*4, w*4, h*4); }
+      function anim() {
+        t += 0.08;
+        px(0, 0, 95, 29, '#090d16');
+        px(12, 5, 1, 1, '#fef08a'); px(45, 4, 1, 1, '#cbd5e1'); px(78, 6, 1, 1, '#fef08a'); px(86, 4, 2, 2, '#fde047');
+        px(0, 23, 95, 1, '#15803d'); px(0, 24, 95, 5, '#451a03');
+        px(10, 22, 4, 1, '#78350f');
+        px(11, 20 - (Math.floor(t*4)%2), 2, 2, '#f97316'); px(11, 19 - (Math.floor(t*6)%2), 1, 1, '#facc15');
+        let etages = Math.max(1, Math.ceil((prog / 100) * 6));
+        for (let e = 0; e < etages; e++) {
+          px(72 + e, 22 - e, 14 - e*2, 1, e % 2 === 0 ? '#d97706' : '#b45309');
+        }
+        px(3, 2, 42, 3, '#1e293b');
+        px(3, 2, Math.max(2, Math.floor((prog / 100) * 42)), 3, '#facc15');
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 10px monospace';
+        ctx.fillText(ere + ' ' + prog + '%', 186, 17);
+        bx += dir * (sat <= 20 ? 0.15 : 0.35);
+        if (bx > 66 || bx < 18) dir *= -1;
+        let pas = Math.floor(t * 3) % 2;
+        px(bx, 18 - pas, 5, 4, '#f97316');
+        px(bx + 1, 17 - pas, 3, 1, '#fdba74');
+        px(bx + (pas ? 0 : 1), 22, 1, 1, '#ea580c');
+        px(bx + (pas ? 3 : 4), 22, 1, 1, '#ea580c');
+        let ex = dir > 0 ? 3 : 1;
+        px(bx + ex, 19 - pas, 1, 1, '#ffffff');
+        requestAnimationFrame(anim);
+      }
+      anim();
+    }
+
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
+  </script>
+</body>
+  </html>
+  
