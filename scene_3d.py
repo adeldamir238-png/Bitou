@@ -136,4 +136,296 @@ function lancerMoteur3D(){
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
+        const texParquet = creerTexture('parquet', '#854d0e');
+  const texRoute = creerTexture('route', '#334155');
+  const texHerbe = creerTexture('herbe', '#15803d');
+  const texTissu = creerTexture('tissu', '#2563eb');
+
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.65);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+  sunLight.position.set(7, 15, 8);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 35;
+  const dCam = 8;
+  sunLight.shadow.camera.left = -dCam;
+  sunLight.shadow.camera.right = dCam;
+  sunLight.shadow.camera.top = dCam;
+  sunLight.shadow.camera.bottom = -dCam;
+  scene.add(sunLight);
+
+  const lampLight = new THREE.PointLight(0x38bdf8, 1.1, 7);
+  lampLight.position.set(1.8, 2.3, -2.2);
+  scene.add(lampLight);
+
+  const groupeMonde = new THREE.Group();
+  scene.add(groupeMonde);
+  let interactifs = [];
+  let animes = [];
+
+  function creerBoite(w, h, p, couleur, x, y, z, meta=null, opts={}){
+    const geo = new THREE.BoxGeometry(w, h, p);
+    const mat = new THREE.MeshStandardMaterial({
+      color: couleur,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.45,
+      metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+      map: opts.map || null,
+      emissive: opts.emissive || 0x000000,
+      emissiveIntensity: opts.emissiveIntensity || 0
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = opts.castShadow !== undefined ? opts.castShadow : true;
+    m.receiveShadow = opts.receiveShadow !== undefined ? opts.receiveShadow : true;
+    if(meta){
+      m.userData = meta;
+      interactifs.push(m);
+    }
+    groupeMonde.add(m);
+    return m;
+  }
+
+  function creerPersonnage(x, z, couleurPull, couleurCheveux, meta){
+    const perso = new THREE.Group();
+    perso.position.set(x, 0, z);
+
+    const jambes = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.75, 0.28), new THREE.MeshStandardMaterial({color: 0x1e293b}));
+    jambes.position.y = 0.375;
+    jambes.castShadow = true;
+    perso.add(jambes);
+
+    const torse = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.75, 0.34), new THREE.MeshStandardMaterial({color: couleurPull}));
+    torse.position.y = 1.12;
+    torse.castShadow = true;
+    perso.add(torse);
+
+    const tete = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshStandardMaterial({color: 0xfdba74}));
+    tete.position.y = 1.72;
+    tete.castShadow = true;
+    perso.add(tete);
+
+    const cheveux = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.45), new THREE.MeshStandardMaterial({color: couleurCheveux}));
+    cheveux.position.y = 1.96;
+    perso.add(cheveux);
+
+    if(meta){
+      perso.traverse(child => {
+        if(child.isMesh){
+          child.userData = meta;
+          interactifs.push(child);
+        }
+      });
+    }
+    groupeMonde.add(perso);
+    animes.push({ obj: perso, baseY: 0, vitesse: 2.2, amplitude: 0.04 });
+    return perso;
+  }
+
+  function creerBasePiece(solTex, solCouleur, murCouleur){
+    creerBoite(8.5, 0.3, 8.5, solCouleur, 0, -0.15, 0, null, {map: solTex, castShadow: false});
+    creerBoite(8.5, 3.6, 0.25, murCouleur, 0, 1.8, -4.12);
+    creerBoite(0.25, 3.6, 8.5, murCouleur, -4.12, 1.8, 0);
+  }
+
+  function construireLieu(lieu){
+    while(groupeMonde.children.length > 0){
+      groupeMonde.remove(groupeMonde.children);
+    }
+    interactifs = [];
+    animes = [];
+    document.getElementById('bulle-interaction-3d').style.display = 'none';
+
+    if(lieu === 'chambre'){
+      lampLight.intensity = 1.2;
+      creerBasePiece(texParquet, 0xffffff, 0x1e293b);
+
+      creerBoite(2.2, 0.45, 3.4, 0x334155, -2.5, 0.22, -1.8);
+      creerBoite(2.0, 0.25, 3.2, 0xffffff, -2.5, 0.55, -1.8, {
+        titre: "🛏️ Ton Lit",
+        desc: "Idéal pour récupérer ton énergie mentale et physique avant une grosse journée.",
+        actions: [{ label: "Dormir (+100% Énergie)", action: "dormir" }]
+      }, {map: texTissu});
+      creerBoite(1.4, 0.18, 0.6, 0xf8fafc, -2.5, 0.72, -3.0);
+
+      creerBoite(2.8, 0.14, 1.3, 0x78350f, 1.8, 1.1, -2.8);
+      creerBoite(0.14, 1.1, 1.1, 0x451a03, 0.55, 0.55, -2.8);
+      creerBoite(0.14, 1.1, 1.1, 0x451a03, 3.05, 0.55, -2.8);
+
+      const ecran = creerBoite(1.5, 0.85, 0.08, 0x0284c7, 1.8, 1.75, -3.0, {
+        titre: "🖥️ Poste de Trading BITOU-OS",
+        desc: "Accède aux marchés crypto, à ton agenda de 3ème et à l'encyclopédie.",
+        actions: [{ label: "Allumer le PC OS", action: "ouvrir_pc" }]
+      }, {emissive: 0x0284c7, emissiveIntensity: 0.45});
+      animes.push({ obj: ecran, baseY: 1.75, vitesse: 1.5, amplitude: 0.015 });
+
+      creerBoite(0.85, 0.14, 0.85, 0x0f172a, 1.8, 0.65, -1.7);
+      creerBoite(0.8, 1.1, 0.14, 0x0284c7, 1.8, 1.2, -1.32);
+
+      creerPersonnage(0.2, 0.5, 0x0284c7, 0x1e1b18, {
+        titre: "🧑 Toi (Élève de 3ème & Trader)",
+        desc: "Prêt à gérer tes cours, tes relations et ton portefeuille.",
+        actions: [{ label: "Vérifier mon état", action: "statut_perso" }]
+      });
+    }
+        else if(lieu === 'famille'){
+      lampLight.intensity = 0.6;
+      creerBasePiece(texParquet, 0xfef3c7, 0x475569);
+
+      creerBoite(3.4, 0.55, 1.2, 0x334155, -1.2, 0.28, -2.8, {
+        titre: "🛋️ Canapé Familial",
+        desc: "Un endroit calme pour discuter avec tes parents ou te détendre.",
+        actions: [{ label: "Se reposer un moment", action: "repos_salon" }]
+      });
+      creerBoite(3.4, 0.75, 0.25, 0x1e293b, -1.2, 0.85, -3.3);
+
+      creerBoite(1.8, 0.35, 1.0, 0x92400e, -1.2, 0.18, -1.1);
+      creerBoite(2.4, 1.25, 0.12, 0x090d16, -1.2, 1.5, 2.2, {
+        titre: "📺 Télévision du Salon",
+        desc: "Les infos économiques passent en boucle.",
+        actions: [{ label: "Regarder les actus marché", action: "actus_tv" }]
+      }, {emissive: 0x1e293b, emissiveIntensity: 0.3});
+
+      creerPersonnage(1.8, -1.5, 0xe11d48, 0x451a03, {
+        titre: "👩 Maman",
+        desc: "Elle veille sur tes études et ton équilibre quotidien.",
+        actions: [{ label: "Discuter des cours", action: "parler_maman" }]
+      });
+    }
+
+    else if(lieu === 'quartier'){
+      lampLight.intensity = 0.2;
+      creerBoite(9.0, 0.3, 9.0, 0xffffff, 0, -0.15, 0, null, {map: texHerbe, castShadow: false});
+      creerBoite(9.0, 0.32, 2.6, 0xffffff, 0, -0.14, 2.2, null, {map: texRoute, castShadow: false});
+
+      creerBoite(0.45, 2.0, 0.45, 0x78350f, -2.5, 1.0, -2.2);
+      creerBoite(2.2, 1.8, 2.2, 0x16a34a, -2.5, 2.6, -2.2);
+      creerBoite(2.0, 0.12, 0.7, 0xb45309, 0.5, 0.55, -1.8, {
+        titre: "🪑 Banc du Parc",
+        desc: "Lieu de rendez-vous habituel après les cours.",
+        actions: [{ label: "S'asseoir avec Léa", action: "banc_lea" }]
+      });
+
+      creerPersonnage(0.8, -1.0, 0xa855f7, 0xfacc15, {
+        titre: "👧 Léa (Amie du quartier)",
+        desc: "Toujours partante pour discuter musique, sorties ou projets.",
+        actions: [{ label: "Discuter avec Léa", action: "parler_lea" }]
+      });
+    }
+
+    else if(lieu === 'college'){
+      lampLight.intensity = 0.4;
+      creerBasePiece(texParquet, 0xe2e8f0, 0xcbd5e1);
+
+      creerBoite(4.2, 1.8, 0.12, 0x065f46, 0, 1.9, -3.95, {
+        titre: "📐 Tableau : Théorème de Pythagore",
+        desc: "Dans un triangle rectangle, le carré de l'hypoténuse est égal à la somme des carrés des deux autres côtés (BC² = AB² + AC²).",
+        actions: [{ label: "Réviser le Brevet (+10 Intel)", action: "reviser_brevet" }]
+      });
+
+      creerBoite(2.2, 0.85, 1.0, 0x78350f, -2.0, 0.42, -2.4);
+      creerBoite(1.6, 0.75, 0.9, 0xd97706, 0.5, 0.38, 0.5);
+      creerBoite(1.6, 0.75, 0.9, 0xd97706, 0.5, 0.38, 2.3);
+
+      creerPersonnage(-2.0, -1.4, 0x0f766e, 0x94a3b8, {
+        titre: "👨‍🏫 Professeur de Maths",
+        desc: "Il prépare la classe de 3ème pour l'examen du Brevet.",
+        actions: [{ label: "Demander un exercice", action: "exercice_prof" }]
+      });
+    }
+  }
+
+  window.changerLieu3D = function(lieu){
+    ['chambre','famille','quartier','college'].forEach(id => {
+      const btn = document.getElementById('btn-lieu-' + id);
+      if(btn){
+        btn.style.background = (id === lieu) ? '#0284c7' : 'rgba(15,23,42,0.85)';
+        btn.style.color = (id === lieu) ? '#fff' : '#cbd5e1';
+        btn.style.fontWeight = (id === lieu) ? 'bold' : 'normal';
+      }
+    });
+    construireLieu(lieu);
+  };
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  function gererSelection(clientX, clientY){
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+    const touches = raycaster.intersectObjects(interactifs, false);
+
+    if(touches.length > 0){
+      const data = touches.object.userData;
+      if(data && data.titre){
+        afficherBulleInteraction(data);
+      }
+    }
+  }
+
+  function afficherBulleInteraction(data){
+    const bulle = document.getElementById('bulle-interaction-3d');
+    document.getElementById('titre-obj-3d').textContent = data.titre;
+    document.getElementById('desc-obj-3d').textContent = data.desc;
+    const zoneActions = document.getElementById('actions-obj-3d');
+    zoneActions.innerHTML = '';
+
+    (data.actions || []).forEach(act => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = act.label;
+      b.style.cssText = 'background:#0284c7;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;';
+      b.onclick = function(){
+        if(act.action === 'ouvrir_pc'){
+          ouvrirOrdiOS();
+        } else {
+          document.getElementById('desc-obj-3d').textContent = "✅ Action effectuée : " + act.label;
+        }
+        if(typeof window.onAction3D === 'function'){
+          window.onAction3D(act.action);
+        }
+      };
+      zoneActions.appendChild(b);
+    });
+
+    bulle.style.display = 'block';
+  }
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    gererSelection(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('resize', () => {
+    if(!cont.clientWidth) return;
+    const newAspect = cont.clientWidth / cont.clientHeight;
+    camera.left = -d * newAspect;
+    camera.right = d * newAspect;
+    camera.updateProjectionMatrix();
+    renderer.setSize(cont.clientWidth, cont.clientHeight);
+  });
+
+  construireLieu('chambre');
+
+  const clock = new THREE.Clock();
+  function animer(){
+    requestAnimationFrame(animer);
+    const t = clock.getElapsedTime();
+    animes.forEach(item => {
+      item.obj.position.y = item.baseY + Math.sin(t * item.vitesse) * item.amplitude;
+    });
+    renderer.render(scene, camera);
+  }
+  animer();
+}
+</script>
+"""
+  
+  
 
