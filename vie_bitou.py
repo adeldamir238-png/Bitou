@@ -907,9 +907,8 @@ class MoteurVie:
       row_s += f"<td style='padding:3px;border:1px solid #334155;'><select name='soir_{d}' style='{st_sel}'>{opt_s}</select></td>"
       row_n += f"<td style='padding:3px;border:1px solid #334155;'><select name='nuit_{d}' style='{st_sel}'>{opt_n}</select></td>"
 
-    grille_edt_html = (
-        "<div class='card'><h3>📊 Emploi du Temps Hebdomadaire (Lun → Dim)</h3>"
-        "<form action='/vie/valider_edt' method='post'>"
+        grille_edt_html = (
+        "<div class='card' id='zone-edt'><h3>📊 Emploi du Temps Hebdomadaire (Lun → Dim)</h3>"
         "<div style='overflow-x:auto;'>"
         "<table style='width:100%;border-collapse:collapse;font-size:11px;text-align:center;'>"
         f"<tr><th style='padding:4px;background:#0f172a;border:1px solid #334155;'>Créneau</th>{cols_h}</tr>"
@@ -917,9 +916,15 @@ class MoteurVie:
         f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌆 Soir</td>{row_s}</tr>"
         f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌙 Nuit</td>{row_n}</tr>"
         "</table></div>"
-        "<button type='submit' style='width:100%;margin-top:8px;padding:9px;border-radius:8px;background:#0284c7;color:white;border:none;font-weight:bold;'>✅ Valider mon Emploi du Temps de la Semaine</button>"
-        "</form></div>"
-      )
+        "<button type='button' onclick=\""
+        "var fd=new URLSearchParams();"
+        "document.querySelectorAll('#zone-edt select').forEach(function(s){fd.append(s.name,s.value);});"
+        "this.textContent='⏳ Validation...';"
+        "fetch('/vie/valider_edt',{method:'POST',body:fd}).then(function(){window.location.href='/?tab=vie';});"
+        "\" style='width:100%;margin-top:8px;padding:10px;background:#10b981;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;'>"
+        "✅ Valider mon Emploi du Temps de la Semaine</button></div>"
+)
+        
       
       
     return (
