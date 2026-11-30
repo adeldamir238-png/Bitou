@@ -1,5 +1,5 @@
 import json, os, re, threading, time
-from flask import Flask, request, redirect
+from flask import Flask, request, redirect, send_from_directory
 import requests
 import yfinance as yf
 from histoire import profil_personnalite, tirer_scene_aleatoire
@@ -10,6 +10,10 @@ from scene_3d import generer_html_scene_3d
 
 
 app = Flask(__name__)
+@app.route("/")
+def accueil():
+    return send_from_directory("static", "bitou.html")
+    
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
@@ -858,8 +862,8 @@ def route_archetype(code):
       
 
     
-@app.route("/")
-def accueil():
+@app.route("/ancien")
+def accueil_ancien():
   bitou.executer_cycle_si_pret()
   tab_actif = request.args.get("tab") or request.args.get("tab_actif") or "accueil"
   html_scene_3d = generer_html_scene_3d()
