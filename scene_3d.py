@@ -275,6 +275,18 @@ window.initSceneBitou3D = function(){
   animer();
 };
 </textarea>
-<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:none;" onload="eval(document.getElementById('code-moteur-3d').value);">
+<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:none;" onload="
+  eval(document.getElementById('code-moteur-3d').value);
+  if(typeof THREE !== 'undefined'){
+    window.initSceneBitou3D();
+  } else if(!window._threeCharge){
+    window._threeCharge = true;
+    var sc = document.createElement('script');
+    sc.src = 'https://cdnjs.' + '://cloudflare.com';
+    sc.onload = function(){ window.initSceneBitou3D(); };
+    document.head.appendChild(sc);
+  }
+">
 """
+  
   
