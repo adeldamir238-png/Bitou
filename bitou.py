@@ -1367,12 +1367,7 @@ def accueil():
   </script>
   </body></html>"""
 
-@app.route("/vie/valider_edt", methods=["POST"])
-def route_valider_edt():
-  with bitou.verrou:
-    bitou.vie.enregistrer_edt(bitou, request.form)
-    bitou.sauvegarder_memoire()
-  return redirect("/")
+
   
 if __name__ == "__main__":
   app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
