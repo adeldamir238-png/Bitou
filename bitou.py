@@ -146,7 +146,50 @@ class Bitou:
     self.skills = {k: {"niv": 0, "xp": 0} for k in THEMES_ETUDE}
     self.dernier_tick = 0.0
     self.verrou = threading.Lock()
+        self.code_strategie = """
+def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
+    if position_levier is None:
+        if rsi < 30 and solde_usd >= 20:
+            return 'acheter'
+    else:
+        if rsi > 70 and solde_btc > 0.00001:
+            return 'vendre'
+    return 'attendre'
+    """
     self.charger_memoire()
+    def reflechir_avec_son_code(self):
+        bac_a_sable = {}
+        try:
+            exec(self.code_strategie, {}, bac_a_sable)
+            action = bac_a_sable["decider_action"](
+                self.prix_btc, self.rsi_btc, self.solde_usd, self.solde_btc, self.position_levier
+            )
+            if action in ["acheter", "vendre", "ouvrir_long", "ouvrir_short", "fermer_levier"]:
+                return action
+            return "attendre"
+        except Exception as e:
+            self.derniere_action = f"⚠️ Bug code Bitou : {type(e).__name__}"
+            return "attendre"
+
+    def auto_ameliorer_code(self):
+        prompt = f"Tu es le cerveau de Bitou (Niv.{self.niveau}). Trades gagnés: {self.trades_gagnes}/{self.trades_totaux}. Règles apprises: {self.bible_regles[:3]}. Marché: {self.info_marche}. Code actuel:\n{self.code_strategie}\nRéécris UNIQUEMENT la fonction Python `def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):` pour améliorer tes gains. Retours autorisés: 'acheter', 'vendre', 'ouvrir_long', 'ouvrir_short', 'fermer_levier', 'attendre'. Sans texte ni markdown."
+        nouveau_code = demander_ia(prompt)
+        if not nouveau_code:
+            return False
+        nouveau_code = nouveau_code.replace("```python", "").replace("```", "").strip()
+        bac_test = {}
+        try:
+            exec(nouveau_code, {}, bac_test)
+            test_res = bac_test["decider_action"](60000.0, 45.0, 500.0, 0.0, None)
+            if test_res in ["acheter", "vendre", "ouvrir_long", "ouvrir_short", "fermer_levier", "attendre"]:
+                self.code_strategie = nouveau_code
+                self.derniere_action = "🧠 Bitou a réécrit son propre code !"
+                self.sauvegarder_memoire()
+                return True
+        except Exception:
+            self.derniere_action = "❌ Nouveau code rejeté (erreur)."
+        return False
+        
 
   def enseigner_mentor(self, texte):
     aujourd_hui = time.strftime("%Y-%m-%d")
@@ -377,6 +420,8 @@ class Bitou:
       else:
         self.sante, self.xp = max(10, self.sante - (malus_sante - 5)), self.xp + 5
         self.derniere_action = f"VENTE À PERTE ({profit:.2f} $)"
+        self.auto_ameliorer_code()
+          
         return False
     elif action in ["ouvrir_long", "ouvrir_short"] and not self.position_levier and self.solde_usd >= 30.0:
       lev = self.levier_max()
