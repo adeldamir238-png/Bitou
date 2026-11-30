@@ -907,7 +907,7 @@ class MoteurVie:
       row_s += f"<td style='padding:3px;border:1px solid #334155;'><select name='soir_{d}' style='{st_sel}'>{opt_s}</select></td>"
       row_n += f"<td style='padding:3px;border:1px solid #334155;'><select name='nuit_{d}' style='{st_sel}'>{opt_n}</select></td>"
 
-        grille_edt_html = (
+    grille_edt_html = (
         "<div class='card' id='zone-edt'><h3>📊 Emploi du Temps Hebdomadaire (Lun → Dim)</h3>"
         "<div style='overflow-x:auto;'>"
         "<table style='width:100%;border-collapse:collapse;font-size:11px;text-align:center;'>"
