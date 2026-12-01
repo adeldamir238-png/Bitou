@@ -609,7 +609,7 @@ class MoteurVie:
         setattr(self, k, data[k])
 
   def calculer_age(self, bitou=None):
-    return 14 + (self.p.jour // 84)
+    return 14 + ((self.p.jour - 1) // 7)).
 
   def _sync_vers_bitou(self, bitou):
     bitou.sante = int(round(self.p.s["sante"]))
