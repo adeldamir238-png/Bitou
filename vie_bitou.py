@@ -841,7 +841,7 @@ class MoteurVie:
       stats_html += f"<div style='background:#0f172a;padding:10px;border-radius:10px;border:1px solid #334155;'><div class='label' style='color:#38bdf8;'>{c_nom}</div>{bars}</div>"
 
     causes_list = "".join(f"<div class='log-item'>{c}</div>" for c in self.causes_top()) or "<div style='font-size:11px;color:#94a3b8;'>Fais une action pour voir l'impact détaillé.</div>"
-    html_car = generer_html_carrieres(bitou, self.carriere)
+    
     jours_barre = " ".join(
         f"<span class='hud-pill' style='border-color:{'#38bdf8' if idx == jour_semaine(p.jour) else '#334155'};color:{'#38bdf8' if idx == jour_semaine(p.jour) else ('#4ade80' if idx < jour_semaine(p.jour) else '#94a3b8')};'>{'🔵' if idx == jour_semaine(p.jour) else ('✅' if idx < jour_semaine(p.jour) else '⬜')} {jn[:3]}</span>"
         for idx, jn in enumerate(JOURS_NOMS)
@@ -850,7 +850,7 @@ class MoteurVie:
 
     return (
             
-        f"{html_car}"
+        
         f"{dilemme_html}"
         "<div class='card'>"
         f"<h3>🗓️ Semainier • Jour {p.jour}/{JOURS} ({j_nom} • {sais})</h3>"
