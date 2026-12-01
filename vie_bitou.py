@@ -4,7 +4,7 @@ from collections import namedtuple
 from carrieres_bitou import CARRIERES, verifier_eligibilite, generer_html_carrieres
 
 
-JOURS = 84
+JOURS = 7
 
 STATS = {
     "sante": (0, 100, 80, "Corps"), "energie": (0, 100, 80, "Corps"),
