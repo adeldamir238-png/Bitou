@@ -1,6 +1,8 @@
 import datetime
 import random
 from collections import namedtuple
+from carrieres_bitou import CARRIERES, verifier_eligibilite, generer_html_carrieres
+
 
 JOURS = 84
 
