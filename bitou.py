@@ -5,6 +5,8 @@ import yfinance as yf
 from histoire import profil_personnalite, tirer_scene_aleatoire
 from vie_bitou import MoteurVie
 from scene_3d import generer_html_scene_3d
+from ado_moteur import MoteurAdo, JOURS_PROTECTION
+
 
 app = Flask(__name__)
 
@@ -123,6 +125,8 @@ class Bitou:
     self.mentor_jour = time.strftime("%Y-%m-%d")
     self.mentor_compteur = 0
     self.vie = MoteurVie()
+    self.ado = MoteurAdo()
+      
     self.ouverture_active = "carokann"
     self.ouvertures_debloquees = ["carokann"]
     self.epargne_usd = 0.0
@@ -291,6 +295,10 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             blob = json.loads(raw_regles)
             self.regles_apprises = blob.get("texte", self.regles_apprises)
             if "vie_data" in blob:
+            if "ado_data" in blob:
+              self.ado.importer_dict(blob["ado_data"])
+                
+                
               self.vie.importer_dict(blob["vie_data"])
             self.epargne_usd = float(blob.get("epargne_usd", 0.0))
             self.dette_usd = float(blob.get("dette_usd", 0.0))
@@ -316,6 +324,11 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
       blob = json.dumps({
           "texte": self.regles_apprises,
           "vie_data": self.vie.exporter_dict(),
+          "ado_data": self.ado.exporter_dict(),
+          
+                      
+              
+          
           "epargne_usd": self.epargne_usd,
           "dette_usd": self.dette_usd,
           "biens_acquis": self.biens_acquis,
@@ -829,6 +842,21 @@ def route_analyse_pro(niveau):
   return redirect("/?tab=analyse")
 
 
+@app.route("/ado/acheter/<iid>", methods=["POST"])
+def route_ado_acheter(iid):
+  ok, msg = bitou.ado.acheter_item(bitou, iid)
+  bitou.derniere_action = msg
+  bitou.sauvegarder_memoire()
+  return redirect("/#tab-shopping")
+
+
+@app.route("/ado/perk/<pid>", methods=["POST"])
+def route_ado_perk(pid):
+  ok, msg = bitou.ado.choisir_perk(pid)
+  bitou.derniere_action = msg
+  bitou.sauvegarder_memoire()
+  return redirect("/#tab-shopping")
+    
 @app.route("/")
 def accueil():
   bitou.vie.verifier_nouveau_jour(bitou)
