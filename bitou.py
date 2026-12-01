@@ -833,6 +833,10 @@ def route_analyse_pro(niveau):
 def accueil():
   bitou.vie.verifier_nouveau_jour(bitou)
   bitou.executer_cycle_si_pret()
+  while bitou.xp >= 100:
+    bitou.niveau += 1
+    bitou.xp -= 100
+          
   tab_actif = request.args.get("tab") or "accueil"
   pnl_lev = bitou.calculer_pnl_levier()
   lev_val = max(0.0, bitou.position_levier["marge"] + pnl_lev) if bitou.position_levier else 0.0
