@@ -515,7 +515,7 @@ def choix_auto(p):
   if v["amis"] < 40:
     return "socialiser"
   poids = {"etudier": 5, "sport": 2, "socialiser": 2, "lire": 1.5, "creer": 1, "aider_famille": 1, "travailler": 1, "jouer": 0.5}
-  return r.choices(list(poids), weights=list(poids.values()))
+  return r.choices(list(poids), weights=list(poids.values())).pop(0)
 
 
 class MoteurVie:
