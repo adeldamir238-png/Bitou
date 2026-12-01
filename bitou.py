@@ -294,10 +294,10 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             try:
                 blob = json.loads(raw_regles)
                 self.regles_apprises = blob.get("texte", "")
-            if "vie_data" in blob:
-                self.vie.importer_dict(blob["vie_data"])
-            if "ado_data" in blob:
-                self.ado.importer_dict(blob["ado_data"])
+                if "vie_data" in blob:
+                    self.vie.importer_dict(blob["vie_data"])
+                if "ado_data" in blob:
+                    self.ado.importer_dict(blob["ado_data"])
             
       
             
