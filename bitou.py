@@ -299,7 +299,8 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
               self.ado.importer_dict(blob["ado_data"])
                 
                 
-              self.vie.importer_dict(blob["vie_data"])
+                
+            self.vie.importer_dict(blob["vie_data"])
             self.epargne_usd = float(blob.get("epargne_usd", 0.0))
             self.dette_usd = float(blob.get("dette_usd", 0.0))
             self.biens_acquis = blob.get("biens_acquis", [])
