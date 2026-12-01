@@ -433,13 +433,14 @@
     <div id="tab-dynastie" class="tab">{{ html_dynastie | safe }}</div>
   </div>
 
-  <nav class="bottom-nav">
-    <button type="button" class="nav-btn" id="nav-accueil" onclick="showTab('accueil')"><span class="nav-ico">🏠</span><span>Accueil</span></button>
-    <button type="button" class="nav-btn" id="nav-vie" onclick="showTab('caractere')"><span class="nav-ico">🗓️</span><span>Vie</span></button>
-    <button type="button" class="nav-btn" id="nav-trading_ia" onclick="showTab('mentor')"><span class="nav-ico">🧠</span><span>Trading IA</span></button>
-    <button type="button" class="nav-btn" id="nav-finance_shop" onclick="showTab('finance')"><span class="nav-ico">🏦</span><span>Finance</span></button>
-    <button type="button" class="nav-btn" id="nav-sante_dynastie" onclick="showTab('sante')"><span class="nav-ico">🩺</span><span>Santé</span></button>
+  <nav class="bottom-nav" style="z-index: 9999;">
+    <a href="/?tab=accueil" class="nav-btn" id="nav-accueil" style="text-decoration:none;"><span class="nav-ico">🏠</span><span>Accueil</span></a>
+    <a href="/?tab=vie" class="nav-btn" id="nav-vie" style="text-decoration:none;"><span class="nav-ico">🗓️</span><span>Vie</span></a>
+    <a href="/?tab=mentor" class="nav-btn" id="nav-trading_ia" style="text-decoration:none;"><span class="nav-ico">🧠</span><span>Trading IA</span></a>
+    <a href="/?tab=finance" class="nav-btn" id="nav-finance_shop" style="text-decoration:none;"><span class="nav-ico">🏦</span><span>Finance</span></a>
+    <a href="/?tab=sante" class="nav-btn" id="nav-sante_dynastie" style="text-decoration:none;"><span class="nav-ico">🩺</span><span>Santé</span></a>
   </nav>
+  
 
   <script>
     const MENUS_CONFIG = {
