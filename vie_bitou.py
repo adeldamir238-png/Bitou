@@ -461,4 +461,340 @@ class MoteurVie:
         "s": self.p.s,
         "traits": self.p.traits,
         "statuts": self.p.statuts,
+            "differes": self.p.differes,
+        "actions_faites_jour": self.actions_faites_jour,
+        "dernier_message": self.dernier_message,
+        "en_couple": self.en_couple,
+        "complicite": self.complicite,
+        "peine_coeur": self.peine_coeur,
+        "articles_achetes": self.articles_achetes,
+        "generation": self.generation,
+        "heritage_cumule": self.heritage_cumule,
+        "ancetres": self.ancetres,
+    }
+
+  def importer_dict(self, data):
+    if not isinstance(data, dict):
+      return
+    if "s" in data and isinstance(data["s"], dict):
+      for k, v in data["s"].items():
+        if k in self.p.s:
+          self.p.s[k] = float(v)
+    if "jour" in data:
+      self.p.jour = int(data["jour"])
+    if "traits" in data and isinstance(data["traits"], dict):
+      self.p.traits = data["traits"]
+    if "statuts" in data and isinstance(data["statuts"], dict):
+      self.p.statuts = data["statuts"]
+    if "differes" in data and isinstance(data["differes"], list):
+      self.p.differes = [tuple(x) for x in data["differes"]]
+    for k in ("actions_faites_jour", "dernier_message", "en_couple", "complicite", "peine_coeur", "articles_achetes", "generation", "heritage_cumule", "ancetres"):
+      if k in data:
+        setattr(self, k, data[k])
+
+  def calculer_age(self, bitou=None):
+    return 14 + (self.p.jour // 84)
+
+  def _sync_vers_bitou(self, bitou):
+    bitou.sante = int(round(self.p.s["sante"]))
+    bitou.satiete = int(round(self.p.s["energie"]))
+    bitou.solde_usd = round(self.p.s["argent"], 2)
+
+  def _sync_depuis_bitou(self, bitou):
+    self.p.s["sante"] = clamp(float(bitou.sante), 0, 100)
+    self.p.s["energie"] = clamp(float(bitou.satiete), 0, self.p.maximum("energie"))
+    self.p.s["argent"] = max(0.0, float(bitou.solde_usd))
+
+  def verifier_nouveau_jour(self, bitou):
+    self._sync_depuis_bitou(bitou)
+
+  def nb_actions_jour(self):
+    return 4 if jour_semaine(self.p.jour) >= 5 else 3
+
+  def _cloturer_journee(self):
+    p = self.p
+    v = p.v
+    sommeil = (85 - 0.35 * v("stress") - 0.3 * v("ecrans") + 0.2 * (v("confort") - 50)
+               - (15 if p.statut("malade") else 0) - (10 if v("faim") > 80 else 0))
+    p.fixe("sommeil", clamp(sommeil), "Qualite de la nuit")
+    p.change("energie", 0.55 * p.s["sommeil"] * (0.4 + 0.6 * v("sante") / 100), "Nuit de sommeil", brut=True)
+    p.change("faim", 20, "Appetit", brut=True)
+    p.change("hygiene", -10, "Journee", brut=True)
+    p.change("forme", -0.4, "Deconditionnement", brut=True)
+    p.change("ecrans", -0.6, "Recul ecrans", brut=True)
+    p.change("plaisir", -2.5, "Usure plaisir", brut=True)
+    p.change("stress", -3 + 3 * p.jour / JOURS, "Pression brevet", brut=True)
+    p.change("niveau", -1.2, "Oubli sans revision", brut=True)
+    for k in ("amis", "famille", "profs"):
+      p.change(k, -0.4, "Entretien relations")
+    p.change("reputation", (50 - v("reputation")) * 0.03, "Reputation", brut=True)
+    p.change("confiance", (50 - v("confiance")) * 0.02, "Confiance", brut=True)
+    p.change("immunite", 0.3, "Immunite", brut=True)
+    s = saison(p.jour)
+    if s == "hiver":
+      p.change("immunite", -0.7, "Froid hiver", brut=True)
+    elif s == "ete":
+      p.change("plaisir", 1.5, "Beaux jours"); p.change("energie", 2, "Beaux jours")
+    p.change("dettes", p.v("dettes") * 0.004, "Interets", brut=True)
+
+    appliquer_regles(p)
+
+    for nom in STATUTS:
+      if p.statuts.get(nom, 0) > 0:
+        p.statuts[nom] -= 1
+    if p.v("stress") > 85 and p.v("energie") < 20 and not p.statut("burnout"):
+      p.ajouter_statut("burnout", 7)
+    if p.v("mental") < 20 and not p.statut("deprime"):
+      p.ajouter_statut("deprime", 10)
+
+    self.derniers_evenements = []
+    for e in EVENEMENTS:
+      if p.rng.random() < clamp(e.proba(p), 0, 1):
+        m = e.action(p)
+        if m:
+          self.derniers_evenements.append(m)
+          break
+    else:
+      if p.rng.random() < 0.06:
+        self.dilemme_actif = True
+
+    if jour_semaine(p.jour) == 6:
+      p.change("argent", 10, "Argent de poche dimanche", brut=True)
+    p.jour += 1
+    self.actions_faites_jour = 0
+    p.journal = []
+    p.appliquer_differes()
+    if jour_semaine(p.jour) < 5:
+      eff = p.efficacite()
+      p.change("niveau", 1.2 * eff * (1 + p.v("intellect") / 100), "Cours au college")
+      p.change("energie", -9, "Journee de cours"); p.change("stress", 1.5, "Pression scolaire")
+      p.change("profs", 0.3, "Presence en cours"); p.change("amis", 0.8, "Amis au college")
+    else:
+      p.change("famille", 1.2, "Temps en famille"); p.change("stress", -1, "Week-end")
+
+  def causes_top(self, n=5):
+    agreg = {}
+    for stat, d, cause in self.p.journal:
+      agreg[(stat, cause)] = agreg.get((stat, cause), 0) + d
+    top = sorted(agreg.items(), key=lambda x: -abs(x[1]))[:n]
+    return [f"{s} {d:+.1f} ({c})" for (s, c), d in top]
+
+  def score_brevet(self):
+    v = self.p.v
+    return (0.7 * v("niveau") + 0.3 * v("intellect")) * (0.8 + 0.2 * clamp(self.p.efficacite() * 2, 0, 1))
+
+  def score_vie(self):
+    v = self.p.v
+    return (v("mental") + v("sante") + v("amis") + v("famille") + v("sens") + v("plaisir")
+            + v("confiance") + v("reputation") + (100 - v("stress")) + 20 * v("creativite") / 100
+            + v("social") + v("physique") + v("manuel") + v("profs")) / 14.2
+
+  def executer_action(self, bitou, action, param=""):
+    self._sync_depuis_bitou(bitou)
+
+    if action == "action_rpg" and param in ACTIONS:
+      msg = ACTIONS[param](self.p)
+      self.actions_faites_jour += 1
+      self.dernier_message = f"{msg} ({self.actions_faites_jour}/{self.nb_actions_jour()} actions)"
+      if self.actions_faites_jour >= self.nb_actions_jour():
+        self._cloturer_journee()
+        self.dernier_message = f"🌙 Fin de journée ! Passage au Jour {self.p.jour} ({JOURS_NOMS[jour_semaine(self.p.jour)]})."
+
+    elif action == "simuler_jour":
+      while self.actions_faites_jour < self.nb_actions_jour():
+        a = choix_auto(self.p)
+        ACTIONS[a](self.p)
+        self.actions_faites_jour += 1
+      self._cloturer_journee()
+      self.dernier_message = f"🤖 Journée simulée par l'IA Auto ! Passage au Jour {self.p.jour}."
+
+    elif action == "dilemme":
+      self.dilemme_actif = False
+      if param == "1":
+        self.p.change("amis", 8 + 5 * self.p.t("fidele"), "Tu l'aides a copier")
+        self.p.change("profs", -5, "Triche"); self.p.change("niveau", -1, "Triche")
+        self.dernier_message = "🤝 Tu le laisses copier (+Amis, -Profs/Niveau)."
+      else:
+        self.p.change("amis", -4, "Tu refuses"); self.p.change("mental", 2, "Conscience tranquille")
+        self.p.change("niveau", 1, "Tu refuses de tricher")
+        self.dernier_message = "📖 Tu refuses de tricher (+Mental/Niveau)."
+
+    elif action == "repos_3d":
+      msg = act_se_reposer(self.p)
+      self.dernier_message = f"🛏️ {msg}"
+
+    elif action == "etudier_lecon":
+      msg = act_etudier(self.p)
+      self.dernier_message = f"📚 {msg}"
+
+    elif action == "amour":
+      if param == "rencontre":
+        self.en_couple = True
+        self.complicite = 40
+        self.p.change("amis", 4, "Couple"); self.p.change("plaisir", 6, "Couple")
+        self.dernier_message = f"❤️ En couple avec {self.nom_partenaire} !"
+      elif param == "sortie_couple" and self.p.v("argent") >= 15:
+        self.p.depenser(15, "Sortie avec Lea")
+        self.complicite = min(100, self.complicite + 15)
+        self.p.change("mental", 6, "Moment romantique"); self.p.change("plaisir", 8, "Moment romantique")
+        self.dernier_message = "💑 Sortie romantique (-15$, +15 Complicité) !"
+      elif param == "rupture":
+        self.en_couple = False
+        self.complicite = 0
+        self.peine_coeur = 60
+        self.p.change("mental", -10, "Rupture")
+        self.dernier_message = "💔 Rupture actée."
+
+    elif action == "acheter_shop" and param in ARTICLES_SHOP:
+      art = ARTICLES_SHOP[param]
+      if param not in self.articles_achetes and self.p.v("argent") >= art["cout"]:
+        self.p.depenser(art["cout"], art["nom"])
+        self.articles_achetes.append(param)
+        self.p.change("confort", 10, art["nom"]); self.p.change("reputation", 8, art["nom"])
+        self.dernier_message = f"🛍️ Achat effectué : {art['nom']} !"
+
+    elif action == "transmettre_dynastie":
+      if self.p.jour >= 84 or bitou.niveau >= 10:
+        cap = round(bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd, 2)
+        n_b = self.score_brevet()
+        self.ancetres.insert(0, f"Gén.{self.generation} — Bitou (Brevet {n_b:.1f}/100, {cap:,.0f}$)")
+        self.generation += 1
+        self.heritage_cumule += cap
+        self.p = Perso("Bitou")
+        self.p.s["argent"] = max(1000.0, round(cap * 0.6, 2))
+        bitou.niveau = 1
+        bitou.xp = 0
+        self.dernier_message = f"🌳 Héritage transmis à la Génération {self.generation} ({self.p.s['argent']:,.0f}$) !"
+
+    self._sync_vers_bitou(bitou)
+
+  def generer_html_vie(self, bitou):
+    self._sync_depuis_bitou(bitou)
+    p = self.p
+    j_nom = JOURS_NOMS[jour_semaine(p.jour)]
+    sais = saison(p.jour).capitalize()
+    eff = round(p.efficacite() * 100)
+    nb_max = self.nb_actions_jour()
+    rest = max(0, nb_max - self.actions_faites_jour)
+    n_brevet = self.score_brevet()
+    mention = "Raté" if n_brevet < 50 else ("Admis" if n_brevet < 65 else ("Mention Bien" if n_brevet < 80 else "Mention Très Bien"))
+
+    traits_str = " • ".join(f"<b>{k.capitalize()}</b> {v}%" for k, v in p.traits.items())
+    statuts_actifs = [f"<span class='hud-pill' style='color:#f87171;border-color:#ef4444;'>⚠️ {k} ({j}j)</span>" for k, j in p.statuts.items() if j > 0]
+    statuts_html = " ".join(statuts_actifs) if statuts_actifs else "<span style='color:#4ade80;font-size:11px;'>✅ Aucun malus actif</span>"
+
+    dilemme_html = ""
+    if self.dilemme_actif:
+      dilemme_html = (
+                     "<div class='card' style='background:rgba(124,45,18,0.85);border-color:#f97316;'>"
+          "<h3>⚖️ Dilemme au Collège</h3>"
+          "<p style='font-size:12px;'>Un ami veut copier tes devoirs avant le cours.</p>"
+          "<div class='grid2'>"
+          "<form method='POST' action='/vie/dilemme/1'><button type='submit' style='width:100%;background:#0284c7;font-size:12px;'>🤝 Accepter (+Amis, -Profs)</button></form>"
+          "<form method='POST' action='/vie/dilemme/2'><button type='submit' style='width:100%;background:#10b981;font-size:12px;'>📖 Refuser (+Mental/Niveau)</button></form>"
+          "</div></div>"
+      )
+
+    evts_html = "".join(f"<div class='log-item' style='border-left-color:#f59e0b;'>{e}</div>" for e in self.derniers_evenements)
+
+    btns_actions = ""
+    for aid, (label, cat) in ACTIONS_META.items():
+      btns_actions += (
+          f"<form method='POST' action='/vie/action_rpg/{aid}' style='margin:0;'>"
+          f"<button type='submit' style='width:100%;padding:8px 6px;font-size:11px;background:#1e293b;border:1px solid #334155;'>{label}</button></form>"
+      )
+
+    cats = {}
+    for k, (lo, hi, _, c) in STATS.items():
+      if k in ("argent", "dettes"):
+        continue
+      cats.setdefault(c, []).append((k, hi))
+
+    stats_html = ""
+    for c_nom, items in cats.items():
+      bars = ""
+      for k, hi in items:
+        val = p.s[k]
+        pct = int(min(val, 100))
+        col = "#ef4444" if (k in ("faim", "stress", "ecrans") and val > 65) or (k not in ("faim", "stress", "ecrans") and val < 30) else "#38bdf8"
+        bars += (
+            f"<div style='margin-bottom:5px;'><div style='display:flex;justify-content:space-between;font-size:11px;'><span>{k.capitalize()}</span><b>{val:.1f}</b></div>"
+            f"<div class='bar-bg'><div class='bar-fill' style='width:{pct}%;background:{col};'></div></div></div>"
+        )
+      stats_html += f"<div style='background:#0f172a;padding:10px;border-radius:10px;border:1px solid #334155;'><div class='label' style='color:#38bdf8;'>{c_nom}</div>{bars}</div>"
+
+    causes_list = "".join(f"<div class='log-item'>{c}</div>" for c in self.causes_top()) or "<div style='font-size:11px;color:#94a3b8;'>Fais une action pour voir l'impact détaillé.</div>"
+
+    return (
+        f"{dilemme_html}"
+        "<div class='card'>"
+        f"<h3>🗓️ Jour {p.jour}/{JOURS} • {j_nom} ({sais})</h3>"
+        f"<p style='font-size:12px;color:#cbd5e1;margin:4px 0;'>Traits : {traits_str}</p>"
+        f"<div style='margin:6px 0;'>{statuts_html}</div>"
+        f"<div style='font-size:12px;margin:8px 0;padding:8px;background:#0f172a;border-radius:8px;border:1px solid #334155;'>"
+        f"⚡ Efficacité globale : <b>{eff}%</b> • 🎓 Projection Brevet : <b>{n_brevet:.1f}/100 ({mention})</b> • 💖 Bien-être : <b>{self.score_vie():.1f}/100</b>"
+        "</div>"
+        f"<div style='font-size:12px;color:#fbbf24;margin-bottom:8px;'>💬 {self.dernier_message}</div>"
+        f"{evts_html}"
+        f"<div class='label'>Choisir une action ({rest} restante{'s' if rest > 1 else ''} avant la nuit)</div>"
+        f"<div class='grid3' style='margin-bottom:10px;'>{btns_actions}</div>"
+        "<form method='POST' action='/vie/simuler_jour'><button type='submit' style='width:100%;background:linear-gradient(135deg,#7c3aed,#4f46e5);'>🤖 Simuler la journée complète (IA Auto)</button></form>"
+        "</div>"
+        f"<div class='card'><h3>📊 Journal des Causes (Aujourd'hui)</h3>{causes_list}</div>"
+        f"<div class='card'><h3>🧬 Toutes les Jauges (25 Stats)</h3><div class='grid2'>{stats_html}</div></div>"
+    )
+
+  def generer_html_caractere(self, bitou):
+    p = self.p
+    lea_html = "<div class='card'><h3>❤️ Vie Sentimentale & Léa</h3>"
+    if self.en_couple:
+      lea_html += (
+          f"<p style='font-size:12px;'>En couple avec <b>{self.nom_partenaire}</b> — Complicité : <b>{self.complicite}%</b></p>"
+          "<form action='/vie/amour/sortie_couple' method='post' style='margin-bottom:6px;'><button type='submit' style='width:100%;background:#db2777;'>💑 Sortie romantique (-15$, +15 Complicité)</button></form>"
+          "<form action='/vie/amour/rupture' method='post'><button type='submit' style='width:100%;background:#334155;color:#fca5a5;font-size:11px;'>💔 Rompre</button></form>"
+      )
+    else:
+      lea_html += f"<p style='font-size:12px;color:#94a3b8;'>Célibataire (Peine de cœur : {self.peine_coeur}%)</p><form action='/vie/amour/rencontre' method='post'><button type='submit' style='width:100%;background:#e11d48;'>❤️ Sortir avec Léa</button></form>"
+    lea_html += "</div>"
+
+    traits_bars = "".join(
+        f"<div style='margin-bottom:8px;'><div style='display:flex;justify-content:space-between;font-size:12px;'><span>{k.capitalize()}</span><b>{v}%</b></div>"
+        f"<div class='bar-bg'><div class='bar-fill' style='width:{v}%;background:#a855f7;'></div></div></div>"
+        for k, v in p.traits.items()
+    )
+    return f"{lea_html}<div class='card'><h3>🎭 Traits de Personnalité Innés</h3><p style='font-size:11px;color:#94a3b8;'>Ces traits multiplient automatiquement tes gains et pertes quotidiens.</p>{traits_bars}</div>"
+
+  def generer_html_shopping(self, bitou):
+    cartes = ""
+    for aid, info in ARTICLES_SHOP.items():
+      deja = aid in self.articles_achetes
+      cartes += (
+          "<div style='padding:10px;background:#0f172a;border-radius:10px;border:1px solid #334155;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;'>"
+          f"<div><span class='hud-pill'>{info['cat']}</span> <b>{info['nom']}</b><div style='font-size:11px;color:#94a3b8;margin-top:4px;'>{info['bonus']}</div></div>"
+          f"<form action='/vie/acheter_shop/{aid}' method='post' style='margin:0;'><button type='submit' {'disabled' if deja or bitou.solde_usd < info['cout'] else ''} style='padding:8px 12px;background:{'#10b981' if deja else '#0284c7'};font-size:12px;'>{'✅ Acquis' if deja else str(info['cout']) + '$'}</button></form></div>"
+      )
+    return f"<div class='card'><h3>🛍️ Boutique Tech, Mode & Passions</h3>{cartes}</div>"
+
+  def generer_html_sante(self, bitou):
+    p = self.p
+    return (
+        "<div class='card'><h3>🩺 Bilan Médical & Bien-être</h3>"
+        f"<p style='font-size:12px;'>❤️ Santé : <b>{p.s['sante']:.1f}%</b> | 🛡️ Immunité : <b>{p.s['immunite']:.1f}%</b> | 💪 Forme : <b>{p.s['forme']:.1f}%</b></p>"
+        f"<p style='font-size:12px;'>🧠 Mental : <b>{p.s['mental']:.1f}%</b> | 😰 Stress : <b>{p.s['stress']:.1f}%</b> | 😴 Sommeil : <b>{p.s['sommeil']:.1f}%</b></p>"
+        "<div class='grid2'>"
+        "<form action='/vie/action_rpg/medecin' method='post'><button type='submit' style='width:100%;background:#10b981;'>🩺 Médecin (15$, soigne statuts)</button></form>"
+        "<form action='/vie/action_rpg/se_reposer' method='post'><button type='submit' style='width:100%;background:#7c3aed;'>🛌 Repos profond (+Énergie)</button></form>"
+        "</div></div>"
+    )
+
+  def generer_html_dynastie(self, bitou):
+    liste_anc = "".join(f"<div class='log-item'>{a}</div>" for a in self.ancetres) or "<p style='font-size:12px;color:#94a3b8;'>Aucun ancêtre enregistré.</p>"
+    dis = "" if (self.p.jour >= 84 or bitou.niveau >= 10) else "disabled"
+    return (
+        "<div class='card'><h3>🌳 Dynastie & Héritage</h3>"
+        f"<p style='font-size:12px;'>👑 Génération : <b>{self.generation}</b> (Jour {self.p.jour}/84) | 💰 Patrimoine transmis : <b>{self.heritage_cumule:,.2f} $</b></p>"
+        "<p style='font-size:11px;color:#94a3b8;'>Débloqué au Jour 84 (Brevet) ou Niveau 10 : transmet 60% du capital à l'héritier.</p>"
+        f"<form action='/vie/transmettre_dynastie' method='post' style='margin-bottom:10px;'><button type='submit' {dis} style='width:100%;background:#d97706;'>👑 Transmettre l'Héritage (Gén. {self.generation + 1})</button></form>"
+        f"<h4>📜 Lignée</h4>{liste_anc}</div>"
+    )
     
