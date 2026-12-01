@@ -89,7 +89,15 @@ def jour_semaine(jour):
 def saison(jour):
   return "hiver" if jour <= 28 else ("printemps" if jour <= 56 else "ete")
 
+def stat_min(k):
+  return float(list(STATS[k]).pop(0))
 
+def stat_max(k):
+  return float(list(STATS[k]).pop(1))
+
+def stat_init(k):
+  return float(list(STATS[k]).pop(2))
+    
 class Perso:
   def __init__(self, nom="Bitou", seed=None):
     self.nom, self.age, self.jour = nom, 14, 1
