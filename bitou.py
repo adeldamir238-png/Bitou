@@ -290,16 +290,17 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
         self.prix_moyen_achat = float(e.get("prix_moyen_achat", 0.0))
         self.derniere_action = f"💾 Mémoire restaurée (Niv.{self.niveau})"
         raw_regles = e.get("regles_apprises")
-        if isinstance(raw_regles, str) and raw_regles.startswith("{"):
-        try:
-          blob = json.loads(raw_regles)
-          self.regles_apprises = blob.get("texte", "")
-          if "vie_data" in blob:
-            self.vie.importer_dict(blob["vie_data"])
-          if "ado_data" in blob:
-            self.ado.importer_dict(blob["ado_data"])
-        except Exception:
-          self.regles_apprises = raw_regles
+        if isinstance(raw_regles, str) and raw_regles.strip().startswith("{"):
+            try:
+                blob = json.loads(raw_regles)
+                self.regles_apprises = blob.get("texte", "")
+                if "vie_data" in blob:
+                    self.vie.importer_dict(blob["vie_data"])
+                if "ado_data" in blob:
+                    self.ado.importer_dict(blob["ado_data"])
+            except Exception:
+                self.regles_apprises = raw_regles
+      
       
             
             self.epargne_usd = float(blob.get("epargne_usd", 0.0))
