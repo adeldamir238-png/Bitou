@@ -1,102 +1,439 @@
 import datetime
 import random
+from collections import namedtuple
 
-PROGRAMME_3EME = {
-    "maths": [
-        "1. Arithmétique & Nombres premiers",
-        "2. Calcul littéral & Identités remarquables",
-        "3. Puissances & Notation scientifique",
-        "4. Fonctions linéaires & Affines",
-        "5. Statistiques (médiane, quartiles)",
-        "6. Probabilités & Loi des grands nombres",
-        "7. Théorème de Pythagore",
-        "8. Théorème de Thalès",
-        "9. Trigonométrie (cos, sin, tan)",
-        "10. Géométrie dans l'espace",
-        "11. Algorithmique : Variables & Boucles",
-        "12. Mini-algorithme de décision",
-    ],
-    "sciences": [
-        "1. Atomes, Ions & Transformations chimiques",
-        "2. Mouvement, Gravitation & Puissance (P=UI)",
-        "3. Ondes, Signaux & Lumière",
-        "4. Génétique & ADN (SVT)",
-        "5. Corps humain, Cerveau & Immunité",
-        "6. Planète Terre, Climat & Énergies",
-    ],
-    "techno": [
-        "1. Chaîne d'information & d'énergie",
-        "2. Modélisation 3D & CAO",
-        "3. Architecture des réseaux informatiques",
-        "4. Cybersécurité & Protection des données",
-        "5. Objets connectés & Systèmes embarqués",
-        "6. Projet Pluritechnologique Brevet",
-    ],
-    "histoire": [
-        "1. La Première Guerre mondiale (1914-1918)",
-        "2. Totalitarismes & Krach de 1929",
-        "3. La Seconde Guerre mondiale (1939-1945)",
-        "4. Guerre froide & Construction européenne",
-        "5. Aires urbaines & Espaces productifs",
-        "6. Union européenne & Territoires",
-        "7. EMC : Démocratie, Citoyenneté & Justice",
-        "8. Économie : Offre, demande & inflation",
-    ],
-    "francais": [
-        "1. Se raconter, se représenter",
-        "2. Dénoncer les travers de la société",
-        "3. Visions poétiques du monde",
-        "4. Agir dans la cité : discours & persuasion",
-        "5. Progrès & rêves scientifiques",
-        "6. Grammaire, Syntaxe & Orthographe",
-        "7. Méthode de l'Argumentation Brevet",
-    ],
-    "anglais": [
-        "1. Daily Life, School & Future Projects",
-        "2. Media, News & Digital World",
-        "3. Travel & English-Speaking Cultures",
-        "4. History, Icons & Civil Rights",
-        "5. Environment & Tech Innovation",
-        "6. Grammar & Communication Brevet",
-    ],
+JOURS = 84
+
+STATS = {
+    "sante": (0, 100, 80, "Corps"), "energie": (0, 100, 80, "Corps"),
+    "hygiene": (0, 100, 70, "Corps"), "faim": (0, 100, 20, "Corps"),
+    "immunite": (0, 100, 60, "Corps"), "forme": (0, 100, 40, "Corps"),
+    "sommeil": (0, 100, 70, "Corps"),
+    "mental": (0, 100, 70, "Mental"), "stress": (0, 100, 20, "Mental"),
+    "confiance": (0, 100, 50, "Mental"), "motivation": (0, 100, 60, "Mental"),
+    "plaisir": (0, 100, 50, "Mental"), "sens": (0, 100, 40, "Mental"),
+    "amis": (0, 100, 50, "Social"), "famille": (0, 100, 60, "Social"),
+    "profs": (0, 100, 50, "Social"), "reputation": (0, 100, 50, "Social"),
+    "niveau": (0, 100, 45, "Etudes"), "intellect": (0, 100, 10, "Etudes"),
+    "social": (0, 100, 10, "Etudes"), "physique": (0, 100, 10, "Etudes"),
+    "manuel": (0, 100, 10, "Etudes"), "creativite": (0, 100, 10, "Etudes"),
+    "argent": (0, 9999, 10, "Argent"), "dettes": (0, 9999, 0, "Argent"),
+    "confort": (0, 100, 50, "Cadre de vie"), "ecrans": (0, 100, 30, "Cadre de vie"),
 }
 
-TACHES_QUOTIDIENNES = [
-    ("douche", "🚿 Prendre une douche", 15, "matin"),
-    ("dents_matin", "🪥 Se brosser les dents (matin)", 15, "matin"),
-    ("lit", "🛏️ Faire son lit & aérer la chambre", 10, "matin"),
-    ("cafe", "☕ Petit-déjeuner / café équilibré", 15, "matin"),
-    ("sac", "🎒 Préparer son sac & vérifier l'agenda", 5, "matin"),
-    ("mains", "👟 Se laver les mains & se changer", 10, "aprem"),
-    ("gouter", "🍎 Prendre un goûter équilibré", 15, "aprem"),
-    ("bureau", "🧹 Ranger son bureau & trier ses affaires", 20, "aprem"),
-    ("poubelles", "🗑️ Sortir les poubelles / tâches maison", 15, "aprem"),
-    ("plantes", "🌱 Nourrir l'animal / arroser les plantes", 15, "aprem"),
-    ("diner", "🍽️ Dîner équilibré & débarrasser", 30, "soir"),
-    ("vetements", "👕 Préparer ses vêtements du lendemain", 10, "soir"),
-    ("dents_soir", "🪥 Se brosser les dents (soir)", 15, "soir"),
-    ("ecrans_off", "📵 Couper les écrans 30 min avant dormir", 20, "soir"),
-    ("planifier", "📓 Planifier ses objectifs du jour", 15, "matin"),
-    ("etirements", "🧘 Étirements & respiration", 10, "matin"),
-    ("lessive", "🧺 Faire sa lessive & plier le linge", 20, "aprem"),
-    ("bilan_perso", "📑 Bilan & budget personnel", 20, "soir"),
+STATUTS = ["malade", "blesse", "burnout", "deprime", "harcele"]
+
+TRAITS = [
+    "paresseux", "courageux", "combattant", "humoriste", "joyeux",
+    "fidele", "hypocrite", "peureux", "triste", "antipathique"
 ]
 
-CARRIERES_INFO = {
-    "informaticien": {"nom": "💻 Informaticien / Architecte IA", "salaire": 180, "req": "Maths & Techno >= 14/20"},
-    "comptable": {"nom": "📊 Comptable / Analyste Financier", "salaire": 160, "req": "Maths & Histoire-Éco >= 13/20"},
-    "juridique": {"nom": "⚖️ Domaine Juridique (Juriste / Avocat)", "salaire": 200, "req": "Français & Histoire-EMC >= 14/20"},
-    "mecanicien": {"nom": "🔧 Mécanicien Électronique & Auto", "salaire": 130, "req": "Techno & Sciences >= 12/20"},
-    "secretaire": {"nom": "📋 Secrétaire / Assistant de Direction", "salaire": 110, "req": "Organisation >= 60% & Français >= 11/20"},
+TRAIT_MODS = {
+    "paresseux": [("motivation", "gain", -0.4), ("forme", "gain", -0.4), ("niveau", "gain", -0.4)],
+    "courageux": [("stress", "gain", -0.3), ("confiance", "gain", 0.3)],
+    "combattant": [("confiance", "perte", -0.3), ("stress", "gain", -0.2)],
+    "humoriste": [("amis", "gain", 0.4), ("mental", "perte", -0.2)],
+    "joyeux": [("mental", "perte", -0.3), ("plaisir", "gain", 0.2)],
+    "fidele": [("amis", "perte", -0.4), ("famille", "perte", -0.4)],
+    "hypocrite": [("amis", "gain", -0.3), ("reputation", "perte", 0.4)],
+    "peureux": [("stress", "gain", 0.5), ("confiance", "gain", -0.3)],
+    "triste": [("mental", "gain", -0.3), ("plaisir", "gain", -0.3)],
+    "antipathique": [("amis", "gain", -0.4), ("profs", "gain", -0.3)],
+}
+
+JOURS_NOMS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+
+ACTIONS_META = {
+    "etudier": ("📚 Étudier", "Etudes"),
+    "sport": ("🏃 Sport", "Corps"),
+    "socialiser": ("🗣️ Amis", "Social"),
+    "se_reposer": ("🛌 Repos", "Corps"),
+    "se_laver": ("🚿 Douche", "Corps"),
+    "manger_sain": ("🥗 Repas sain (3$)", "Corps"),
+    "fast_food": ("🍔 Fast-food (2$)", "Corps"),
+    "travailler": ("💼 Petit boulot", "Argent"),
+    "aider_famille": ("🏠 Aider famille", "Social"),
+    "jouer": ("🎮 Jeux vidéo", "Mental"),
+    "sortir": ("🎉 Sortir (8$)", "Social"),
+    "lire": ("📖 Lire", "Etudes"),
+    "medecin": ("🩺 Médecin (15$)", "Corps"),
+    "creer": ("🎨 Créer / Musique", "Mental"),
+    "rembourser": ("💸 Rembourser dette", "Argent"),
 }
 
 ARTICLES_SHOP = {
-    "montre_connectee": {"nom": "⌚ Montre Connectée Sport", "cout": 90, "bonus": "+15% Ponctualité & +10% Santé", "cat": "Tech"},
-    "costume_trader": {"nom": "👔 Costume Sur-Mesure", "cout": 180, "bonus": "+15 Réputation & +10 Sociabilité", "cat": "Mode"},
-    "setup_pro": {"nom": "🖥️ Setup 3 Écrans OLED", "cout": 420, "bonus": "+10% Érudition & +15 Organisation", "cat": "Tech"},
-    "guitare": {"nom": "🎸 Guitare Acoustique", "cout": 130, "bonus": "+20% Santé Mentale & +12 Culture", "cat": "Passion"},
-    "velo_route": {"nom": "🚴 Vélo de Route Carbone", "cout": 290, "bonus": "+20% Santé Physique & Énergie", "cat": "Passion"},
+    "montre_connectee": {"nom": "⌚ Montre Connectée Sport", "cout": 90, "bonus": "+15 Forme & +10 Santé", "cat": "Tech"},
+    "costume_trader": {"nom": "👔 Costume Sur-Mesure", "cout": 180, "bonus": "+15 Réputation & +15 Confiance", "cat": "Mode"},
+    "setup_pro": {"nom": "🖥️ Setup 3 Écrans OLED", "cout": 420, "bonus": "+15 Confort & +15 Intellect", "cat": "Tech"},
+    "guitare": {"nom": "🎸 Guitare Acoustique", "cout": 130, "bonus": "+20 Créativité & +15 Mental", "cat": "Passion"},
+    "velo_route": {"nom": "🚴 Vélo de Route Carbone", "cout": 290, "bonus": "+20 Forme & +15 Santé", "cat": "Passion"},
 }
+
+
+def clamp(x, lo=0.0, hi=100.0):
+  return max(lo, min(hi, x))
+
+
+def bas(v, seuil):
+  return clamp((seuil - v) / seuil, 0.0, 1.0)
+
+
+def haut(v, seuil):
+  return clamp((v - seuil) / (100 - seuil), 0.0, 1.0)
+
+
+def jour_semaine(jour):
+  return (jour - 1) % 7
+
+
+def saison(jour):
+  return "hiver" if jour <= 28 else ("printemps" if jour <= 56 else "ete")
+
+
+class Perso:
+  def __init__(self, nom="Bitou", seed=None):
+    self.nom, self.age, self.jour = nom, 14, 1
+    self.rng = random.Random(seed)
+    self.s = {k: float(v[2]) for k, v in STATS.items()}
+    self.traits = {t: self.rng.randint(40, 90) for t in self.rng.sample(TRAITS, 3)}
+    self.statuts = {}
+    self.differes = []
+    self.journal = []
+
+  def v(self, stat):
+    return self.s[stat]
+
+  def t(self, trait):
+    return self.traits.get(trait, 0) / 100
+
+  def statut(self, nom):
+    return self.statuts.get(nom, 0) > 0
+
+  def maximum(self, stat):
+    if stat == "energie":
+      return 50 + self.s["sante"] / 2
+    return STATS[stat][1]
+
+  def efficacite(self):
+    v = self.v
+    e = (
+        (v("energie") / 100) * (0.5 + v("sante") / 200) * (0.5 + v("mental") / 200)
+        * (0.6 + 0.4 * v("motivation") / 100) * (1 - v("stress") / 300)
+        * (0.7 + 0.3 * v("sommeil") / 100) * (1 - 0.3 * v("ecrans") / 100)
+    )
+    for nom, m in (("malade", 0.7), ("burnout", 0.5), ("deprime", 0.6), ("harcele", 0.85)):
+      if self.statut(nom):
+        e *= m
+    return e
+
+  def _mult(self, stat, delta):
+    sens, m = ("gain" if delta > 0 else "perte"), 1.0
+    for trait, mods in TRAIT_MODS.items():
+      tv = self.t(trait)
+      if tv:
+        for st, sg, coef in mods:
+          if st == stat and sg == sens:
+            m += coef * tv
+    return max(0.0, m)
+
+  def change(self, stat, delta, cause="", brut=False):
+    if delta == 0:
+      return 0.0
+    if not brut:
+      delta *= self._mult(stat, delta)
+    avant = self.s[stat]
+    self.s[stat] = clamp(avant + delta, STATS[stat][0], self.maximum(stat))
+    self._recaler()
+    eff = self.s[stat] - avant
+    if abs(eff) >= 0.05:
+      self.journal.append((stat, eff, cause))
+    return eff
+
+  def _recaler(self):
+    self.s["energie"] = min(self.s["energie"], self.maximum("energie"))
+
+  def fixe(self, stat, valeur, cause=""):
+    return self.change(stat, valeur - self.s[stat], cause, brut=True)
+
+  def change_lot(self, lot):
+    totaux, causes = {}, []
+    for stat, delta, cause in lot:
+      d = delta * self._mult(stat, delta)
+      totaux[stat] = totaux.get(stat, 0.0) + d
+      causes.append((stat, d, cause))
+    for stat in STATS:
+      if stat in totaux:
+        avant = self.s[stat]
+        self.s[stat] = clamp(avant + totaux[stat], STATS[stat][0], self.maximum(stat))
+    self._recaler()
+    self.journal.extend((s, d, c) for s, d, c in causes if abs(d) >= 0.05)
+
+  def depenser(self, montant, cause):
+    pris = min(self.s["argent"], montant)
+    self.change("argent", -pris, cause, brut=True)
+    manque = montant - pris
+    if manque > 0:
+      self.change("dettes", manque, "Dette : " + cause, brut=True)
+      self.change("stress", 2, "Tu t'endettes", brut=False)
+
+  def differe(self, jours, stat, delta, cause):
+    self.differes.append((self.jour + jours, stat, delta, cause))
+
+  def appliquer_differes(self):
+    restants = []
+    for j, stat, delta, cause in self.differes:
+      if j <= self.jour:
+        self.change(stat, delta, cause)
+      else:
+        restants.append((j, stat, delta, cause))
+    self.differes = restants
+
+  def ajouter_statut(self, nom, jours):
+    self.statuts[nom] = max(self.statuts.get(nom, 0), jours)
+
+
+# --- ACTIONS ---
+def act_etudier(p):
+  e = p.efficacite()
+  p.change("niveau", 2.6 * e * (1 + p.v("intellect") / 100), "Etude")
+  p.differe(2, "niveau", 0.5 * e, "Consolidation revision")
+  p.change("intellect", 0.5, "Etude")
+  p.change("energie", -14, "Etude"); p.change("stress", 3, "Etude")
+  p.change("mental", -1.5, "Etude"); p.change("plaisir", -2, "Etude")
+  p.change("profs", 0.8, "Travail serieux")
+  return "Tu etudies."
+
+def act_sport(p):
+  if p.statut("blesse"):
+    return "Blesse : impossible de faire du sport."
+  p.change("physique", 0.8, "Sport"); p.change("forme", 4, "Sport")
+  p.change("sante", 1.5, "Sport"); p.change("energie", -18, "Sport")
+  p.change("stress", -7, "Sport"); p.change("mental", 3, "Sport")
+  p.change("plaisir", 2, "Sport"); p.change("hygiene", -8, "Sport")
+  p.change("faim", 10, "Sport"); p.change("confiance", 1, "Sport")
+  if p.rng.random() < 0.04 + max(0, 60 - p.v("forme")) / 1000:
+    p.ajouter_statut("blesse", 5)
+    p.change("sante", -4, "Blessure")
+    return "Tu fais du sport... et tu te blesses (5 jours)."
+  return "Tu fais du sport."
+
+def act_socialiser(p):
+  p.change("amis", 5, "Amis"); p.change("social", 0.7, "Amis")
+  p.change("mental", 4, "Amis"); p.change("stress", -4, "Amis")
+  p.change("plaisir", 4, "Amis"); p.change("energie", -9, "Amis")
+  p.change("reputation", 0.5, "Sociable"); p.change("confiance", 0.5, "Sociable")
+  p.change("sens", 0.3, "Amis"); p.depenser(3, "sortie entre amis")
+  return "Tu retrouves tes amis."
+
+def act_se_reposer(p):
+  p.change("energie", 18, "Repos"); p.change("stress", -6, "Repos")
+  p.change("mental", 2, "Repos"); p.change("motivation", 1, "Repos")
+  return "Tu te reposes."
+
+def act_se_laver(p):
+  p.change("hygiene", 45, "Douche"); p.change("mental", 1, "Douche")
+  p.change("confiance", 0.5, "Douche"); p.change("immunite", 0.5, "Douche")
+  return "Tu prends une douche."
+
+def act_manger_sain(p):
+  p.depenser(3, "repas equilibre")
+  p.change("faim", -55, "Repas"); p.change("sante", 1.5, "Repas equilibre")
+  p.change("immunite", 1.5, "Repas equilibre"); p.change("energie", 6, "Repas")
+  p.change("forme", 0.3, "Repas equilibre")
+  return "Tu manges equilibre."
+
+def act_fast_food(p):
+  p.depenser(2, "fast-food")
+  p.change("faim", -60, "Repas"); p.change("plaisir", 3, "Fast-food")
+  p.change("sante", -1, "Fast-food"); p.change("immunite", -0.5, "Fast-food")
+  p.change("forme", -0.4, "Fast-food")
+  return "Tu manges un fast-food."
+
+def act_travailler(p):
+  if p.v("energie") < 20:
+    return "Trop fatigue pour travailler."
+  p.change("argent", 9 * (0.5 + p.efficacite()), "Petit boulot", brut=True)
+  p.change("manuel", 0.7, "Petit boulot"); p.change("social", 0.3, "Petit boulot")
+  p.change("energie", -18, "Petit boulot"); p.change("stress", 3, "Petit boulot")
+  p.change("hygiene", -4, "Petit boulot"); p.change("confiance", 0.7, "Petit boulot")
+  p.change("sens", 0.5, "Petit boulot"); p.change("plaisir", -1, "Petit boulot")
+# --- MOTEUR DE REGLES (38 cercles vicieux / vertueux) ---
+BONUS = 0.5
+Regle = namedtuple("Regle", "id force cause effets")
+
+
+def R(rid, force, cause, **effets):
+  return Regle(rid, force, cause, effets)
+
+
+def act(nom):
+  return lambda p: 1.0 if p.statut(nom) else 0.0
+
+
+REGLES = [
+    R("faim", lambda p: haut(p.v("faim"), 70), "Tu as tres faim", sante=-3, energie=-8, mental=-2),
+    R("hygiene", lambda p: bas(p.v("hygiene"), 35), "Mauvaise hygiene", sante=-1.5, amis=-2, reputation=-1.5, confiance=-1.5, immunite=-1),
+    R("immunite", lambda p: bas(p.v("immunite"), 35), "Defenses affaiblies", sante=-1),
+    R("sommeil", lambda p: bas(p.v("sommeil"), 50), "Mauvaise nuit", energie=-6, mental=-2, immunite=-1, stress=2),
+    R("sante_faible", lambda p: bas(p.v("sante"), 40), "Sante fragile", energie=-6, forme=-0.5, motivation=-2, mental=-1.5),
+    R("forme_bonne", lambda p: haut(p.v("forme"), 60), "Bonne condition physique", sante=0.8, energie=3, confiance=0.8, stress=-1),
+    R("forme_basse", lambda p: bas(p.v("forme"), 25), "Pas en forme", energie=-3, confiance=-1),
+    R("stress", lambda p: haut(p.v("stress"), 60), "Stress eleve", mental=-3, immunite=-1.5, energie=-3, plaisir=-1),
+    R("mental_bas", lambda p: bas(p.v("mental"), 30), "Moral au plus bas", sante=-1.5, motivation=-3, stress=2, confiance=-1.5, amis=-1, plaisir=-2),
+    R("mental_haut", lambda p: haut(p.v("mental"), 70), "Bon moral", motivation=1.5, confiance=1, stress=-1.5, immunite=0.5),
+    R("confiance_basse", lambda p: bas(p.v("confiance"), 30), "Manque de confiance", amis=-1, motivation=-1.5, stress=1),
+    R("confiance_haute", lambda p: haut(p.v("confiance"), 65), "Confiance en soi", amis=1, reputation=0.5, stress=-1),
+    R("motivation_basse", lambda p: bas(p.v("motivation"), 30), "Peu motive", niveau=-0.6, plaisir=-1, sens=-1),
+    R("sens_bas", lambda p: bas(p.v("sens"), 25), "Pas de projet", mental=-1.5, motivation=-1.5),
+    R("sens_haut", lambda p: haut(p.v("sens"), 60), "Un but qui te porte", mental=1, motivation=1.5),
+    R("plaisir_bas", lambda p: bas(p.v("plaisir"), 25), "Aucun plaisir", mental=-2, motivation=-1.5, stress=1.5),
+    R("plaisir_haut", lambda p: haut(p.v("plaisir"), 65), "Vie agreable", mental=1.5, stress=-1.5),
+    R("ecrans", lambda p: haut(p.v("ecrans"), 50), "Trop d'ecrans", motivation=-1.5, niveau=-0.5, amis=-0.5, forme=-0.5),
+    R("isolement", lambda p: bas(p.v("amis"), 30), "Isolement", mental=-2.5, confiance=-1, plaisir=-2, stress=1.5),
+    R("amis_forts", lambda p: haut(p.v("amis"), 65), "Bons amis", mental=1.5, plaisir=1.5, stress=-1.5, sens=0.5),
+    R("famille_faible", lambda p: bas(p.v("famille"), 30), "Tensions maison", mental=-2, stress=2, confort=-0.5, sens=-1),
+    R("famille_forte", lambda p: haut(p.v("famille"), 65), "Famille soudee", mental=1.5, stress=-1.5, confiance=0.5),
+    R("reputation_basse", lambda p: bas(p.v("reputation"), 30), "Mauvaise reputation", amis=-1, confiance=-1.5, stress=1.5),
+    R("reputation_haute", lambda p: haut(p.v("reputation"), 65), "Bonne reputation", amis=1, confiance=1, profs=0.5),
+    R("profs_mauvais", lambda p: bas(p.v("profs"), 30), "Profs hostiles", stress=2, niveau=-0.3, motivation=-1),
+    R("profs_bons", lambda p: haut(p.v("profs"), 65), "Profs bienveillants", motivation=1, stress=-1, niveau=0.3),
+    R("dettes", lambda p: min(1.0, p.v("dettes") / 100), "Dettes", stress=3, mental=-1.5, sens=-0.5, confort=-0.3),
+    R("sans_argent", lambda p: 1.0 if p.v("argent") < 3 else 0.0, "Plus d'argent", stress=1.5, plaisir=-1, amis=-0.5),
+    R("aisance", lambda p: haut(p.v("argent"), 60), "Aisance financiere", stress=-1.5, plaisir=1, confort=0.3),
+    R("confort_bas", lambda p: bas(p.v("confort"), 30), "Logement inconfortable", mental=-1.5, stress=1.5, hygiene=-1, immunite=-0.8),
+    R("confort_haut", lambda p: haut(p.v("confort"), 65), "Logement agreable", mental=1, stress=-1, immunite=0.5),
+    R("malade", act("malade"), "Malade", sante=-2, energie=-12, motivation=-1, immunite=-0.5, mental=-1),
+    R("blesse", act("blesse"), "Blesse", forme=-1.5, energie=-5, mental=-1, plaisir=-1),
+    R("burnout", act("burnout"), "Burn-out", energie=-10, motivation=-5, mental=-3, niveau=-0.5, sens=-1),
+    R("deprime", act("deprime"), "Depression", mental=-3, motivation=-3, plaisir=-3, amis=-1, sante=-0.5),
+    R("harcele", act("harcele"), "Harcelement", stress=4, confiance=-2, mental=-2, reputation=-1, niveau=-0.5),
+    R("intellect", lambda p: haut(p.v("intellect"), 20), "Esprit vif", niveau=0.3, confiance=0.3),
+    R("creativite", lambda p: haut(p.v("creativite"), 20), "Creativite", plaisir=0.8, sens=0.5),
+    R("social_comp", lambda p: haut(p.v("social"), 20), "Aisance sociale", amis=0.5, reputation=0.3),
+    R("physique_comp", lambda p: haut(p.v("physique"), 20), "Physique solide", forme=0.4, confiance=0.3),
+    R("manuel_comp", lambda p: haut(p.v("manuel"), 20), "Habile de tes mains", argent=0.5),
+]
+
+
+def appliquer_regles(p):
+  lot, actives = [], []
+  for r in REGLES:
+    f = r.force(p)
+    if f > 0:
+      actives.append((r.id, f))
+      lot.extend((stat, d * f * (BONUS if d > 0 else 1.0), r.cause) for stat, d in r.effets.items())
+  p.change_lot(lot)
+  return actives
+
+
+# --- EVENEMENTS ALEATOIRES ---
+Evt = namedtuple("Evt", "id proba action")
+
+
+def evt_rhume(p):
+  if p.statut("malade"):
+    return ""
+  p.ajouter_statut("malade", p.rng.randint(3, 5))
+  return "🤧 Tu attrapes un virus (3-5 jours)."
+
+
+def evt_harcelement(p):
+  if p.statut("harcele"):
+    return ""
+  score = 40 * p.t("courageux") + 30 * p.t("combattant") - 40 * p.t("peureux") + p.v("physique") / 2 + p.rng.randint(-20, 20)
+  if score > 15:
+    p.change("confiance", 5, "Tu tiens tete"); p.change("reputation", 3, "Tu tiens tete")
+    return "🛡️ Un gars te cherche : tu tiens tete !"
+  p.ajouter_statut("harcele", 6)
+  p.change("confiance", -4, "Tu te laisses faire")
+  return "😨 Un gars te harcele et tu n'oses pas repondre (6j)."
+
+
+def evt_controle(p):
+  if jour_semaine(p.jour) >= 5:
+    return ""
+  if p.v("niveau") + 20 * p.efficacite() + p.rng.randint(-15, 15) > 55:
+    p.change("niveau", 2, "Controle reussi"); p.change("profs", 3, "Controle reussi"); p.change("confiance", 2, "Controle reussi")
+    return "📝 Controle surprise : reussi !"
+  p.change("stress", 8, "Controle rate"); p.change("profs", -2, "Controle rate"); p.change("confiance", -2, "Controle rate")
+  return "📉 Controle surprise : rate."
+
+
+def evt_cadeau(p):
+  p.change("argent", 12, "Cadeau", brut=True); p.change("famille", 1, "Cadeau"); p.change("mental", 3, "Cadeau")
+  return "🎁 Un cadeau de ta famille : +12$."
+
+
+def evt_blessure(p):
+  if p.statut("blesse"):
+    return ""
+  p.ajouter_statut("blesse", 5); p.change("sante", -4, "Accident")
+  return "🩹 Accident : tu te blesses (5 jours)."
+
+
+def evt_dispute(p):
+  p.change("famille", -4, "Dispute"); p.change("mental", -3, "Dispute"); p.change("stress", 3, "Dispute")
+  return "🗣️ Dispute a la maison."
+
+
+def evt_rumeur(p):
+  p.change("reputation", -6, "Hypocrisie"); p.change("amis", -4, "Hypocrisie")
+  return "🤫 Ton hypocrisie est decouverte."
+
+
+def evt_remarque(p):
+  if p.v("profs") < 40:
+    return ""
+  p.change("profs", 5, "Prof te remarque"); p.change("motivation", 5, "Prof te remarque"); p.change("sens", 3, "Prof te remarque")
+  return "🌟 Un prof croit en toi."
+
+
+def evt_imprevu(p):
+  p.depenser(10, "telephone en panne"); p.change("stress", 2, "Imprevu")
+  return "📱 Ton telephone tombe en panne (-10$)."
+
+
+def evt_voisins(p):
+  p.change("confort", -3, "Voisins bruyants"); p.change("stress", 2, "Voisins bruyants")
+  return "🔊 Voisins bruyants."
+
+
+EVENEMENTS = [
+    Evt("rhume", lambda p: 0.01 + (100 - p.v("immunite")) / 900 + (0.03 if saison(p.jour) == "hiver" else 0) + (100 - p.v("hygiene")) / 2000, evt_rhume),
+    Evt("harcelement", lambda p: 0.015 + max(0, 50 - p.v("reputation")) / 1500 + max(0, 40 - p.v("confiance")) / 1500, evt_harcelement),
+    Evt("controle", lambda p: 0.08, evt_controle),
+    Evt("cadeau", lambda p: 0.03 + p.v("famille") / 3000, evt_cadeau),
+    Evt("blessure", lambda p: 0.01 + max(0, 50 - p.v("forme")) / 3000, evt_blessure),
+    Evt("dispute", lambda p: 0.02 + p.v("stress") / 3000, evt_dispute),
+    Evt("rumeur", lambda p: 0.06 * p.t("hypocrite"), evt_rumeur),
+    Evt("remarque", lambda p: 0.02 + p.v("social") / 3000, evt_remarque),
+    Evt("imprevu", lambda p: 0.02, evt_imprevu),
+    Evt("voisins", lambda p: 0.03 + max(0, 50 - p.v("confort")) / 2000, evt_voisins),
+]
+
+
+def choix_auto(p):
+  v, r = p.s, p.rng
+  if (p.statuts.get("malade", 0) or v["sante"] < 40) and v["argent"] >= 15:
+    return "medecin"
+  if v["faim"] > 60:
+    return "manger_sain" if v["argent"] >= 3 else "fast_food"
+  if v["hygiene"] < 35:
+    return "se_laver"
+  if v["energie"] < 30:
+    return "se_reposer"
+  if v["dettes"] > 0 and v["argent"] > 20:
+    return "rembourser"
+  if v["argent"] < 8:
+    return "travailler"
+  if v["stress"] > 60:
+    return r.choice(["sport", "se_reposer", "lire", "creer"])
+  if v["plaisir"] < 30:
+    return r.choice(["sortir", "jouer", "creer"])
+  if v["amis"] < 40:
+    return "socialiser"
+  poids = {"etudier": 5, "sport": 2, "socialiser": 2, "lire": 1.5, "creer": 1, "aider_famille": 1, "travailler": 1, "jouer": 0.5}
+  return r.choices(list(poids), weights=list(poids.values()))
 
 
 class MoteurVie:
@@ -104,630 +441,24 @@ class MoteurVie:
     self.reinitialiser()
 
   def reinitialiser(self):
-    self.date_debut = str(datetime.date.today())
-    self.jours_experience = 0.0
-    self.dernier_age_anniv = 14
-    self.jour_courant = str(datetime.date.today())
-    self.choix_faits_aujourdhui = 0
-    self.max_choix_jour = 3
-    self.reputation = 50
-    self.culture = 15
-    self.sante_mentale = 80
-    self.sante_buccale = 85
-    self.organisation = 50
-    self.ponctualite = 50
-    self.rigueur = 50
-    self.hygiene_corporelle = 85
-    self.stress = 20
+    self.p = Perso("Bitou")
+    self.actions_faites_jour = 0
+    self.dernier_message = "Jour 1 (Lundi, Hiver) : Bitou démarre ses 84 jours jusqu'au Brevet !"
+    self.derniers_evenements = []
+    self.dilemme_actif = False
+    self.en_couple = False
+    self.nom_partenaire = "Léa"
+    self.complicite = 0
+    self.peine_coeur = 0
     self.articles_achetes = []
     self.generation = 1
     self.heritage_cumule = 0.0
     self.ancetres = []
-    self.taches_faites_jour = []
-    self.minutes_routine_jour = 0
-    self.bonus_ordre_jour = False
-    self.auto_plan_fin = 0.0
-    self.veillee_faite = False
-    self.reveil_difficile = False
-    self.edt_semaine = {}
-    self.edt_semaine_num = -1
-    self.edt_valide = False
-    self.notes = {"maths": 11.0, "sciences": 11.5, "techno": 12.0, "histoire": 11.0, "francais": 11.5, "anglais": 11.0}
-    self.chapitres_valides = {"maths": 0, "sciences": 0, "techno": 0, "histoire": 0, "francais": 0, "anglais": 0}
-    self.lecon_en_cours = {"matiere": "maths", "lecture_faite": False}
-    self.brevet_obtenu = None
-    self.voie_18ans = None
-    self.carriere = None
-    self.echelon_carriere = 1
-    self.attitudes = {
-        "gourmandise": 35, "combattant": 40, "mefiance": 45, "tetu": 30,
-        "orgueil": 25, "jalousie": 20, "hypocrisie": 15, "experience": 10,
-    }
-    self.club = None
-    self.rdv_actif = None
-    self.sante_rdv = None
-    self.aac_statut = "non_elig"
-    self.aac_km = 0
-    self.en_couple = False
-    self.nom_partenaire = "Léa"
-    self.complicite = 0
-    self.sms_lea = None
-    self.peine_coeur = 0
-    self.imprevu_actif = None
-    self.dernier_message = "Bitou démarre sa 3ème (14 ans) : organise sa routine, ses leçons et ses objectifs."
 
   def exporter_dict(self):
-    return self.__dict__.copy()
-
-  def importer_dict(self, data):
-    if not isinstance(data, dict):
-      return
-    for k, v in data.items():
-      if hasattr(self, k):
-        setattr(self, k, v)
-
-  def calculer_age(self, bitou=None):
-    try:
-      d0 = datetime.date.fromisoformat(self.date_debut)
-      jours_reels = max(0, (datetime.date.today() - d0).days)
-    except Exception:
-      jours_reels = 0
-    return max(14, 14 + int((jours_reels + self.jours_experience) // 7))
-
-  def info_calendrier(self):
-    try:
-      dt0 = datetime.datetime.fromisoformat(self.date_debut)
-      sec = max(0.0, (datetime.datetime.now() - dt0).total_seconds())
-    except Exception:
-      sec = 0.0
-    jours_eq = (sec / 86400.0) + self.jours_experience
-    jours_f = jours_eq * (365.0 / 7.0)
-    j_int = int(jours_f)
-    frac = jours_f - j_int
-    d_sim = datetime.date(2026, 9, 1) + datetime.timedelta(days=j_int)
-    j_sem = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
-    idx = d_sim.weekday()
-    est_we = idx >= 5
-    h_sim = int((10 + frac * 14) if est_we else (6 + frac * 16))
-    mois = ["", "Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
-    plan_ok = datetime.datetime.now().timestamp() < getattr(self, "auto_plan_fin", 0.0)
     return {
-        "cle_jour": d_sim.isoformat(),
-        "texte": f"📅 {j_sem[idx]} {d_sim.day} {mois[d_sim.month]} — {h_sim:02d}h00",
-        "idx_sem": idx,
-        "est_we": est_we,
-        "heure": h_sim,
-        "plan_actif": plan_ok,
-    }
-
-  def _get_energie(self, bitou):
-    return int(getattr(bitou, "satiete", 80))
-
-  def _set_energie(self, bitou, val):
-    bitou.satiete = max(5, min(100, int(val)))
-
-  def _get_soc(self, bitou):
-    return int(getattr(bitou, "personnalite", 0))
-
-  def _set_soc(self, bitou, val):
-    bitou.personnalite = max(-100, min(100, int(val)))
-
-  def _generer_sms_lea(self):
-    self.sms_lea = random.choice([
-        {
-            "texte": "💬 SMS de Léa : « Tu viens me voir après les cours ou tu restes encore sur tes courbes ? »",
-            "oui": "❤️ Aller la voir (+12 Complicité, -12 Énergie)",
-            "non": "📈 Rester sur mes écrans (-12 Complicité, +2% Érudition)",
-        },
-        {
-            "texte": "💬 SMS de Léa : « On révise ensemble ce soir ? Je peux t'aider en français et anglais ! »",
-            "oui": "📚 Réviser à deux (+10 Complicité, +3% Érudition)",
-            "non": "😴 Trop fatigué ce soir (-8 Complicité)",
-        },
-    ])
-
-  def verifier_nouveau_jour(self, bitou):
-    cal = self.info_calendrier()
-    auj = cal["cle_jour"]
-    age = self.calculer_age(bitou)
-
-    if age > self.dernier_age_anniv:
-      self.dernier_age_anniv = age
-      bitou.solde_usd += 500
-      self._set_soc(bitou, self._get_soc(bitou) + 8)
-      self.dernier_message = f"🎂🎉 JOYEUX ANNIVERSAIRE ({age} ans) ! La famille t'offre +500$ !"
-
-    if self.jour_courant != auj:
-      nb_faites = len(self.taches_faites_jour)
-      self.jour_courant = auj
-      self.choix_faits_aujourdhui = 0
-      self.taches_faites_jour = []
-      self.minutes_routine_jour = 0
-      self.reveil_difficile = getattr(self, "veillee_faite", False)
-      self.veillee_faite = False
-      if self.reveil_difficile:
-        self._set_energie(bitou, self._get_energie(bitou) - 15)
-        self.ponctualite = max(10, self.ponctualite - 5)
-      if cal["plan_actif"]:
-        self.taches_faites_jour = ["douche", "dents_matin", "lit", "cafe", "sac", "bureau", "diner", "dents_soir"]
-        self.rigueur = min(100, self.rigueur + 3)
-        self.organisation = min(100, self.organisation + 3)
-        self.sante_buccale = min(100, self.sante_buccale + 10)
-      elif nb_faites < 3:
-        self.hygiene_corporelle = max(10, self.hygiene_corporelle - 10)
-        self.rigueur = max(10, self.rigueur - 4)
-        self.sante_mentale = max(10, self.sante_mentale - 6)
-        bitou.sante = max(10, bitou.sante - 4)
-        self.dernier_message = "⚠️ Journée négligée : -10% Hygiène, -4% Rigueur et moral en baisse !"
-      self.sante_buccale = max(0, self.sante_buccale - 15)
-      if self.sante_buccale < 55 and self.sante_rdv is None:
-        self.sante_rdv = {"type": "dentiste", "boule_ventre": True}
-      if self.peine_coeur > 0:
-        self.peine_coeur = max(0, self.peine_coeur - 10)
-      if self.en_couple:
-        self.complicite = max(0, self.complicite - 5)
-        if self.complicite == 0:
-          self.en_couple = False
-          self.sms_lea = None
-          self.peine_coeur = 100
-          self.sante_mentale = max(10, self.sante_mentale - 15)
-          self.dernier_message = f"💔 {self.nom_partenaire} a rompu car tu la négligeais... Peine de cœur à 100%."
-        elif self.sms_lea is None:
-          self._generer_sms_lea()
-      if self.imprevu_actif is None and random.random() < 0.25:
-        self.generer_imprevu(bitou)
-
-  def etat_agenda(self, bitou):
-    cal = self.info_calendrier()
-    age = self.calculer_age(bitou)
-    if cal["est_we"]:
-      phase = "🌞 Week-end libre (Compétitions, sorties & petits boulots)"
-    elif age >= 18:
-      phase = "💼 Journée active (Études supérieures chez les parents ou Carrière)"
-    elif 8 <= cal["heure"] < 17:
-      classe = {14: "3ème", 15: "Seconde", 16: "Première", 17: "Terminale"}.get(age, "Lycée")
-      phase = f"🏫 Au collège/lycée ({classe}) — Cours en journée"
-    elif 17 <= cal["heure"] < 20:
-      phase = "🎒 Retour des cours (Routine, leçons & devoirs maison)"
-    else:
-      phase = "🌙 Soirée à la maison (Révisions, routine soir & écrans)"
-
-    multi = 1.0 + (self.organisation - 50) * 0.004 + (self.culture * 0.003)
-    if self.sante_mentale < 40:
-      multi -= 0.25
-    if self.sante_rdv and self.sante_rdv.get("boule_ventre"):
-      multi -= 0.20
-    return {
-        "phase": phase,
-        "est_weekend": cal["est_we"],
-        "multi_apprentissage": round(max(0.4, multi), 2),
-        "choix_restants": max(0, self.max_choix_jour - self.choix_faits_aujourdhui),
-        "moyenne_generale": round(sum(self.notes.values()) / max(1, len(self.notes)), 2),
-    }
-
-  def generer_imprevu(self, bitou):
-    self.imprevu_actif = random.choice([
-        {
-            "id": "bagarre",
-            "titre": "🥊 Altercation à la sortie",
-            "desc": "Un provocateur cherche les ennuis devant tout le monde.",
-            "choix": [("🧠 Garder son sang-froid", "calme"), ("👊 Répondre aux poings", "poings")],
-        },
-        {
-            "id": "engueulade",
-            "titre": "🗣️ Engueulade à la maison",
-            "desc": "On lui reproche d'avoir négligé sa chambre et ses tâches.",
-            "choix": [("🤝 S'excuser et ranger", "excuse"), ("😤 Claquer la porte", "claque")],
-        },
-    ])
-
-  def enregistrer_edt(self, bitou, form_data):
-    self.edt_semaine = {}
-    nrj = self._get_energie(bitou)
-    soc = self._get_soc(bitou)
-    g_rig, g_hyg, g_soc, g_erud, g_usd, malus_nuit = 0, 0, 0, 0, 0, 0
-    for d in range(7):
-      m = form_data.get(f"matin_{d}", "routine_full")
-      s = form_data.get(f"soir_{d}", "devoirs")
-      n = form_data.get(f"nuit_{d}", "dormir")
-      self.edt_semaine[str(d)] = {"matin": m, "soir": s, "nuit": n}
-      if m == "routine_full":
-        g_rig += 2
-        g_hyg += 2
-      elif m == "boulot_matin":
-        g_usd += 15
-      elif m == "grasse_mat":
-        g_rig -= 1
-      if s == "devoirs":
-        g_erud += 1
-        for mat in self.notes:
-          self.notes[mat] = min(20.0, round(self.notes[mat] + 0.15, 1))
-      elif s == "sport":
-        g_soc += 2
-        self.sante_mentale = min(100, self.sante_mentale + 2)
-      elif s == "trading":
-        g_erud += 2
-      elif s == "lea" and self.en_couple:
-        self.complicite = min(100, self.complicite + 3)
-      elif s == "boulot":
-        g_usd += 18
-      if n != "dormir":
-        if n == "veillee_code":
-          g_erud += 1
-        elif n == "veillee_amis":
-          g_soc += 2
-        if d < 5:
-          malus_nuit += 1
-    self.rigueur = max(10, min(100, self.rigueur + g_rig))
-    self.organisation = max(10, min(100, self.organisation + g_rig))
-    self.hygiene_corporelle = max(10, min(100, self.hygiene_corporelle + g_hyg))
-    self._set_soc(bitou, soc + g_soc)
-    bitou.connaissances = min(100, bitou.connaissances + g_erud)
-    bitou.solde_usd += g_usd
-    self._set_energie(bitou, nrj - (malus_nuit * 5))
-    self.edt_valide = True
-    try:
-      dt0_edt = datetime.datetime.fromisoformat(self.date_debut)
-      sec_ec = max(0.0, (datetime.datetime.now() - dt0_edt).total_seconds())
-    except Exception:
-      sec_ec = 0.0
-    self.edt_semaine_num = int((sec_ec + (self.jours_experience * 86400.0)) // (7.0 * (7.0 / 365.0) * 86400.0))
-    self.dernier_message = f"📅✅ Emploi du temps validé ! (+{g_rig}% Rigueur, +{g_soc} Soc., +{g_erud}% Érud., +{g_usd}$)"
-
-  def executer_action(self, bitou, action, param=""):
-    self.verifier_nouveau_jour(bitou)
-    nrj = self._get_energie(bitou)
-    soc = self._get_soc(bitou)
-
-    if action == "repos_3d":
-      self._set_energie(bitou, nrj + 25)
-      self.sante_mentale = min(100, self.sante_mentale + 10)
-      self.stress = max(0, getattr(self, "stress", 20) - 12)
-      self.dernier_message = "🛏️ Repos bien mérité : +25% Énergie, +10% Santé Mentale !"
-
-    elif action == "tache_quotidienne":
-      tache_info = next((t for t in TACHES_QUOTIDIENNES if t[0] == param), None)
-      if not tache_info:
-        return
-      tid, nom, mins, _ = tache_info
-      if tid in self.taches_faites_jour:
-        self.dernier_message = f"✅ {nom} est déjà fait pour aujourd'hui !"
-        return
-      ids_ordre = [t[0] for t in TACHES_QUOTIDIENNES]
-      idx_actuel = ids_ordre.index(tid)
-      dans_ordre = all(ids_ordre[i] in self.taches_faites_jour for i in range(idx_actuel))
-      self.taches_faites_jour.append(tid)
-      self.minutes_routine_jour += mins
-      if "dents" in tid:
-        self.sante_buccale = min(100, self.sante_buccale + 12)
-      if tid in ("lit", "bureau", "vetements", "sac"):
-        self.organisation = min(100, self.organisation + 5)
-        self.sante_mentale = min(100, self.sante_mentale + 4)
-      if tid in ("douche", "mains", "ecrans_off"):
-        bitou.sante = min(100, bitou.sante + 3)
-        self.hygiene_corporelle = min(100, self.hygiene_corporelle + 5)
-      if tid in ("cafe", "gouter", "diner"):
-        self._set_energie(bitou, nrj + 10)
-      if dans_ordre and len(self.taches_faites_jour) >= 3:
-        self.ponctualite = min(100, self.ponctualite + 6)
-        self.organisation = min(100, self.organisation + 5)
-        self.dernier_message = f"⏰✨ {nom} fait DANS L'ORDRE ! +6 Ponctualité, +5 Organisation."
-      else:
-        self.dernier_message = f"✅ {nom} ({mins} min) accompli !"
-
-    elif action == "etudier_lecon":
-      mat = param if param in PROGRAMME_3EME else self.lecon_en_cours.get("matiere", "maths")
-      idx = self.chapitres_valides.get(mat, 0)
-      chaps = PROGRAMME_3EME[mat]
-      if idx >= len(chaps):
-        self.dernier_message = f"🎓 Tous les chapitres de {mat.upper()} sont validés !"
-        return
-      if nrj < 12:
-        self.dernier_message = "🥱 Bitou est trop fatigué pour étudier ! Fais une pause."
-        return
-      chap_nom = chaps[idx]
-      if self.lecon_en_cours.get("matiere") == mat and self.lecon_en_cours.get("lecture_faite"):
-        self._set_energie(bitou, nrj - 15)
-        self._set_soc(bitou, soc - 3)
-        self.chapitres_valides[mat] = idx + 1
-        self.lecon_en_cours = {"matiere": mat, "lecture_faite": False}
-        bonus_org = 0.6 if self.organisation >= 65 else 0.0
-        self.notes[mat] = min(20.0, round(self.notes[mat] + 1.2 + bonus_org, 1))
-        bitou.connaissances = min(100, bitou.connaissances + 2)
-        self.jours_experience += 0.25
-        self.dernier_message = f"✍️✅ Exercices réussis sur « {chap_nom} » ! Note {mat.upper()} : {self.notes[mat]}/20."
-      else:
-        self._set_energie(bitou, nrj - 10)
-        self.lecon_en_cours = {"matiere": mat, "lecture_faite": True}
-        self.dernier_message = f"📖 Leçon lue : « {chap_nom} ». Clique encore pour faire les exercices !"
-
-    elif action == "passer_brevet":
-      moy = sum(self.notes.values()) / max(1, len(self.notes))
-      if moy >= 10.0:
-        mention = "Très Bien" if moy >= 16 else ("Bien" if moy >= 14 else ("Assez Bien" if moy >= 12 else "Passable"))
-        self.brevet_obtenu = f"Brevet Mention {mention} ({moy:.1f}/20)"
-        bitou.xp = min(100, bitou.xp + 30)
-        bitou.solde_usd += 100
-        self.reputation = min(100, self.reputation + 15)
-        self.dernier_message = f"🎓🏆 BREVET OBTENU ({mention}, {moy:.1f}/20) ! +100$ de récompense familiale !"
-      else:
-        self.dernier_message = f"📉 Moyenne insuffisante ({moy:.1f}/20). Il faut au moins 10/20 pour le Brevet !"
-
-    elif action == "choisir_voie_18":
-      self.voie_18ans = param
-      self.dernier_message = f"🎯 Voie choisie à 18 ans : {param.replace('_', ' ').title()}."
-
-    elif action == "choisir_carriere":
-      if param in CARRIERES_INFO:
-        self.carriere = param
-        self.dernier_message = f"💼 Carrière choisie : {CARRIERES_INFO[param]['nom']}."
-
-    elif action == "travailler_carriere":
-      if self.carriere in CARRIERES_INFO and nrj >= 15:
-        info = CARRIERES_INFO[self.carriere]
-        gain = int(info["salaire"] * (1 + (self.echelon_carriere - 1) * 0.2))
-        bitou.solde_usd += gain
-        self._set_energie(bitou, nrj - 15)
-        self.stress = min(100, getattr(self, "stress", 20) + 8)
-        self.jours_experience += 0.5
-        self.dernier_message = f"💼 Journée de travail accomplie ({info['nom']}) : +{gain}$ gagnés !"
-
-    elif action == "acheter_plan_auto":
-      mois = int(param) if param in ("1", "2") else 1
-      cout = 100 * mois
-      if bitou.solde_usd >= cout:
-        bitou.solde_usd -= cout
-        self.auto_plan_fin = datetime.datetime.now().timestamp() + (mois * 7 * 86400)
-        self.dernier_message = f"📅 Auto-Planification activée pour {mois} mois !"
-
-    elif action == "veillee_nuit":
-      self.veillee_faite = True
-      if param == "coder":
-        bitou.connaissances = min(100, bitou.connaissances + 4)
-        self.dernier_message = "💻 Veillée Code : +4% Érudition (attention au réveil à 06h00 !)."
-      else:
-        self._set_soc(bitou, soc + 8)
-        self.dernier_message = "🎉 Veillée Amis : +8 Sociabilité (attention au réveil à 06h00 !)."
-
-    elif action == "amour":
-      if param == "rencontre":
-        self.en_couple = True
-        self.complicite = 40
-        self._generer_sms_lea()
-        self.dernier_message = f"❤️ Tu es désormais en couple avec {self.nom_partenaire} !"
-      elif param == "repondre_oui" and self.sms_lea:
-        self.complicite = min(100, self.complicite + 12)
-        self._set_energie(bitou, nrj - 10)
-        bitou.connaissances = min(100, bitou.connaissances + 2)
-        self.sms_lea = None
-        self.dernier_message = "❤️ Moment complice avec Léa (+12 Complicité) !"
-      elif param == "repondre_non" and self.sms_lea:
-        self.complicite = max(0, self.complicite - 10)
-        bitou.connaissances = min(100, bitou.connaissances + 2)
-        self.sms_lea = None
-        self.dernier_message = "📈 Tu as privilégié tes écrans (-10 Complicité)."
-      elif param == "sortie_couple" and bitou.solde_usd >= 15:
-        bitou.solde_usd -= 15
-        self.complicite = min(100, self.complicite + 15)
-        self.sante_mentale = min(100, self.sante_mentale + 10)
-        self.dernier_message = "💑 Sortie romantique réussie (-15$, +15 Complicité) !"
-      elif param == "rupture":
-        self.en_couple = False
-        self.complicite = 0
-        self.sms_lea = None
-        self.peine_coeur = 60
-        self.dernier_message = "💔 Rupture actée."
-
-    elif action == "aller_rdv_sante":
-      self.sante_rdv = None
-      self.sante_buccale = 100
-      self.sante_mentale = min(100, self.sante_mentale + 10)
-      self.dernier_message = "🦷✅ Rendez-vous médical honoré : santé buccale à 100% !"
-
-    elif action == "soin_sante":
-      if param == "psy" and bitou.solde_usd >= 40:
-        bitou.solde_usd -= 40
-        self.sante_mentale = min(100, self.sante_mentale + 25)
-        self.stress = max(0, getattr(self, "stress", 20) - 25)
-        self.peine_coeur = max(0, self.peine_coeur - 30)
-        self.dernier_message = "🧠 Séance bien-être : +25% Santé Mentale, -25% Stress !"
-      elif param == "sport":
-        self._set_energie(bitou, nrj - 10)
-        bitou.sante = min(100, bitou.sante + 12)
-        self.stress = max(0, getattr(self, "stress", 20) - 15)
-        self.dernier_message = "🏃 Séance de sport : +12% Santé Physique, -15% Stress !"
-
-    elif action == "resoudre_imprevu" and self.imprevu_actif:
-      if param in ("calme", "excuse"):
-        self.reputation = min(100, self.reputation + 8)
-        self.sante_mentale = min(100, self.sante_mentale + 5)
-        self.dernier_message = "🧠 Sang-froid exemplaire : +8 Réputation !"
-      else:
-        self.reputation = max(0, self.reputation - 10)
-        bitou.sante = max(10, bitou.sante - 10)
-        self.dernier_message = "💥 Réaction impulsive : -10 Réputation, -10 Santé."
-      self.imprevu_actif = None
-
-    elif action == "acheter_shop" and param in ARTICLES_SHOP:
-      art = ARTICLES_SHOP[param]
-      achetes = getattr(self, "articles_achetes", [])
-      if param not in achetes and bitou.solde_usd >= art["cout"]:
-        bitou.solde_usd -= art["cout"]
-        achetes.append(param)
-        self.articles_achetes = achetes
-        self.reputation = min(100, self.reputation + 10)
-        self.sante_mentale = min(100, self.sante_mentale + 10)
-        self.dernier_message = f"🛍️ Achat effectué : {art['nom']} !"
-
-    elif action == "transmettre_dynastie":
-      age = self.calculer_age(bitou)
-      if age >= 25 or bitou.niveau >= 10:
-        cap = round(bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd, 2)
-        self.ancetres = getattr(self, "ancetres", [])
-        self.ancetres.insert(0, f"Gén.{getattr(self, 'generation', 1)} — Bitou ({age} ans, Niv.{bitou.niveau}, {cap:,.0f}$)")
-        self.generation = getattr(self, "generation", 1) + 1
-        self.heritage_cumule = getattr(self, "heritage_cumule", 0.0) + cap
-        bitou.solde_usd = max(1000.0, round(cap * 0.6, 2))
-        bitou.solde_btc = 0.0
-        bitou.niveau = 1
-        bitou.xp = 0
-        self.date_debut = str(datetime.date.today())
-        self.jours_experience = 0.0
-        self.dernier_age_anniv = 14
-        self.dernier_message = f"🌳 Héritage transmis à la Génération {self.generation} avec {bitou.solde_usd:,.0f}$ !"
-
-  def generer_html_vie(self, bitou):
-    ag = self.etat_agenda(bitou)
-    age = self.calculer_age(bitou)
-    taches_html = ""
-    for tid, nom, mins, _ in TACHES_QUOTIDIENNES:
-      fait = tid in self.taches_faites_jour
-      bg = "rgba(16,185,129,0.2)" if fait else "#0f172a"
-      brd = "#10b981" if fait else "#334155"
-      taches_html += (
-          f"<form action='/vie/tache_quotidienne/{tid}' method='post' style='display:inline-block;margin:2px;'>"
-          f"<button type='submit' {'disabled' if fait else ''} style='padding:5px 8px;border-radius:7px;"
-          f"background:{bg};color:{'#6ee7b7' if fait else '#e2e8f0'};border:1px solid {brd};font-size:11px;cursor:pointer;'>"
-          f"{'✅ ' if fait else ''}{nom} ({mins}m)</button></form>"
-      )
-    mat_html = ""
-    for m, chaps in PROGRAMME_3EME.items():
-      idx = self.chapitres_valides.get(m, 0)
-      note = self.notes.get(m, 11.0)
-      chap_txt = chaps[idx] if idx < len(chaps) else "🎉 Programme terminé !"
-      etape = "✍️ Faire les exercices" if (self.lecon_en_cours.get("matiere") == m and self.lecon_en_cours.get("lecture_faite")) else "📖 Lire la leçon"
-      mat_html += (
-          "<div style='padding:8px;margin-bottom:6px;background:#0f172a;border-radius:8px;border:1px solid #334155;'>"
-          f"<div style='display:flex;justify-content:space-between;font-size:12px;'><b>{m.upper()}</b><span>Note : <b>{note}/20</b> ({idx}/{len(chaps)})</span></div>"
-          f"<div style='font-size:11px;color:#94a3b8;margin:4px 0;'>{chap_txt}</div>"
-          f"<form action='/vie/etudier_lecon/{m}' method='post' style='margin:0;'>"
-          f"<button type='submit' style='padding:5px 10px;border-radius:6px;border:none;background:#0284c7;color:white;font-size:11px;'>{etape}</button></form></div>"
-      )
-    car_html = ""
-    if age >= 18:
-      car_html += "<div class='card'><h3>🎓 Orientation & Carrières (18+ ans)</h3>"
-      if not self.voie_18ans:
-        car_html += (
-            "<form action='/vie/choisir_voie_18/etudes_parents' method='post' style='margin-bottom:6px;'>"
-            "<button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#7c3aed;color:white;border:none;'>🎓 Études Supérieures chez les Parents</button></form>"
-            "<form action='/vie/choisir_voie_18/vie_active' method='post'>"
-            "<button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#059669;color:white;border:none;'>💼 Entrer dans la Vie Active</button></form>"
-        )
-      for cid, info in CARRIERES_INFO.items():
-        car_html += (
-            f"<form action='/vie/choisir_carriere/{cid}' method='post' style='margin-top:6px;'>"
-            "<button type='submit' style='width:100%;padding:7px;border-radius:8px;background:#1e293b;color:white;border:1px solid #475569;text-align:left;font-size:12px;'>"
-            f"{info['nom']} — {info['salaire']}$/j ({info['req']})</button></form>"
-        )
-      if self.carriere:
-        car_html += (
-            "<form action='/vie/travailler_carriere' method='post' style='margin-top:8px;'>"
-            "<button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#d97706;color:white;border:none;font-weight:bold;'>💼 Aller travailler aujourd'hui</button></form>"
-        )
-      car_html += "</div>"
-
-    cal = self.info_calendrier()
-    jours_c = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
-    cols_h = "".join(f"<th style='padding:4px;background:#1e293b;border:1px solid #334155;'>{j}</th>" for j in jours_c)
-    row_m, row_s, row_n = "", "", ""
-    for d in range(7):
-      cur = self.edt_semaine.get(str(d), {})
-      vm, vs, vn = cur.get("matin", "routine_full"), cur.get("soir", "devoirs"), cur.get("nuit", "dormir")
-      st_sel = "background:#0f172a;color:white;border:1px solid #475569;font-size:10px;padding:3px;border-radius:4px;width:74px;"
-      row_m += f"<td style='padding:3px;border:1px solid #334155;'><select name='matin_{d}' style='{st_sel}'><option value='routine_full' {'selected' if vm=='routine_full' else ''}>🚿 Routine</option><option value='grasse_mat' {'selected' if vm=='grasse_mat' else ''}>😴 Grasse mat</option><option value='boulot_matin' {'selected' if vm=='boulot_matin' else ''}>💵 Job (+15$)</option></select></td>"
-      row_s += f"<td style='padding:3px;border:1px solid #334155;'><select name='soir_{d}' style='{st_sel}'><option value='devoirs' {'selected' if vs=='devoirs' else ''}>📚 Leçons</option><option value='sport' {'selected' if vs=='sport' else ''}>⚽ Sport</option><option value='trading' {'selected' if vs=='trading' else ''}>📈 Trading</option><option value='lea' {'selected' if vs=='lea' else ''}>❤️ Léa</option><option value='boulot' {'selected' if vs=='boulot' else ''}>💼 Job (+18$)</option></select></td>"
-      row_n += f"<td style='padding:3px;border:1px solid #334155;'><select name='nuit_{d}' style='{st_sel}'><option value='dormir' {'selected' if vn=='dormir' else ''}>🛌 Dormir</option><option value='veillee_code' {'selected' if vn=='veillee_code' else ''}>🌙 Code</option><option value='veillee_amis' {'selected' if vn=='veillee_amis' else ''}>🎉 Amis</option></select></td>"
-
-    brevet_badge = f"<div style='margin:6px 0;color:#4ade80;font-weight:bold;font-size:12px;'>🏅 {self.brevet_obtenu}</div>" if self.brevet_obtenu else ""
-    return (
-        "<div class='card' id='zone-edt'><h3>📊 Emploi du Temps Hebdomadaire (Lun → Dim)</h3>"
-        "<div style='overflow-x:auto;'><table style='width:100%;border-collapse:collapse;font-size:11px;text-align:center;'>"
-        f"<tr><th style='padding:4px;background:#0f172a;border:1px solid #334155;'>Créneau</th>{cols_h}</tr>"
-        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌅 Matin</td>{row_m}</tr>"
-        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌆 Soir</td>{row_s}</tr>"
-        f"<tr><td style='padding:4px;font-weight:bold;border:1px solid #334155;'>🌙 Nuit</td>{row_n}</tr>"
-        "</table></div>"
-        "<button type='button' onclick=\"var fd=new URLSearchParams();document.querySelectorAll('#zone-edt select').forEach(function(s){fd.append(s.name,s.value);});fetch('/vie/valider_edt',{method:'POST',body:fd}).then(function(){window.location.href='/?tab=vie';});\" style='width:100%;margin-top:8px;padding:10px;background:#10b981;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;'>✅ Valider mon Emploi du Temps</button></div>"
-        "<div class='card'><h3>🗓️ Semainier & Routine Quotidienne</h3>"
-        f"<p style='font-size:12px;color:#a7f3d0;font-weight:bold;'>{cal['texte']} • {age} ans</p>"
-        f"<p style='font-size:12px;'>📏 Rigueur : <b>{self.rigueur}%</b> | 🧼 Hygiène : <b>{self.hygiene_corporelle}%</b> | 🦷 Dents : <b>{self.sante_buccale}%</b> | ⏰ Ponctualité : <b>{self.ponctualite}%</b></p>"
-        "<div style='display:flex;gap:6px;margin-bottom:8px;'>"
-        "<form action='/vie/acheter_plan_auto/1' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#0369a1;color:white;border:none;font-size:11px;'>📅 Auto 1 mois (100$)</button></form>"
-        "<form action='/vie/acheter_plan_auto/2' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:6px;border-radius:6px;background:#4338ca;color:white;border:none;font-size:11px;'>📅 Auto 2 mois (200$)</button></form></div>"
-        f"<div>{taches_html}</div></div>"
-        f"<div class='card'><h3>📚 Programme Officiel 3ème (Moyenne : {ag['moyenne_generale']}/20)</h3>{mat_html}{brevet_badge}"
-        "<form action='/vie/passer_brevet' method='post' style='margin-top:8px;'><button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#16a34a;color:white;border:none;font-weight:bold;'>🎓 Passer l'Examen du Brevet</button></form></div>"
-        f"{car_html}"
-    )
-
-  def generer_html_caractere(self, bitou):
-    att_html = "".join(
-        f"<div style='margin-bottom:6px;font-size:12px;'><div style='display:flex;justify-content:space-between;'><span>{k.capitalize()}</span><b>{v}%</b></div>"
-        f"<div style='background:#0f172a;height:7px;border-radius:4px;'><div style='background:#38bdf8;width:{v}%;height:7px;border-radius:4px;'></div></div></div>"
-        for k, v in self.attitudes.items()
-    )
-    lea_html = "<div class='card'><h3>❤️ Vie Sentimentale & Léa</h3>"
-    if self.en_couple:
-      lea_html += f"<p style='font-size:12px;'>En couple avec <b>{self.nom_partenaire}</b> — Complicité : <b>{self.complicite}%</b></p>"
-      if self.sms_lea:
-        lea_html += (
-            f"<div style='background:#1e1b4b;padding:10px;border-radius:8px;border:1px solid #6366f1;margin-bottom:8px;'><p style='font-size:12px;margin-bottom:8px;'>{self.sms_lea['texte']}</p>"
-            f"<form action='/vie/amour/repondre_oui' method='post' style='margin-bottom:5px;'><button type='submit' style='width:100%;padding:7px;border-radius:6px;background:#16a34a;color:white;border:none;font-size:11px;'>{self.sms_lea['oui']}</button></form>"
-            f"<form action='/vie/amour/repondre_non' method='post'><button type='submit' style='width:100%;padding:7px;border-radius:6px;background:#dc2626;color:white;border:none;font-size:11px;'>{self.sms_lea['non']}</button></form></div>"
-        )
-      lea_html += (
-          "<form action='/vie/amour/sortie_couple' method='post' style='margin-bottom:6px;'><button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#db2777;color:white;border:none;'>💑 Sortie romantique (-15$, +15 Complicité)</button></form>"
-          "<form action='/vie/amour/rupture' method='post'><button type='submit' style='width:100%;padding:7px;border-radius:8px;background:#334155;color:#fca5a5;border:none;font-size:11px;'>💔 Rompre</button></form>"
-      )
-    else:
-      lea_html += (
-          f"<p style='font-size:12px;color:#94a3b8;'>Célibataire (Peine de cœur : {self.peine_coeur}%)</p>"
-          "<form action='/vie/amour/rencontre' method='post'><button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#e11d48;color:white;border:none;'>❤️ Sortir avec Léa</button></form>"
-      )
-    lea_html += "</div>"
-    return f"<div class='card'><h3>💭 État d'Esprit & Humeur</h3><p style='font-size:12px;color:#fbbf24;'>« {self.dernier_message} »</p></div>{lea_html}<div class='card'><h3>🎭 Jauges de Caractère</h3>{att_html}</div>"
-
-  def generer_html_shopping(self, bitou):
-    achetes = getattr(self, "articles_achetes", [])
-    cartes = ""
-    for aid, info in ARTICLES_SHOP.items():
-      deja = aid in achetes
-      cartes += (
-          "<div style='padding:10px;background:#0f172a;border-radius:10px;border:1px solid #334155;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;'>"
-          f"<div><span style='font-size:10px;color:#38bdf8;font-weight:bold;'>{info['cat']}</span><br><b>{info['nom']}</b><br><small style='color:#94a3b8;'>{info['bonus']}</small></div>"
-          f"<form action='/vie/acheter_shop/{aid}' method='post' style='margin:0;'>"
-          f"<button type='submit' {'disabled' if deja or bitou.solde_usd < info['cout'] else ''} style='padding:8px 12px;border-radius:8px;background:{'#10b981' if deja else '#0284c7'};color:white;border:none;font-size:12px;font-weight:bold;'>{'✅ Acquis' if deja else str(info['cout']) + '$'}</button></form></div>"
-      )
-    return f"<div class='card'><h3>🛍️ Boutique Tech, Mode & Passions</h3><p style='font-size:12px;color:#94a3b8;'>Équipe Bitou pour améliorer sa réputation, son organisation et son équilibre mental.</p>{cartes}</div>"
-
-  def generer_html_sante(self, bitou):
-    stress = getattr(self, "stress", 20)
-    rdv_bloc = "<form action='/vie/aller_rdv_sante' method='post' style='margin-bottom:8px;'><button type='submit' style='width:100%;padding:8px;border-radius:8px;background:#f59e0b;color:black;border:none;font-weight:bold;'>🦷 Honorer le RDV Dentiste</button></form>" if self.sante_rdv else ""
-    return (
-        "<div class='card'><h3>🩺 Bilan Santé Mentale & Physique</h3>"
-        f"<p style='font-size:12px;'>❤️ Santé Physique : <b>{bitou.sante}%</b> | 🧠 Santé Mentale : <b>{self.sante_mentale}%</b></p>"
-        f"<p style='font-size:12px;'>😰 Stress : <b>{stress}%</b> | 🦷 Hygiène Buccale : <b>{self.sante_buccale}%</b> | 💔 Peine de cœur : <b>{self.peine_coeur}%</b></p>"
-        f"{rdv_bloc}"
-        "<div style='display:flex;gap:8px;'>"
-        "<form action='/vie/soin_sante/sport' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#10b981;color:white;border:none;font-size:12px;'>🏃 Sport (-10 Énergie, +12 Santé)</button></form>"
-        "<form action='/vie/soin_sante/psy' method='post' style='flex:1;margin:0;'><button type='submit' style='width:100%;padding:9px;border-radius:8px;background:#7c3aed;color:white;border:none;font-size:12px;'>🧠 Thérapie (40$, +25 Mental)</button></form>"
-        "</div></div>"
-    )
-
-  def generer_html_dynastie(self, bitou):
-    age = self.calculer_age(bitou)
-    gen = getattr(self, "generation", 1)
-    herit = getattr(self, "heritage_cumule", 0.0)
-    ancetres = getattr(self, "ancetres", [])
-    liste_anc = "".join(f"<div style='padding:6px;background:#0f172a;border-radius:6px;margin-bottom:4px;font-size:12px;'>{a}</div>" for a in ancetres) or "<p style='font-size:12px;color:#94a3b8;'>Aucun ancêtre enregistré pour le moment.</p>"
-    dis = "" if (age >= 25 or bitou.niveau >= 10) else "disabled"
-    return (
-        "<div class='card'><h3>🌳 Dynastie & Héritage Familial</h3>"
-        f"<p style='font-size:12px;'>👑 Génération actuelle : <b>Génération {gen}</b> ({age} ans) | 💰 Patrimoine transmis cumulé : <b>{herit:,.2f} $</b></p>"
-        "<p style='font-size:11px;color:#94a3b8;'>Disponible dès 25 ans ou Niveau 10 : transmet 60% de ton capital total à ton héritier qui redémarre à 14 ans.</p>"
-        f"<form action='/vie/transmettre_dynastie' method='post' style='margin-bottom:12px;'><button type='submit' {dis} style='width:100%;padding:10px;border-radius:8px;background:#d97706;color:white;border:none;font-weight:bold;'>👑 Transmettre l'Héritage à la Génération {gen + 1}</button></form>"
-        f"<h4 style='font-size:13px;margin:0 0 6px 0;'>📜 Lignée des Générations</h4>{liste_anc}</div>"
-    )
-
-
-      
+        "jour": self.p.jour,
+        "s": self.p.s,
+        "traits": self.p.traits,
+        "statuts": self.p.statuts,
+    
