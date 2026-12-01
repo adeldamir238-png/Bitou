@@ -2,7 +2,8 @@ def generer_html_scene_3d(bitou=None):
   solde = f"{bitou.solde_usd:,.2f} $" if bitou else "1 000.00 $"
   prix = f"{bitou.prix_btc:,.0f} $" if (bitou and bitou.prix_btc > 0) else "En direct"
   age = bitou.vie.calculer_age(bitou) if bitou else 14
-  moyenne = round(sum(bitou.vie.notes.values()) / max(1, len(bitou.vie.notes)), 1) if bitou else 11.5
+  moyenne = round(bitou.vie.score_brevet() / 5.0, 1) if bitou else 11.5
+
 
   html = """
 <div id="wrap-3d" style="position:relative;width:100%;height:480px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at top,#1e293b,#090d16);border:1px solid rgba(56,189,248,0.35);">
