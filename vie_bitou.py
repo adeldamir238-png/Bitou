@@ -265,6 +265,80 @@ def act_travailler(p):
   p.change("energie", -18, "Petit boulot"); p.change("stress", 3, "Petit boulot")
   p.change("hygiene", -4, "Petit boulot"); p.change("confiance", 0.7, "Petit boulot")
   p.change("sens", 0.5, "Petit boulot"); p.change("plaisir", -1, "Petit boulot")
+  p.change("plaisir", -1, "Petit boulot")
+  return "Tu fais du baby-sitting."
+
+
+def act_aider_famille(p):
+  p.change("famille", 5, "Coup de main"); p.change("mental", 2, "Coup de main")
+  p.change("energie", -7, "Coup de main"); p.change("sens", 1, "Coup de main")
+  p.change("reputation", 0.3, "Coup de main"); p.change("confort", 1, "Maison tenue")
+  return "Tu aides ta famille."
+
+
+def act_jouer(p):
+  p.change("plaisir", 7, "Jeux video"); p.change("ecrans", 5, "Jeux video")
+  p.change("stress", -4, "Jeux video"); p.change("mental", 2, "Jeux video")
+  p.change("energie", -4, "Jeux video"); p.change("motivation", -0.5, "Jeux video")
+  p.change("amis", 0.5, "Partie en ligne")
+  return "Tu joues aux jeux video."
+
+
+def act_sortir(p):
+  p.depenser(8, "soiree")
+  p.change("plaisir", 6, "Soiree"); p.change("amis", 4, "Soiree")
+  p.change("social", 0.5, "Soiree"); p.change("mental", 3, "Soiree")
+  p.change("stress", -3, "Soiree"); p.change("energie", -15, "Soiree")
+  p.change("reputation", 0.5, "Soiree"); p.change("hygiene", -3, "Soiree")
+  p.differe(1, "energie", -10, "Lendemain de soiree")
+  return "Tu sors."
+
+
+def act_lire(p):
+  p.change("intellect", 0.5, "Lecture"); p.change("creativite", 0.4, "Lecture")
+  p.change("niveau", 0.8 * p.efficacite() * 2, "Lecture"); p.change("stress", -3, "Lecture")
+  p.change("mental", 2, "Lecture"); p.change("plaisir", 1.5, "Lecture")
+  p.change("sens", 0.5, "Lecture"); p.change("energie", -4, "Lecture")
+  p.change("ecrans", -3, "Lecture")
+  return "Tu lis."
+
+
+def act_medecin(p):
+  p.depenser(15, "consultation")
+  p.change("sante", 4, "Soins"); p.change("immunite", 4, "Soins")
+  p.change("stress", -1, "Rassure medecin")
+  for nom in ("malade", "blesse", "burnout", "deprime"):
+    if p.statuts.get(nom, 0) > 0:
+      p.statuts[nom] = 0 if nom == "malade" else max(0, p.statuts[nom] - 3)
+  return "Tu consultes un medecin."
+
+
+def act_creer(p):
+  p.change("creativite", 1.2, "Creation"); p.change("sens", 1.2, "Creation")
+  p.change("plaisir", 4, "Creation"); p.change("stress", -3, "Creation")
+  p.change("mental", 2.5, "Creation"); p.change("energie", -8, "Creation")
+  p.change("confiance", 0.7, "Creation")
+  return "Tu dessines, ecris ou joues de la musique."
+
+
+def act_rembourser(p):
+  m = min(p.v("argent"), p.v("dettes"), 20)
+  if m <= 0:
+    return "Rien a rembourser."
+  p.change("argent", -m, "Remboursement", brut=True)
+  p.change("dettes", -m, "Remboursement", brut=True)
+  p.change("stress", -1.5, "Dette allegee"); p.change("sens", 0.5, "Tu assumes tes dettes")
+  return f"Tu rembourses {m:.0f}$."
+
+
+ACTIONS = {
+    "etudier": act_etudier, "sport": act_sport, "socialiser": act_socialiser,
+    "se_reposer": act_se_reposer, "se_laver": act_se_laver, "manger_sain": act_manger_sain,
+    "fast_food": act_fast_food, "travailler": act_travailler, "aider_famille": act_aider_famille,
+    "jouer": act_jouer, "sortir": act_sortir, "lire": act_lire,
+    "medecin": act_medecin, "creer": act_creer, "rembourser": act_rembourser,
+}
+
 # --- MOTEUR DE REGLES (38 cercles vicieux / vertueux) ---
 BONUS = 0.5
 Regle = namedtuple("Regle", "id force cause effets")
