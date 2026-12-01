@@ -556,7 +556,8 @@ class MoteurVie:
   def reinitialiser(self):
     self.p = Perso("Bitou")
     self.actions_faites_jour = 0
-    self.dernier_message = "Jour 1 (Lundi, Hiver) : Bitou démarre ses 84 jours jusqu'au Brevet !"
+    self.dernier_message = "Jour 1 (Lundi, Hiver) : Bitou démarre ses 7 jours jusqu'au Brevet !"
+      
     self.derniers_evenements = []
     self.dilemme_actif = False
     self.en_couple = False
