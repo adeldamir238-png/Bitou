@@ -51,7 +51,10 @@ ACTIONS_META = {
     "se_laver": ("🚿 Douche", "Corps"),
     "manger_sain": ("🥗 Repas sain (3$)", "Corps"),
     "fast_food": ("🍔 Fast-food (2$)", "Corps"),
-    "travailler": ("💼 Petit boulot", "Argent"),
+    "boulot_voisine": ("👶 Baby-sitting voisine (+12$)", "Argent"),
+    "boulot_jardin": ("🌱 Jardinage voisin (+15$)", "Argent"),
+    "boulot_cours": ("📐 Soutien scolaire (+10$)", "Argent"),
+    
     "aider_famille": ("🏠 Aider famille", "Social"),
     "jouer": ("🎮 Jeux vidéo", "Mental"),
     "sortir": ("🎉 Sortir (8$)", "Social"),
