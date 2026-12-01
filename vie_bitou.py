@@ -270,6 +270,32 @@ def act_travailler(p):
   p.change("sens", 0.5, "Petit boulot"); p.change("plaisir", -1, "Petit boulot")
   p.change("plaisir", -1, "Petit boulot")
   return "Tu fais du baby-sitting."
+def act_boulot_voisine(p):
+  if p.v("energie") < 20:
+    return "Trop fatigué pour garder les enfants de la voisine."
+  p.change("argent", 12 * (0.6 + 0.4 * p.efficacite()), "Baby-sitting voisine", brut=True)
+  p.change("social", 0.5, "Baby-sitting"); p.change("energie", -14, "Baby-sitting")
+  p.change("confiance", 0.8, "Voisine satisfaite"); p.change("sens", 0.6, "Responsabilité")
+  return "👶 Tu gardes les enfants de Mme Martin (+12$)."
+
+
+def act_boulot_jardin(p):
+  if p.v("energie") < 25:
+    return "Trop fatigué pour le jardinage."
+  p.change("argent", 15, "Jardinage voisin", brut=True)
+  p.change("forme", 1.5, "Jardinage"); p.change("physique", 0.5, "Jardinage")
+  p.change("energie", -20, "Jardinage"); p.change("hygiene", -10, "Jardinage")
+  return "🌱 Tu tonds la pelouse du voisin (+15$)."
+
+
+def act_boulot_cours(p):
+  if p.v("niveau") < 50:
+    return "Niveau scolaire insuffisant (50 requis) pour donner des cours."
+  p.change("argent", 10, "Soutien scolaire", brut=True)
+  p.change("intellect", 0.6, "Soutien scolaire"); p.change("profs", 0.5, "Soutien scolaire")
+  p.change("energie", -10, "Soutien scolaire")
+  return "📐 Tu donnes un cours de soutien (+10$)."
+
 
 
 def act_aider_famille(p):
