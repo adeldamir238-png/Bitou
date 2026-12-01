@@ -865,7 +865,7 @@ def route_choisir_carriere(cid):
     bitou.vie.carriere = cid
     bitou.derniere_action = f"🎓 Nouvelle carrière : {CARRIERES[cid]['nom']}"
     bitou.sauvegarder_memoire()
-  return redirect("/#tab-vie")
+  return redirect("/#tab-carrieres")
 
     
 @app.route("/")
