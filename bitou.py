@@ -301,16 +301,16 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             
       
             
-            self.epargne_usd = float(blob.get("epargne_usd", 0.0))
-            self.dette_usd = float(blob.get("dette_usd", 0.0))
-            self.biens_acquis = blob.get("biens_acquis", [])
-            self.livres_acquis = blob.get("livres_acquis", [])
-            self.bible_regles = blob.get("bible_regles", [])
-            self.personnalite = int(blob.get("personnalite", 0))
-            self.connaissances = int(blob.get("connaissances", 10))
-            self.archetype = blob.get("archetype", "audacieux")
-            self.ouverture_active = blob.get("ouverture_active", "carokann")
-            self.ouvertures_debloquees = blob.get("ouvertures_debloquees", ["carokann"])
+                self.epargne_usd = float(blob.get("epargne_usd", 0.0))
+                self.dette_usd = float(blob.get("dette_usd", 0.0))
+                self.biens_acquis = blob.get("biens_acquis", [])
+                self.livres_acquis = blob.get("livres_acquis", [])
+                self.bible_regles = blob.get("bible_regles", [])
+                self.personnalite = int(blob.get("personnalite", 0))
+                self.connaissances = int(blob.get("connaissances", 10))
+                self.archetype = blob.get("archetype", "audacieux")
+                self.ouverture_active = blob.get("ouverture_active", "carokann")
+                self.ouvertures_debloquees = blob.get("ouvertures_debloquees", ["carokann"])
         except Exception:
             self.regles_apprises = raw_regles
         elif raw_regles:
