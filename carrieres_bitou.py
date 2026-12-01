@@ -143,7 +143,7 @@ def generer_html_carrieres(bitou, carriere_actuelle):
 
   return (
       "<div class='card' style='border-color:#f59e0b;'>"
-      f"<h3>🎓 Orientation Post-3ème (Jour {jour}/84 • Brevet actuel : {brevet:.1f}/100)</h3>"
+      f"<h3>🎓 Orientation Post-3ème (Jour {jour}/7 • Brevet actuel : {brevet:.1f}/100)</h3>"
       "<p style='font-size:12px;color:#cbd5e1;'>Atteins le Jour 7 (Brevet) et développe tes compétences pour débloquer l'une des 11 carrières !</p>"
       f"{cartes}</div>"
 )
