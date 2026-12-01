@@ -857,6 +857,16 @@ def route_ado_perk(pid):
   bitou.derniere_action = msg
   bitou.sauvegarder_memoire()
   return redirect("/#tab-shopping")
+@app.route("/vie/choisir_carriere/<cid>", methods=["POST"])
+def route_choisir_carriere(cid):
+  from carrieres_bitou import CARRIERES, verifier_eligibilite
+  ok, msg = verifier_eligibilite(bitou, cid)
+  if ok and bitou.vie.p.jour >= 84:
+    bitou.vie.carriere = cid
+    bitou.derniere_action = f"🎓 Nouvelle carrière : {CARRIERES[cid]['nom']}"
+    bitou.sauvegarder_memoire()
+  return redirect("/#tab-vie")
+
     
 @app.route("/")
 def accueil():
