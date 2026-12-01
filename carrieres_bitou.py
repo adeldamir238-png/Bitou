@@ -130,21 +130,21 @@ def generer_html_carrieres(bitou, carriere_actuelle):
   cartes = ""
   for cid, c in CARRIERES.items():
     ok, raison = verifier_eligibilite(bitou, cid)
-    dis = "" if (ok and jour >= 84) else "disabled"
-    etat = "✅ Débloqué (Fin de 3ème)" if (ok and jour >= 84) else (f"🔓 Prêt pour le Jour 84" if ok else f"🔒 {raison}")
+    dis = "" if (ok and jour >= 7) else "disabled"
+    etat = "✅ Débloqué (Fin de 3ème)" if (ok and jour >= 7) else (f"🔓 Prêt pour le Jour 7" if ok else f"🔒 {raison}")
     cartes += (
         "<div style='padding:10px;background:#0f172a;border-radius:10px;border:1px solid #334155;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;'>"
         f"<div><strong style='font-size:13px;'>{c['nom']}</strong> <span class='hud-pill' style='color:#4ade80;'>{c['salaire']} $/mois</span>"
         f"<div style='font-size:11px;color:#94a3b8;margin-top:3px;'>{c['bonus_desc']}</div>"
         f"<div style='font-size:10px;color:{'#4ade80' if ok else '#f87171'};margin-top:2px;'>{etat}</div></div>"
         f"<form method='POST' action='/vie/choisir_carriere/{cid}' style='margin:0;'>"
-        f"<button type='submit' {dis} style='padding:8px 12px;font-size:11px;background:{'#10b981' if (ok and jour >= 84) else '#334155'};'>Choisir</button></form></div>"
+        f"<button type='submit' {dis} style='padding:8px 12px;font-size:11px;background:{'#10b981' if (ok and jour >= 7) else '#334155'};'>Choisir</button></form></div>"
     )
 
   return (
       "<div class='card' style='border-color:#f59e0b;'>"
       f"<h3>🎓 Orientation Post-3ème (Jour {jour}/84 • Brevet actuel : {brevet:.1f}/100)</h3>"
-      "<p style='font-size:12px;color:#cbd5e1;'>Atteins le Jour 84 (Brevet) et développe tes compétences pour débloquer l'une des 11 carrières !</p>"
+      "<p style='font-size:12px;color:#cbd5e1;'>Atteins le Jour 7 (Brevet) et développe tes compétences pour débloquer l'une des 11 carrières !</p>"
       f"{cartes}</div>"
 )
   
