@@ -311,7 +311,7 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                 self.archetype = blob.get("archetype", "audacieux")
                 self.ouverture_active = blob.get("ouverture_active", "carokann")
                 self.ouvertures_debloquees = blob.get("ouvertures_debloquees", ["carokann"])
-        except Exception:
+            except Exception:
             self.regles_apprises = raw_regles
         elif raw_regles:
           self.regles_apprises = str(raw_regles)
