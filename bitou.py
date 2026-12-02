@@ -971,6 +971,8 @@ def accueil():
       biens=BIENS_VIE,
       html_scene_3d=generer_html_scene_3d(bitou),
       html_vie=bitou.agenda.generer_html_agenda(bitou, int(request.args.get("j_ag", 0))) + bitou.vie.generer_html_vie(bitou),
+      html_carrieres=generer_html_carrieres(bitou, bitou.vie.carriere),
+      
       
       html_caractere=bitou.vie.generer_html_caractere(bitou),
       html_shopping=bitou.vie.generer_html_shopping(bitou),
