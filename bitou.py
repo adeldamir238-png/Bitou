@@ -7,6 +7,8 @@ from vie_bitou import MoteurVie
 from scene_3d import generer_html_scene_3d
 from ado_moteur import MoteurAdo, JOURS_PROTECTION
 from agenda_ui import GestionnaireAgenda
+from carrieres_bitou import generer_html_carrieres
+
 
 
 
