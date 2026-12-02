@@ -644,8 +644,9 @@ def manifest():
 
 @app.route("/ping")
 def ping():
-  bitou.executer_cycle_si_pret()
-  return "OK", 200
+    bitou.sauvegarder_memoire()
+    return "OK", 200
+    
 
 
 @app.route("/forcer_cycle", methods=["POST"])
