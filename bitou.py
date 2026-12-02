@@ -605,6 +605,9 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
 
 
 bitou = Bitou()
+from api_3d import enregistrer_api
+enregistrer_api(app, lambda: bitou)
+
 
 
 def boucle_autonome():
