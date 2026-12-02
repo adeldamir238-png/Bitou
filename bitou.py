@@ -972,8 +972,18 @@ def accueil():
       lieux=LIEUX_DETENTE,
       biens=BIENS_VIE,
       html_scene_3d=generer_html_scene_3d(bitou),
-      html_vie=bitou.agenda.generer_html_agenda(bitou, int(request.args.get("j_ag", 0))) + bitou.vie.generer_html_vie(bitou),
+      html_vie=(
+          f"<div class='card' style='border-color:#a855f7;margin-bottom:10px;'>"
+          f"<div style='display:flex;justify-content:space-between;align-items:center;'>"
+          f"<span>🎓 <b>Projection Brevet :</b> <b style='color:#4ade80;'>{bitou.vie.score_brevet():.1f}/100</b></span>"
+          f"<span style='font-size:11px;color:#94a3b8;'>Efficacité : {int(bitou.vie.p.efficacite()*100)}% • Bien-être : {bitou.vie.p.bien_etre():.1f}/100</span>"
+          f"</div></div>"
+          + bitou.agenda.generer_html_agenda(bitou, int(request.args.get("j_ag", 0)))
+      ),
+      
       html_carrieres=generer_html_carrieres(bitou, bitou.vie.carriere),
+      
+      
       
       
       html_caractere=bitou.vie.generer_html_caractere(bitou),
