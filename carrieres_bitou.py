@@ -257,4 +257,14 @@ def generer_html_carrieres(bitou, carriere_actuelle):
         f"<div style='font-size:11px;color:#94a3b8;margin-top:3px;'>{c['bonus_desc']}</div>"
         f"<div style='font-size:10px;color:{'#4ade80' if ok else '#f87171'};margin-top:2px;'>{etat}</div></div>"
         f"<form method='POST' action='/vie/choisir_carriere/{cid}' style='margin:0;'>"
+                f"<button type='submit' {dis} style='padding:8px 12px;font-size:11px;background:{'#10b981' if (ok and jour >= 7) else '#334155'};'>S'inscrire</button></form></div>"
+    )
+
+   return (
+       "<div class='card' style='border-color:#f59e0b;'>"
+       f"<h3>🎓 Orientation Post-3ème • Choix des Études (Jour {jour}/7 • Brevet : {brevet:.1f}/100)</h3>"
+      "<p style='font-size:12px;color:#cbd5e1;'>Après le Brevet (Jour 7), inscris Bitou dans la filière d'études de son futur métier (17 carrières) !</p>"
+       f"{cartes}</div>"
+   )
+    
       
