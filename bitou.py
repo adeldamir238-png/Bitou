@@ -6,6 +6,8 @@ from histoire import profil_personnalite, tirer_scene_aleatoire
 from vie_bitou import MoteurVie
 from scene_3d import generer_html_scene_3d
 from ado_moteur import MoteurAdo, JOURS_PROTECTION
+from agenda_ui import GestionnaireAgenda
+
 
 
 app = Flask(__name__)
@@ -126,6 +128,8 @@ class Bitou:
     self.mentor_compteur = 0
     self.vie = MoteurVie()
     self.ado = MoteurAdo()
+    self.agenda = GestionnaireAgenda()
+      
       
     self.ouverture_active = "carokann"
     self.ouvertures_debloquees = ["carokann"]
@@ -298,6 +302,9 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                     self.vie.importer_dict(blob["vie_data"])
                 if "ado_data" in blob:
                     self.ado.importer_dict(blob["ado_data"])
+                if "agenda_data" in blob:
+                    self.agenda.importer_dict(blob["agenda_data"])
+                                            
             
       
             
@@ -326,6 +333,8 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
           "texte": self.regles_apprises,
           "vie_data": self.vie.exporter_dict(),
           "ado_data": self.ado.exporter_dict(),
+          "agenda_data": self.agenda.exporter_dict(),
+          
           
                       
               
