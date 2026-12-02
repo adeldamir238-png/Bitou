@@ -876,10 +876,66 @@ def route_choisir_carriere(cid):
     bitou.sauvegarder_memoire()
   return redirect("/#tab-carrieres")
 
-    
+@app.route("/agenda/ajouter/<int:num>/<int:j>/<cle>", methods=["POST"])
+def route_agenda_ajouter(num, j, cle):
+  try:
+    bitou.agenda.obtenir_semaine(num).jours[j].ajouter(cle)
+    bitou.sauvegarder_memoire()
+  except ValueError as e:
+    bitou.agenda.dernier_bilan = f"⚠️ {e}"
+  return redirect(f"/?j_ag={j}#tab-vie")
+
+
+@app.route("/agenda/retirer/<int:num>/<int:j>/<int:idx>", methods=["POST"])
+def route_agenda_retirer(num, j, idx):
+  try:
+    bitou.agenda.obtenir_semaine(num).jours[j].retirer(idx)
+    bitou.sauvegarder_memoire()
+  except ValueError as e:
+    bitou.agenda.dernier_bilan = f"⚠️ {e}"
+  return redirect(f"/?j_ag={j}#tab-vie")
+
+
+@app.route("/agenda/auto/<int:num>/<int:j>", methods=["POST"])
+def route_agenda_auto(num, j):
+  traits = getattr(bitou.vie.p, "traits", {})
+  bitou.agenda.obtenir_semaine(num).jours[j].completer_auto(traits=traits)
+  bitou.sauvegarder_memoire()
+  return redirect(f"/?j_ag={j}#tab-vie")
+
+
+@app.route("/agenda/valider/<int:num>", methods=["POST"])
+def route_agenda_valider(num):
+  sem = bitou.agenda.obtenir_semaine(num)
+  traits = getattr(bitou.vie.p, "traits", {})
+  for jr in sem.jours:
+    jr.completer_auto(traits=traits)
+  sem.validee = True
+  bitou.agenda.dernier_bilan = f"✅ Semaine {num + 1} validée et verrouillée !"
+  bitou.sauvegarder_memoire()
+  return redirect("/#tab-vie")
+
+
+@app.route("/agenda/offre/<offre>", methods=["POST"])
+def route_agenda_offre(offre):
+  from agenda import OFFRES, creer_plan_long, enregistrer
+  if offre in OFFRES and bitou.solde_usd >= OFFRES[offre]["prix"]:
+    bitou.solde_usd -= OFFRES[offre]["prix"]
+    sem_dep = bitou.agenda.prochain_jour // 7
+    plan = creer_plan_long(offre, sem_dep, bitou.agenda.routine, getattr(bitou.vie.p, "traits", {}))
+    enregistrer(bitou.agenda.plans, plan)
+    bitou.agenda.plan_long = plan
+    bitou.agenda.dernier_bilan = f"📆 Option {offre} activée (-{OFFRES[offre]['prix']} $) !"
+    bitou.sauvegarder_memoire()
+  else:
+    bitou.agenda.dernier_bilan = "⚠️ Cash insuffisant pour cette option."
+  return redirect("/#tab-vie")
+
 @app.route("/")
 def accueil():
   bitou.vie.verifier_nouveau_jour(bitou)
+  bitou.agenda.rattraper_temps(bitou)
+
   bitou.executer_cycle_si_pret()
   while bitou.xp >= 100:
     bitou.niveau += 1
@@ -913,7 +969,8 @@ def accueil():
       lieux=LIEUX_DETENTE,
       biens=BIENS_VIE,
       html_scene_3d=generer_html_scene_3d(bitou),
-      html_vie=bitou.vie.generer_html_vie(bitou),
+      html_vie=bitou.agenda.generer_html_agenda(bitou, int(request.args.get("j_ag", 0))) + bitou.vie.generer_html_vie(bitou),
+      
       html_caractere=bitou.vie.generer_html_caractere(bitou),
       html_shopping=bitou.vie.generer_html_shopping(bitou),
       html_sante=bitou.vie.generer_html_sante(bitou),
