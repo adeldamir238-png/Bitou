@@ -41,17 +41,16 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 
 <script>
 window.onerror = (m, s, l) => { alert("Erreur ligne " + l + " : " + m); };
+window.addEventListener('unhandledrejection', e => { alert("Erreur réseau : " + (e.reason && e.reason.message || e.reason)); });
 (function(){
   const s = document.createElement('script');
   s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
-  
   s.onload = () => initBitou3D();
   s.onerror = () => alert("Impossible de charger Three.js");
   document.head.appendChild(s);
 })();
+
 function initBitou3D(){
-  
-  
 const $=s=>document.querySelector(s);
 const cv=$('#c'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true;
@@ -118,11 +117,12 @@ const ROOMS=[
       g=grp('carrieres',-2.6,1.2,-3.7,[-2.2,1.8,-.6],[-2.6,1.4,-3.7],1.55);
       box(1.6,2.4,.1,'#a07850',0,0,-.2,g);[-.8,.8].forEach(p=>box(.08,2.4,.5,'#a07850',p,0,0,g));[-.8,0,.8].forEach(y=>box(1.6,.06,.5,'#a07850',0,y,0,g));
       ['#e5484d','#4c8dff','#34c07a','#f0b429','#9b7bff'].forEach((c,i)=>box(.14,.5,.3,c,-.5+i*.25,.28,0,g));
-            // 1. Boule anti-stress (sur le bureau à gauche)
+
+      // Boule anti-stress
       g=grp('boule',1.4,1.06,-3.0,[1.6,1.9,-1.4],[1.4,1.2,-3.0],.35);
       ball(.13,'#ff5e7e',0,.13,0,g);
 
-      // 2. Lampe de bureau (sur le bureau à droite, avec lumière dynamique)
+      // Lampe de bureau
       g=grp('lampe',3.3,1.06,-3.3,[2.8,2.1,-1.3],[3.3,1.5,-3.3],.85);
       box(.3,.05,.3,'#2b3550',0,.02,0,g);
       box(.05,.45,.05,'#8a99b5',0,.25,0,g);
@@ -132,49 +132,33 @@ const ROOMS=[
       lampLight.position.set(0,.4,0); g.add(lampLight);
       window.bitouLamp={mesh:abatJour,light:lampLight};
 
-      // 3. Console de jeu vidéo (sur la table de chevet à droite)
+      // Console de jeu
       g=grp('console',3.5,.6,-0.9,[2.4,1.7,.4],[3.5,.8,-0.9],.55);
       box(.45,.08,.32,'#1e2538',0,.04,0,g);
       box(.45,.02,.32,'#4c8dff',0,.09,0,g,{emissive:'#4c8dff',emissiveIntensity:.6});
       box(.22,.05,.14,'#eef2fa',-.1,.03,.28,g);
 
-      // 4. Aspirateur (près du mur gauche)
+      // Aspirateur
       g=grp('aspirateur',-3.3,0,1.6,[-1.4,1.8,2.2],[-3.3,.7,1.6],1.35);
       const bodyAspi=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,.35,12),mat('#e5484d'));
       bodyAspi.position.y=.2; g.add(bodyAspi);
       box(.05,.9,.05,'#cfd8e3',0,.65,-.1,g);
       box(.32,.06,.18,'#2b3550',0,.03,.25,g);
-
-            // 5. Sac d'école (posé près du bureau)
-      g=grp('sac_ecole',.8,0,-2.6,[1.1,1.6,-.6],[.8,.5,-2.6],.9);
-      box(.42,.52,.28,'#2f6fe0',0,.26,0,g); box(.34,.22,.08,'#1e40af',0,.2,.16,g);
-
-      // 6. Animal de compagnie (panier + petit chien/chat orange près du lit)
-      g=grp('animal',1.0,0,2.2,[1.2,1.6,4.0],[1.0,.4,2.2],.8);
-      box(.85,.12,.7,'#d97706',0,.06,0,g); // panier
-      ball(.18,'#a16207',0,.25,0,g,[1.2,.9,.9]); // corps
-      ball(.14,'#ca8a04',.16,.38,0,g); // tête
-            
-      
     }
   },
   {
     name:'🍳 CUISINE DE BITOU',
     build(){
       buildShell('#e5dec9','#95c4b8','#b2d8ce','#f4a261');
-      // Frigo
       let g=grp('frigo',-3.1,0,-3.1,[-1.4,2.1,-1.2],[-3.1,1.5,-3.1],2.9);
       box(1.1,2.5,1.1,'#f8fafc',0,1.25,0,g);box(1.12,.04,1.12,'#cbd5e1',0,1.55,0,g);box(.06,.5,.08,'#64748b',.56,1.9,.3,g);
-      // Cuisinière & Plan de travail
       g=grp('cuisiniere',0,0,-3.3,[0,2.1,-.5],[0,1.2,-3.3],1.5);
       box(3.4,1,1.1,'#e2e8f0',0,.5,0,g);box(3.5,.08,1.2,'#475569',0,1.02,0,g);
       [-.5,.5].forEach(x=>ball(.22,'#1e293b',x,1.08,0,g,[1,0.2,1]));
-      box(.55,.32,.55,'#e76f51',-.5,1.24,0,g); // Marmite
-      // Table petit-déjeuner & Café
+      box(.55,.32,.55,'#e76f51',-.5,1.24,0,g);
       g=grp('table_repas',2.4,0,1.2,[2.2,2.1,3.5],[2.4,.9,1.2],1.4);
       box(1.8,.1,1.4,'#c69c6d',0,.85,0,g);[[-.7,-.5],[.7,-.5],[-.7,.5],[.7,.5]].forEach(p=>box(.1,.85,.1,'#8d6e4a',p[0],.42,p[1],g));
-      box(.24,.28,.24,'#38bdf8',-.3,1.04,-.2,g); // Mug
-      // Évier
+      box(.24,.28,.24,'#38bdf8',-.3,1.04,-.2,g);
       g=grp('evier',-3.3,0,.4,[-1.1,1.9,.4],[-3.3,1.1,.4],1.4);
       box(1.1,1,1.6,'#cbd5e1',0,.5,0,g);box(.7,.08,1.1,'#38bdf8',.05,1.01,0,g);box(.08,.35,.08,'#94a3b8',-.3,1.18,0,g);
     }
@@ -183,16 +167,13 @@ const ROOMS=[
     name:'🏋️ SALON & SPORT',
     build(){
       buildShell('#d7c7b2','#a4b8d9','#bccce6','#6c9bcf');
-      // Coin Sport (Tapis + Haltères)
       let g=grp('coin_sport',2.2,0,-2.4,[2.0,2.0,.2],[2.2,.7,-2.4],1.1);
       box(2.2,.06,1.5,'#34c07a',0,.03,0,g);
       box(.7,.08,.08,'#1e293b',-.4,.14,0,g);ball(.16,'#e5484d',-.75,.14,0,g);ball(.16,'#e5484d',-.05,.14,0,g);
-      ball(.38,'#4c8dff',.6,.38,-.2,g); // Ballon gym
-      // Canapé & TV
+      ball(.38,'#4c8dff',.6,.38,-.2,g);
       g=grp('canape',-2.5,0,-.8,[-.2,1.9,-.8],[-2.5,.9,-.8],1.3);
       box(1.3,.45,2.6,'#5c6bc0',0,.25,0,g);box(.35,.9,2.6,'#3f51b5',-.48,.55,0,g);
       box(.2,1.2,1.9,'#1e293b',2.5,1.1,0,g);box(.04,1.0,1.7,'#38bdf8',2.38,1.1,0,g,{emissive:'#0284c7',emissiveIntensity:.6});
-      // Téléphone / Guichet Voisine (Petits boulots)
       g=grp('voisine',-1.2,0,-3.4,[-1.2,1.9,-1.0],[-1.2,1.1,-3.4],1.3);
       box(1.2,.9,.8,'#b88a5a',0,.45,0,g);box(.45,.12,.35,'#ffd24d',0,.96,0,g);
     }
@@ -201,8 +182,7 @@ const ROOMS=[
     name:'🛠️ ATELIER & GARAGE',
     build(){
       buildShell('#b8bec8','#8c9ba5','#a3b1ba','#f59e0b');
-      // Établi & Outils
-        let g=grp('etabli',0,0,-3.2,[0,2.1,-.5],[0,1.2,-3.2],1.6);
+      let g=grp('etabli',0,0,-3.2,[0,2.1,-.5],[0,1.2,-3.2],1.6);
       box(3.2,1,1.2,'#8d6e4a',0,.5,0,g);box(3.3,.1,1.3,'#d97706',0,1.02,0,g);
       box(.6,.35,.4,'#dc2626',-.8,1.22,0,g);
       g=grp('vehicule',2.4,0,.8,[2.2,1.9,3.2],[2.4,.9,.8],1.5);
@@ -210,43 +190,6 @@ const ROOMS=[
       box(1.4,.18,.35,'#ef4444',0,.62,0,g);box(.12,.6,.12,'#cbd5e1',.55,.9,0,g);
       g=grp('tableau_pro',-3.85,2.0,-1.2,[-1.1,2.1,-1.2],[-3.9,2.0,-1.2],1.2);
       box(.15,1.6,2.2,'#1e293b',0,0,0,g);box(.04,1.35,1.95,'#10b981',.08,0,0,g,{emissive:'#059669',emissiveIntensity:.4});
-
-        ,
-  {
-    name:'🏫 COLLÈGE & CLASSE',
-    build(){
-      buildShell('#d8dee9','#a3be8c','#b4c7a4','#5e81ac');
-      // Tableau noir du prof
-      box(3.4,1.5,.1,'#1e293b',0,2.1,-3.9,world);
-      box(3.2,1.3,.04,'#14532d',0,2.1,-3.84,world);
-      // Bureau du professeur
-      let g=grp('bureau_prof',-1.8,0,-2.8,[-1.4,1.9,-.5],[-1.8,1.1,-2.8],1.5);
-      box(1.8,.9,.9,'#8d6e4a',0,.45,0,g); box(.4,.25,.3,'#e5484d',.4,1.02,0,g);
-      // Rangée de devant (Bonus Études, Malus Popularité)
-      g=grp('place_devant',0,0,-1.2,[0,1.9,1.2],[0,.9,-1.2],1.3);
-      box(2.6,.75,.7,'#b88a5a',0,.38,0,g); box(.5,.3,.05,'#f8fafc',-.5,.8,0,g);
-      // Rangée du fond (Bonus Popularité, Malus Études)
-      g=grp('place_fond',0,0,1.5,[0,1.9,3.8],[0,.9,1.5],1.3);
-      box(2.6,.75,.7,'#b88a5a',0,.38,0,g); box(.35,.06,.22,'#1e293b',.5,.79,0,g);
-    }
-  },
-  {
-    name:'🌳 QUARTIER & PARC',
-    build(){
-      buildShell('#7cb342','#87ceeb','#a5d6f7','#d7ccc8');
-      // Arbre & Banc du parc
-      let g=grp('parc_banc',-2.2,0,-2.0,[-1.5,2.0,.6],[-2.2,1.1,-2.0],1.6);
-      box(1.8,.12,.6,'#8d6e4a',0,.5,0,g); box(1.8,.5,.1,'#8d6e4a',0,.8,-.25,g);
-      box(.35,1.8,.35,'#6d4c41',-1.2,.9,-.8,g); ball(.95,'#2e7d32',-1.2,2.1,-.8,g);
-      // Groupe d'amis (Gestion Popularité)
-      g=grp('amis_quartier',1.8,0,-.8,[1.5,1.9,1.8],[1.8,1.2,-.8],1.8);
-      [[-.5,0,'#3b82f6'],[.5,0,'#ec4899'],[0,-.5,'#10b981']].forEach(([x,z,c])=>{
-        const m=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,.9,10),mat(c));m.position.set(x,.45,z);g.add(m);
-        ball(.25,'#fcd34d',x,1.15,z,g);
-      });
-    }
-  }
-  
     }
   }
 ];
@@ -255,9 +198,10 @@ let roomIdx=0;
 function loadRoom(idx){
   roomIdx=(idx+ROOMS.length)%ROOMS.length;
   while(world.children.length) world.remove(world.children[0]);
-  obj={}; mks=[]; closePanel();
+  obj={}; mks=[]; window.bitouLamp=null; closePanel();
   ROOMS[roomIdx].build();
   $('#roomTitle').textContent=ROOMS[roomIdx].name;
+  updateLampVisual();
 }
 
 const home=new THREE.Vector3(), homeL=new THREE.Vector3(0,1.3,-.5);
@@ -310,7 +254,6 @@ const PANELS={
   lampe:s=>{const u=s.objets_chambre?.utilises?.lampe;return`<h2>💡 Lampe de Bureau</h2><p>Bonus d'étude : <b>${u?'+5% actif':'Inactif'}</b> · Effet : <b>+5% révisions</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('lampe')">${u?'💡 Lampe allumée':'🔌 Allumer la lampe'}</button></div>`},
   console:s=>{const u=s.objets_chambre?.utilises?.console,c=s.stats.creativite??50;return`<h2>🎮 Console de Jeu</h2><p>Esprit créatif : <b>${c}%</b> · Effet : <b>+10% créativité</b> (1/semaine)</p><div class="gauge"><i style="width:${c}%"></i></div><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('console')">${u?'✅ Jouée cette semaine':'🕹️ Jouer (+10% créativité)'}</button></div>`},
   aspirateur:s=>{const u=s.objets_chambre?.utilises?.aspirateur;return`<h2>🧹 Aspirateur</h2><p>Hygiène : <b>${s.stats.hygiene}%</b> · Effet : <b>+10 hygiène</b> (1/semaine)</p><div class="gauge"><i style="width:${s.stats.hygiene}%"></i></div><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('aspirateur')">${u?'✅ Utilisé cette semaine':'✨ Passer l’aspirateur'}</button></div>`},
-      
   frigo:s=>`<h2>🧊 Réfrigérateur & Cuisinière</h2><p>Faim : ${s.stats.faim}% · Énergie : ${s.stats.energie}%</p><div class="row"><button class="btn p" onclick="doAct('manger')">🍽️ Prendre un bon repas</button><button class="btn" onclick="doAct('cuisiner')">👨‍🍳 Cuisiner maison</button></div>`,
   table_repas:s=>`<h2>☕ Table du Petit-Déjeuner</h2><p>Énergie : ${s.stats.energie}% · Moral : ${s.stats.mental}%</p><div class="row"><button class="btn p" onclick="doAct('cafe')">☕ Boire un café / goûter</button></div>`,
   evier:s=>`<h2>🚰 Évier & Hygiène</h2><p>Hygiène actuelle : <b>${s.stats.hygiene}%</b></p><div class="gauge"><i style="width:${s.stats.hygiene}%"></i></div><div class="row"><button class="btn p" onclick="doAct('hygiene')">🧼 Se laver / se rafraîchir</button></div>`,
@@ -320,14 +263,6 @@ const PANELS={
   etabli:s=>`<h2>🛠️ Établi & Bricolage</h2><p>Développe tes compétences manuelles pour les métiers techniques et le Niveau 15.</p><div class="row"><button class="btn p" onclick="doAct('bricoler')">🔨 Bricoler à l'établi</button></div>`,
   vehicule:s=>`<h2>🛵 Garage & Équipement</h2><p>Gère tes moyens de transport (Vélo, Scooter, Voiture) et ton matériel.</p><div class="row"><a class="btn p" href="/#tab-shopping" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir le Garage / Boutique</a></div>`,
   tableau_pro:s=>`<h2>🎓 Tableau d'Orientation</h2><p>Brevet : <b>${s.brevet}/100</b> · Choisis parmi les 17 parcours d'études après le Jour 7.</p><div class="row"><a class="btn p" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir les Carrières</a></div>`
-  sac_ecole:s=>{const u=s.objets_chambre?.utilises?.sac_ecole;return`<h2>🎒 Sac d'École</h2><p>Préparer ses affaires réduit le stress et aide au collège (1/semaine).</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('sac_ecole')">${u?'✅ Sac prêt':'🎒 Préparer le sac (-5% stress)'}</button></div>`},
-  animal:s=>{const u=s.objets_chambre?.utilises?.animal;return`<h2>🐶 Compagnon de Bitou</h2><p>Mental : <b>${s.stats.mental}%</b> · Stress : <b>${s.stats.stress}%</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('animal')">${u?'✅ Câlin fait':'🐾 Jouer avec lui (+8 mental, -8% stress)'}</button></div>`},
-  place_devant:s=>`<h2>🤓 Premier Rang (Devant)</h2><p>Place actuelle : <b>${s.place_classe||'milieu'}</b> · Popularité : <b>${s.stats.popularite}%</b></p><p>Effet en cours : <b>+10% Études</b>, mais <b>-1 Popularité</b> par séance.</p><div class="row"><button class="btn p" onclick="setPlace('devant')">S'asseoir devant</button></div>`,
-  place_fond:s=>`<h2>😎 Fond de la Classe</h2><p>Place actuelle : <b>${s.place_classe||'milieu'}</b> · Popularité : <b>${s.stats.popularite}%</b></p><p>Effet en cours : <b>+1.5 Popularité</b>, mais <b>-10% Études</b> par séance.</p><div class="row"><button class="btn p" onclick="setPlace('fond')">S'asseoir au fond</button></div>`,
-  bureau_prof:s=>`<h2>👩‍🏫 Bureau du Professeur</h2><p>Relations profs : <b>${s.stats.profs}%</b> · Brevet : <b>${s.brevet}/100</b></p><div class="row"><button class="btn p" onclick="doAct('etudier')">🙋 Poser une question / Réviser</button></div>`,
-  parc_banc:s=>`<h2>🌳 Banc du Parc</h2><p>Stress : <b>${s.stats.stress}%</b> · Mental : <b>${s.stats.mental}%</b></p><div class="row"><button class="btn p" onclick="doAct('repos')">🌿 Se détendre au calme</button></div>`,
-  amis_quartier:s=>`<h2>🗣️ Bande d'Amis du Quartier</h2><p>Popularité : <b>${s.stats.popularite}%</b> · Amis : <b>${s.stats.amis}%</b></p><div class="row"><button class="btn p" onclick="doAct('socialiser')">🤝 Traîner avec eux</button><button class="btn" onclick="doAct('sortir')">🎉 Sortir en ville (8$)</button></div>`,
-  
 };
 
 function renderPanel(){
@@ -338,7 +273,7 @@ function renderPanel(){
 
 function updateLampVisual(){
   const L=window.bitouLamp; if(!L||!state)return;
-  const on=!!state.objets_chambre?.utilises?.lampe;
+  const on=!!(state.objets_chambre&&state.objets_chambre.utilises&&state.objets_chambre.utilises.lampe);
   L.mesh.material.emissiveIntensity=on?1:0;
   L.light.intensity=on?1.2:0;
 }
@@ -349,11 +284,6 @@ async function useObj(objet){
   if(d.erreur)return alert(d.erreur);
   state=d; updateLampVisual(); refresh();
 }
-async function setPlace(place){
-  const r=await fetch('/api/college/place',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place})});
-  state=await r.json(); refresh();
-  }
-  
 
 function openObj(id){
   const g=obj[id]; if(!g)return;
@@ -361,10 +291,16 @@ function openObj(id){
   $('#prevRoom').classList.add('hide'); $('#nextRoom').classList.add('hide');
   renderPanel(); $('#panel').classList.add('on');
 }
-  
 
 async function refresh(){
-  const r=await fetch('/api/etat'); state=await r.json();
+  try{
+    const r=await fetch('/api/etat');
+    if(!r.ok) throw new Error('/api/etat a répondu '+r.status);
+    state=await r.json();
+  }catch(e){
+    $('#hint').textContent='⚠️ Données indisponibles : '+e.message;
+    return;
+  }
   $('#sub').textContent=`Niv. ${state.niveau} · ${state.age} ans · Jour ${state.jour}`;
   $('#cash').innerHTML=`${state.cash.toFixed(0)} $<span>${state.btc.toFixed(5)} BTC</span>`;
   updateLampVisual();
