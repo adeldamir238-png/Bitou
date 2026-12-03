@@ -58,7 +58,11 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
   <button class="nb" id="nav-stats" onclick="switchTab('stats')"><span>📊</span>Caractères</button>
   <button class="nb" id="nav-pro" onclick="switchTab('pro')"><span>💼</span>Carrières</button>
 </nav>
-
+<script>
+window.addEventListener('error', function(e) {
+  alert('Erreur JS ligne ' + e.lineno + ' : ' + e.message);
+});
+</script>
 <script>
 window.onerror = (m, s, l) => { console.error("Erreur ligne " + l + " : " + m); };
 
