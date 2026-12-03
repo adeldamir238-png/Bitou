@@ -275,24 +275,23 @@ const PANELS={
 };
 
 function renderPanel(){
-  
-
   if(!open||!state)return;
   const html=(PANELS[open]||(()=>''))(state);
   $('#panel').innerHTML=html+`<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>`;
-  }
-  
+}
+
+function updateLampVisual(){
+  const L=window.bitouLamp; if(!L||!state)return;
+  const on=!!state.objets_chambre?.utilises?.lampe;
+  L.mesh.material.emissiveIntensity=on?1:0;
+  L.light.intensity=on?1.2:0;
+}
 
 async function useObj(objet){
   const r=await fetch('/api/chambre/objet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objet})});
   const d=await r.json();
   if(d.erreur)return alert(d.erreur);
-  state=d; updateLampVisual(); renderPanel();
-}
-  
-  if(!open||!state)return;
-  const html=(PANELS[open]||(()=>''))(state);
-  $('#panel').innerHTML=html+`<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>`;
+  state=d; updateLampVisual(); refresh();
 }
 
 function openObj(id){
@@ -306,6 +305,7 @@ async function refresh(){
   const r=await fetch('/api/etat'); state=await r.json();
   $('#sub').textContent=`Niv. ${state.niveau} · ${state.age} ans · Jour ${state.jour}`;
   $('#cash').innerHTML=`${state.cash.toFixed(0)} $<span>${state.btc.toFixed(5)} BTC</span>`;
+  updateLampVisual();
   renderPanel();
 }
 
@@ -315,12 +315,12 @@ async function doAct(action){
 }
 
 window.doAct = doAct;
+window.useObj = useObj;
 window.closePanel = closePanel;
 loadRoom(0);
 size();
 refresh();
 }
-  
 </script>
 </body>
 </html>
