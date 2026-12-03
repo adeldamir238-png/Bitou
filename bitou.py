@@ -724,7 +724,7 @@ def route_vie_bitou(action, param=""):
     else:
         onglet = "vie"
     return redirect(f"/?tab={onglet}")
-    @app.route("/detente/<lieu>", methods=["POST"])
+@app.route("/detente/<lieu>", methods=["POST"])
 def route_detente(lieu):
     if lieu in LIEUX_DETENTE:
         l = LIEUX_DETENTE[lieu]
