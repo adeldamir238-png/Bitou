@@ -55,8 +55,13 @@ def enregistrer_api(app, get_bitou):
         p = vie.p
         s = p.s
         jour = jour_courant(vie)
+        sem = (p.jour - 1) // 7
+        if getattr(p, "_sem_objets", None) != sem:
+            p._sem_objets, p._objets_utilises, p.bonus_etude = sem, {}, 0.0
         cles = ("sante", "energie", "immunite", "forme", "sommeil",
-                "mental", "stress", "hygiene", "faim", "dettes")
+                "mental", "stress", "hygiene", "faim", "dettes",
+                "creativite", "popularite")
+        
         return {
             "cash": float(bitou.solde_usd),
             "btc": float(bitou.solde_btc),
@@ -72,6 +77,9 @@ def enregistrer_api(app, get_bitou):
             "statuts": [k for k, j in p.statuts.items() if j > 0],
             "brevet": round(vie.score_brevet(), 1),
             "message": getattr(vie, "dernier_message", ""),
+            "place_classe": getattr(p, "place_classe", "milieu"),
+            "objets_chambre": {"utilises": dict(p._objets_utilises)},
+            
             "evenements": list(getattr(vie, "derniers_evenements", [])),
             "dilemme": bool(getattr(vie, "dilemme_actif", False)),
             "agenda": {
@@ -137,4 +145,41 @@ def enregistrer_api(app, get_bitou):
     @app.route("/chambre", endpoint="api3d_chambre")
     def api3d_chambre():
         return app.send_static_file("chambre3d.html")
+        @app.route("/api/chambre/objet", methods=["POST"], endpoint="api3d_objet")
+    def api3d_objet():
+        bitou = get_bitou()
+        p = bitou.vie.p
+        sem = (p.jour - 1) // 7
+        if getattr(p, "_sem_objets", None) != sem:
+            p._sem_objets, p._objets_utilises, p.bonus_etude = sem, {}, 0.0
+        objet = corps().get("objet", "")
+        if objet not in ("boule", "lampe", "console", "aspirateur", "sac_ecole", "animal"):
+            return jsonify({"erreur": "Objet inconnu"}), 400
+        if p._objets_utilises.get(objet):
+            return jsonify({"erreur": "Déjà utilisé cette semaine !"}), 400
+        if objet == "boule":
+            p.change("stress", -p.v("stress") * 0.10, "Boule anti-stress", brut=True)
+        elif objet == "lampe":
+            p.bonus_etude = 0.05
+        elif objet == "console":
+            p.change("creativite", 10.0, "Console de jeu", brut=True)
+        elif objet == "aspirateur":
+            p.change("hygiene", 10.0, "Aspirateur", brut=True)
+        elif objet == "sac_ecole":
+            p.change("stress", -p.v("stress") * 0.05, "Sac d'école prêt", brut=True)
+        elif objet == "animal":
+            p.change("mental", 8.0, "Compagnon", brut=True)
+            p.change("stress", -p.v("stress") * 0.08, "Compagnon", brut=True)
+        p._objets_utilises[objet] = True
+        return jsonify(etat())
+
+    @app.route("/api/college/place", methods=["POST"], endpoint="api3d_place")
+    def api3d_place():
+        bitou = get_bitou()
+        place = corps().get("place", "milieu")
+        if place in ("devant", "milieu", "fond"):
+            bitou.vie.p.place_classe = place
+            bitou.vie.dernier_message = f"Place en classe choisie : {place}."
+        return jsonify(etat())
+        
         
