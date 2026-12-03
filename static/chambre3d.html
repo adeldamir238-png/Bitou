@@ -40,18 +40,16 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 <div id="panel"></div>
 
 <script>
-const p = ["ht","tps://cd","njs.cloud","://flare.com"].join("");
-document.write('<scr'+'ipt src="'+p+'"></scr'+'ipt>');
-</script>
-  
-
-  
-  
-
-  
-  
-<script>
 window.onerror = (m, s, l) => { alert("Erreur ligne " + l + " : " + m); };
+(function(){
+  const s = document.createElement('script');
+  s.src = ["ht","tps://cd","njs.cloud","://flare.com"].join("");
+  s.onload = () => initBitou3D();
+  s.onerror = () => alert("Impossible de charger Three.js");
+  document.head.appendChild(s);
+})();
+function initBitou3D(){
+  
   
 const $=s=>document.querySelector(s);
 const cv=$('#c'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
