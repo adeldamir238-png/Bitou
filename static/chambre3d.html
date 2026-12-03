@@ -345,7 +345,20 @@ function renderPanel(){
   if(!open||!state)return;
   const html=(PANELS[open]||(()=>''))(state);
   $('#panel').innerHTML=html+`<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>`;
+  
 }
+  async function sendVeille(url,id){
+  const el=document.getElementById(id); if(!el||!el.value.trim())return;
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texte:el.value})});
+  const d=await r.json(); if(d.erreur)return alert(d.erreur);
+  state=d; refresh();
+}
+async function ansBrevet(choix){
+  const r=await fetch('/api/veille/brevet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({choix})});
+  const d=await r.json(); if(d.erreur)return alert(d.erreur);
+  state=d; refresh();
+}
+  
 
 function updateLampVisual(){
   const L=window.bitouLamp; if(!L||!state)return;
