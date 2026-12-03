@@ -1,15 +1,51 @@
+"""api_3d.py – Routes pour la chambre 3D de Bitou (v2 : agenda en blocs).
+
+Branchement dans bitou.py, après la création de `app` et de l’objet `bitou`
+(celui qui a .vie, .solde_usd, .solde_btc…) :
+
+    from api_3d import enregistrer_api
+    enregistrer_api(app, lambda: bitou)       # <- seule ligne à adapter
+
+Prérequis : agenda.py (v2, celui qui contient UNITE_H) à côté de bitou.py,
+et chambre3d.html dans static/. Ouvre ensuite /chambre.
+"""
 from flask import jsonify, request
 
 
 def enregistrer_api(app, get_bitou):
-    from vie_bitou import ACTIONS, ACTIONS_META, JOURS_NOMS, jour_semaine, saison
+    import agenda
+    from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
+                           jour_semaine, saison)
+
+    def jour_courant(vie):
+        """Le jour à planifier (celui qui n’a pas encore été joué)."""
+        p = vie.p
+        if getattr(vie, "_agenda_pid", None) != id(p):    # nouvelle génération
+            vie.agenda_plans, vie._agenda_pid, vie._agenda_msgs = {}, id(p), []
+        numero = (p.jour - 1) // agenda.JOURS
+        semaine = vie.agenda_plans.get(numero)
+        if semaine is None:
+            semaine = vie.agenda_plans[numero] = agenda.nouvelle_semaine(numero)
+        return semaine.jours[(p.jour - 1) % agenda.JOURS]
+
+    def jouer_jour(bitou):
+        vie = bitou.vie
+        jour = jour_courant(vie)
+        vie._sync_depuis_bitou(bitou)
+        msgs = agenda.jouer_jour(vie.p, jour, ACTIONS, choix_auto)
+        vie._cloturer_journee()
+        vie._sync_vers_bitou(bitou)
+        vie._agenda_msgs = msgs[-8:]
+        vie.dernier_message = f"Journée jouée. Nous sommes au jour {vie.p.jour}."
+        # Si tu as une fonction de sauvegarde de la partie, appelle-la ici.
 
     def etat():
         bitou = get_bitou()
         vie = bitou.vie
-        vie.verifier_nouveau_jour(bitou)
+        vie.verifier_nouveau_jour(bitou)          # resynchronise cash et BTC
         p = vie.p
         s = p.s
+        jour = jour_courant(vie)
         cles = ("sante", "energie", "immunite", "forme", "sommeil",
                 "mental", "stress", "hygiene", "faim", "dettes")
         return {
@@ -19,38 +55,77 @@ def enregistrer_api(app, get_bitou):
             "epargne": float(getattr(bitou, "epargne_usd", 0.0)),
             "niveau": bitou.niveau,
             "xp": bitou.xp,
-            "age": vie.calculer_age(bitou),
+            "age": p.age,
             "jour": p.jour,
             "jour_nom": JOURS_NOMS[jour_semaine(p.jour)],
             "saison": saison(p.jour),
-            "actions_restantes": max(0, vie.nb_actions_jour() - vie.actions_faites_jour),
             "stats": {k: round(s[k], 1) for k in cles},
             "statuts": [k for k, j in p.statuts.items() if j > 0],
             "brevet": round(vie.score_brevet(), 1),
             "message": getattr(vie, "dernier_message", ""),
             "evenements": list(getattr(vie, "derniers_evenements", [])),
-            "actions": [{"id": a, "label": label, "cat": cat}
-                        for a, (label, cat) in ACTIONS_META.items() if a in ACTIONS],
+            "dilemme": bool(getattr(vie, "dilemme_actif", False)),
+            "agenda": {
+                "cible": jour.cible,
+                "total": jour.total(),
+                "vides": jour.vides(),
+                "blocs": [{"cle": b.cle, "nom": b.nom, "duree": b.duree,
+                           "obligatoire": b.obligatoire} for b in jour.blocs],
+                "palette": [{"cle": c, "nom": b.nom, "duree": b.duree}
+                            for c, b in agenda.CATALOGUE.items()
+                            if not b.obligatoire and b.action in ACTIONS],
+                "messages": list(vie._agenda_msgs),
+            },
         }
+
+    def corps():
+        return request.get_json(silent=True) or {}
 
     @app.route("/api/etat", endpoint="api3d_etat")
     def api3d_etat():
         return jsonify(etat())
 
+    @app.route("/api/agenda/ajouter", methods=["POST"], endpoint="api3d_ag_ajouter")
+    def api3d_ag_ajouter():
+        bitou = get_bitou()
+        cle = corps().get("cle", "")
+        bloc = agenda.CATALOGUE.get(cle)
+        if not bloc or bloc.obligatoire or bloc.action not in ACTIONS:
+            return jsonify({"erreur": "Bloc inconnu"}), 400
+        try:
+            jour_courant(bitou.vie).ajouter(cle)
+        except ValueError as e:
+            return jsonify({"erreur": str(e)}), 400
+        return jsonify(etat())
+
+    @app.route("/api/agenda/retirer", methods=["POST"], endpoint="api3d_ag_retirer")
+    def api3d_ag_retirer():
+        bitou = get_bitou()
+        try:
+            jour_courant(bitou.vie).retirer(int(corps().get("index", -1)))
+        except (ValueError, IndexError, TypeError) as e:
+            return jsonify({"erreur": str(e)}), 400
+        return jsonify(etat())
+
+    @app.route("/api/agenda/jouer", methods=["POST"], endpoint="api3d_ag_jouer")
+    def api3d_ag_jouer():
+        jouer_jour(get_bitou())
+        return jsonify(etat())
+
     @app.route("/api/action", methods=["POST"], endpoint="api3d_action")
     def api3d_action():
         bitou = get_bitou()
-        action = (request.get_json(silent=True) or {}).get("action", "")
-        if action == "simuler_jour":
-            bitou.vie.executer_action(bitou, "simuler_jour")
+        action = corps().get("action", "")
+        if action in ("dilemme_1", "dilemme_2"):
+            bitou.vie.executer_action(bitou, "dilemme", action[-1])
         elif action in ACTIONS:
             bitou.vie.executer_action(bitou, "action_rpg", action)
         else:
             return jsonify({"erreur": "Action inconnue"}), 400
-        bitou.sauvegarder_memoire()
+        # Si tu as une fonction de sauvegarde de la partie, appelle-la ici.
         return jsonify(etat())
 
     @app.route("/chambre", endpoint="api3d_chambre")
     def api3d_chambre():
         return app.send_static_file("chambre3d.html")
-      
+        
