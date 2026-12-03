@@ -147,71 +147,70 @@ class Perso:
             if self.statut(nom):
                 e *= m
         return e
-  def _mult(self, stat, delta):
-    sens, m = ("gain" if delta > 0 else "perte"), 1.0
-    for trait, mods in TRAIT_MODS.items():
-      tv = self.t(trait)
-      if tv:
-        for st, sg, coef in mods:
-          if st == stat and sg == sens:
-            m += coef * tv
-    return max(0.0, m)
+    def _mult(self, stat, delta):
+        sens, m = ("gain" if delta > 0 else "perte"), 1.0
+        for trait, mods in TRAIT_MODS.items():
+            tv = self.t(trait)
+            if tv:
+                for st, sg, coef in mods:
+                    if st == stat and sg == sens:
+                        m += coef * tv
+        return max(0.0, m)
 
-  def change(self, stat, delta, cause="", brut=False):
-    if delta == 0:
-      return 0.0
-    if not brut:
-      delta *= self._mult(stat, delta)
-    avant = self.s[stat]
-    self.s[stat] = clamp(avant + delta, STATS[stat][0], self.maximum(stat))
-    self._recaler()
-    eff = self.s[stat] - avant
-    if abs(eff) >= 0.05:
-      self.journal.append((stat, eff, cause))
-    return eff
-
-  def _recaler(self):
-    self.s["energie"] = min(self.s["energie"], self.maximum("energie"))
-
-  def fixe(self, stat, valeur, cause=""):
-    return self.change(stat, valeur - self.s[stat], cause, brut=True)
-
-  def change_lot(self, lot):
-    totaux, causes = {}, []
-    for stat, delta, cause in lot:
-      d = delta * self._mult(stat, delta)
-      totaux[stat] = totaux.get(stat, 0.0) + d
-      causes.append((stat, d, cause))
-    for stat in STATS:
-      if stat in totaux:
+    def change(self, stat, delta, cause="", brut=False):
+        if delta == 0:
+            return 0.0
+        if not brut:
+            delta *= self._mult(stat, delta)
         avant = self.s[stat]
-        self.s[stat] = clamp(avant + totaux[stat], STATS[stat][0], self.maximum(stat))
-    self._recaler()
-    self.journal.extend((s, d, c) for s, d, c in causes if abs(d) >= 0.05)
+        self.s[stat] = clamp(avant + delta, STATS[stat][0], self.maximum(stat))
+        self._recaler()
+        eff = self.s[stat] - avant
+        if abs(eff) >= 0.05:
+            self.journal.append((stat, eff, cause))
+        return eff
 
-  def depenser(self, montant, cause):
-    pris = min(self.s["argent"], montant)
-    self.change("argent", -pris, cause, brut=True)
-    manque = montant - pris
-    if manque > 0:
-      self.change("dettes", manque, "Dette : " + cause, brut=True)
-      self.change("stress", 2, "Tu t'endettes", brut=False)
+    def _recaler(self):
+        self.s["energie"] = min(self.s["energie"], self.maximum("energie"))
 
-  def differe(self, jours, stat, delta, cause):
-    self.differes.append((self.jour + jours, stat, delta, cause))
+    def fixe(self, stat, valeur, cause=""):
+        return self.change(stat, valeur - self.s[stat], cause, brut=True)
 
-  def appliquer_differes(self):
-    restants = []
-    for j, stat, delta, cause in self.differes:
-      if j <= self.jour:
-        self.change(stat, delta, cause)
-      else:
-        restants.append((j, stat, delta, cause))
-    self.differes = restants
+    def change_lot(self, lot):
+        totaux, causes = {}, []
+        for stat, delta, cause in lot:
+            d = delta * self._mult(stat, delta)
+            totaux[stat] = totaux.get(stat, 0.0) + d
+            causes.append((stat, d, cause))
+        for stat in STATS:
+            if stat in totaux:
+                avant = self.s[stat]
+                self.s[stat] = clamp(avant + totaux[stat], STATS[stat][0], self.maximum(stat))
+        self._recaler()
+        self.journal.extend((s, d, c) for s, d, c in causes if abs(d) >= 0.05)
 
-  def ajouter_statut(self, nom, jours):
-    self.statuts[nom] = max(self.statuts.get(nom, 0), jours)
+    def depenser(self, montant, cause):
+        pris = min(self.s["argent"], montant)
+        self.change("argent", -pris, cause, brut=True)
+        manque = montant - pris
+        if manque > 0:
+            self.change("dettes", manque, "Dette : " + cause, brut=True)
+            self.change("stress", 2, "Tu t'endettes", brut=False)
 
+    def differe(self, jours, stat, delta, cause):
+        self.differes.append((self.jour + jours, stat, delta, cause))
+
+    def appliquer_differes(self):
+        restants = []
+        for j, stat, delta, cause in self.differes:
+            if j <= self.jour:
+                self.change(stat, delta, cause)
+            else:
+                restants.append((j, stat, delta, cause))
+        self.differes = restants
+
+    def ajouter_statut(self, nom, jours):
+        self.statuts[nom] = max(self.statuts.get(nom, 0), jours)
 
 # --- ACTIONS ---
 def act_etudier(p):
