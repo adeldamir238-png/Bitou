@@ -108,7 +108,7 @@ async function charger(){try{E=await api('/api/etat');hud();return true}catch(e)
 const gj=(n,v)=>`<p>${n} <b>${Math.round(v)} %</b></p><div class="gauge"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div>`;
 function pan(){const s=E.stats;return ({
  trading:['Trading IA',`<p>BTC ${Math.round(E.prix_btc).toLocaleString('fr-FR')} $</p><p>Cash ${Math.round(E.cash)} $ · BTC ${E.btc.toFixed(5)}</p><p>Le Cycle IA et les ordres seront branchés à l’étape suivante.</p>`],
- vie:['Jour '+E.jour+' · '+E.jour_nom+' ('+E.saison+')',`<p>${E.actions_restantes} action(s) avant la nuit.</p><p>${esc(E.message||'')}</p>${E.evenements.map(e=>`<p>${esc(e)}</p>`).join('')}<div class="row">${E.actions.map(a=>`<button class="btn" data-a="${esc(a.id)}">${esc(a.label)}</button>`).join('')}</div><div class="row"><button class="btn p" data-a="simuler_jour">Simuler la journée (IA Auto)</button></div>`],
+ vie:[E.jour_nom+' · jour '+E.jour,agPanel()],
  finance:['Tirelire',`<p>Cash ${Math.round(E.cash)} $ · Épargne ${Math.round(E.epargne)} $</p><p>BTC ${E.btc.toFixed(5)} (≈ ${Math.round(E.btc*E.prix_btc)} $) · Dettes ${Math.round(s.dettes)} $</p>`],
  sante:['Santé',gj('Santé',s.sante)+gj('Énergie',s.energie)+gj('Immunité',s.immunite)+gj('Forme',s.forme)+gj('Sommeil',s.sommeil)+gj('Mental',s.mental)+gj('Stress',s.stress)+(E.statuts.length?`<p>Statuts : ${E.statuts.map(esc).join(', ')}</p>`:'<p>Aucun malus actif.</p>')+'<div class="row"><button class="btn p" data-a="medecin">Médecin (15 $)</button><button class="btn" data-a="se_reposer">Repos</button></div>'],
  carrieres:['Études',`<p>Niveau ${E.niveau} · XP ${E.xp}/100</p><p>Projection du Brevet : <b>${E.brevet} / 100</b></p><p>La boutique de livres et les carrières seront branchées ensuite.</p>`],
@@ -118,10 +118,23 @@ async function ouvrir(id){open=id;const g=obj[id];tp.copy(g.userData.f);tl.copy(
   $('#panel').innerHTML='<p>Chargement…</p>';$('#panel').classList.add('on');$('#hint').style.display='none';
   if(await charger()&&open===id)rendre()}
 function fermer(){open=null;tp.copy(home);tl.copy(homeL);$('#panel').classList.remove('on');$('#hint').style.display=''}
+const COL={etudier:'#4c8dff',sport:'#34c07a',socialiser:'#9b7bff',lire:'#f0b429',se_reposer:'#5fc7d6'};
+function agPanel(){const a=E.agenda,v=a.vides;
+ const seg=a.blocs.map((b,i)=>`<div ${b.obligatoire?'':`data-rm="${i}"`} style="flex:${b.duree};background:${b.obligatoire?'#8fa0c0':(COL[b.cle]||'#9b7bff')}">${b.duree>=1?esc(b.nom):''}</div>`).join('')+(v>0?`<div style="flex:${v};border:1.5px dashed #f0b429;background:none"></div>`:'');
+ return `<div class="bar">${seg}</div><p><b>${a.total} / ${a.cible} h</b> planifiées. ${v>0?'Il reste '+v+' h : Bitou décidera seul.':'Journée complète.'}</p>`
+  +`<div class="row">${a.palette.map(p=>`<button class="btn" data-add="${esc(p.cle)}" ${p.duree>v?'disabled':''}>+ ${esc(p.nom)} · ${p.duree} h</button>`).join('')}</div>`
+  +`<div class="row"><button class="btn p" data-play="1">Jouer la journée</button></div>`
+  +(E.dilemme?`<p>Dilemme : un ami veut copier tes devoirs.</p><div class="row"><button class="btn" data-a="dilemme_1">Le laisser copier</button><button class="btn" data-a="dilemme_2">Refuser</button></div>`:'')
+  +(a.messages.length?`<p>${a.messages.map(esc).join('<br>')}</p>`:'')+(E.message?`<p>${esc(E.message)}</p>`:'')}
 let busy=false;
-$('#panel').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||busy)return;const a=t.dataset.a;if(!a)return;
-  if(a==='close')return fermer();
-  busy=true;try{E=await api('/api/action',{action:a});hud();if(open)rendre()}catch(x){$('#panel').insertAdjacentHTML('afterbegin','<p>Erreur serveur.</p>')}busy=false});
+$('#panel').addEventListener('click',async e=>{const t=e.target.closest('button,[data-rm]');if(!t||busy)return;const d=t.dataset;
+  if(d.a==='close')return fermer();
+  let u='/api/action',b={action:d.a};
+  if(d.add){u='/api/agenda/ajouter';b={cle:d.add}}
+  else if(d.rm!==undefined){u='/api/agenda/retirer';b={index:+d.rm}}
+  else if(d.play){u='/api/agenda/jouer';b={}}
+  else if(!d.a)return;
+  busy=true;try{E=await api(u,b);hud();if(open)rendre()}catch(x){$('#panel').insertAdjacentHTML('afterbegin','<p>Erreur serveur.</p>')}busy=false});
 charger();
 </script>
 </body>
