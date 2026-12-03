@@ -183,3 +183,66 @@ def soumettre_recherche(bitou, texte):
         return {"erreur": "Hors-sujet par rapport au thème actuel de Bitou."}
 
     gain = round(min(pts, QUOTA_RECHERCHE_JOUR - v["pts_recherche"]), 2)
+    v["pts_recherche"] = round(v["pts_recherche"] + gain, 2)
+    v["deja_dit"].append(clean)
+    v["historique"].append({"cat": cat, "pts": gain})
+    _appliquer_points(bitou, gain, f"Recherche {cat}")
+    return {"ok": True, "categorie": cat, "points": gain}
+
+
+def _epreuve_du_jour(p):
+    """Tire 5 questions, une seule fois par partie (stable entre les appels)."""
+    ep = getattr(p, "_epreuve_brevet", None)
+    if not ep:
+        idx = random.sample(range(len(EPREUVE_BREVET_POOL)), 5)
+        ep = {"idx": idx, "pos": 0, "bonnes": 0, "finie": False}
+        p._epreuve_brevet = ep
+    return ep
+
+
+def repondre_epreuve_brevet(bitou, choix):
+    p = bitou.vie.p
+    if getattr(p, "jour", 1) < 7:
+        return {"erreur": "L'épreuve n'est disponible qu'à partir du Jour 7."}
+    ep = _epreuve_du_jour(p)
+    if ep["finie"]:
+        return {"erreur": "Épreuve déjà passée."}
+    try:
+        choix = int(choix)
+    except (TypeError, ValueError):
+        return {"erreur": "Choix invalide."}
+
+    _, _, bonne = EPREUVE_BREVET_POOL[ep["idx"][ep["pos"]]]
+    if choix == bonne:
+        ep["bonnes"] += 1
+    ep["pos"] += 1
+
+    if ep["pos"] >= len(ep["idx"]):
+        ep["finie"] = True
+        _appliquer_points(bitou, float(ep["bonnes"]), "Épreuve du Brevet")
+    return {"ok": True}
+
+
+def infos_veille(bitou):
+    p = bitou.vie.p
+    v = _etat_veille(p)
+    _, theme = _theme_actuel(bitou)
+
+    epreuve = None
+    if getattr(p, "jour", 1) >= 7:
+        ep = _epreuve_du_jour(p)
+        if not ep["finie"]:
+            q, choix, _ = EPREUVE_BREVET_POOL[ep["idx"][ep["pos"]]]
+            epreuve = {"question": q, "choix": choix,
+                       "num": ep["pos"] + 1, "total": len(ep["idx"])}
+        else:
+            epreuve = {"finie": True, "score": ep["bonnes"], "total": len(ep["idx"])}
+
+    return {
+        "titre": theme["titre"],
+        "suggestion": theme["suggestion"],
+        "pts_recherche": v["pts_recherche"],
+        "quota": QUOTA_RECHERCHE_JOUR,
+        "historique": v["historique"][-5:],
+        "epreuve": epreuve,
+    }
