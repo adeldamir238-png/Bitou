@@ -337,7 +337,18 @@ const PANELS={
   terrain_sport:s=>`<h2>⚽ Terrain</h2><p>Forme : ${s.stats.forme}%</p><div class="row"><button class="btn p" onclick="doAct('sport')">🏃 Faire du sport</button></div>`,
 
   boulangerie:s=>`<h2>🥖 Boulangerie</h2><p>Faim : ${s.stats.faim}%</p><div class="row"><button class="btn p" onclick="doAct('manger')">🥐 Acheter à manger</button></div>`,
-  boutique:s=>`<h2>🛍️ Boutique</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b></p><div class="row"><a class="btn p" href="/#tab-shopping" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir la Boutique</a></div>`,
+  boutique:s=>{
+    const shop=s.shop||{};
+    const rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
+    return `<h2>🛒 Petit Shop du Quartier</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b> · Clique pour stocker dans ton placard :</p>`+
+      rayons.map(r=>{
+        const items=Object.entries(shop).filter(([,v])=>v.rayon===r);
+        return `<b style="display:block;margin-top:8px;font-size:12px;color:var(--ac)">${r}</b><div class="row" style="margin:4px 0">`+
+          items.map(([id,v])=>`<button class="btn" style="min-height:34px;font-size:12px;padding:0 9px" onclick="buyShop('${id}')">${v.nom} (${v.prix}$)</button>`).join('')+
+          `</div>`;
+      }).join('');
+  },
+  
   arret_bus:s=>`<h2>🚌 Arrêt de bus</h2><p>Voyage vers d'autres lieux.</p><div class="row"><a class="btn p" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">Voir les Carrières</a></div>`
 };
 
@@ -424,6 +435,22 @@ window.ansBrevet = async function(choix) {
   if (d.erreur) return alert(d.erreur);
   state = d;
   refresh();
+};
+window.buyShop = async function(id) {
+  const r = await fetch('/api/shop/acheter', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id})});
+  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
+};
+window.consoProd = async function(id, contexte='maison') {
+  const r = await fetch('/api/inventaire/consommer', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, contexte})});
+  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
+};
+window.doHygiene = async function(type) {
+  const r = await fetch('/api/hygiene/soin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type})});
+  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
+};
+window.doDentiste = async function() {
+  const r = await fetch('/api/sante/dentiste', {method:'POST'});
+  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
 };
   
 window.doAct = doAct;
