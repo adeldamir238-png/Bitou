@@ -387,7 +387,32 @@ async function doAct(action){
   const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
   state=await r.json(); refresh();
 }
+window.sendVeille = async function(url, id) {
+  const el = document.getElementById(id);
+  if (!el || !el.value.trim()) return;
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({texte: el.value})
+  });
+  const d = await r.json();
+  if (d.erreur) return alert(d.erreur);
+  state = d;
+  refresh();
+};
 
+window.ansBrevet = async function(choix) {
+  const r = await fetch('/api/veille/brevet', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({choix})
+  });
+  const d = await r.json();
+  if (d.erreur) return alert(d.erreur);
+  state = d;
+  refresh();
+};
+  
 window.doAct = doAct;
 window.useObj = useObj;
 window.closePanel = closePanel;
@@ -395,6 +420,7 @@ loadRoom(0);
 size();
 refresh();
 }
+  
 </script>
 </body>
 </html>
