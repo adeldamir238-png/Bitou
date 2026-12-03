@@ -399,15 +399,16 @@ window.sendVeille=(url,id)=>{const el=document.getElementById(id);if(el&&el.valu
 
 function refresh(){
   if(!state)return;
-  $('#sub').textContent=`Niv. ${state.niveau} · ${state.age} ans · Jour ${state.jour} (${state.jour_nom})`;
-  $('#cash').innerHTML=`${state.cash.toFixed(2)} $<span>${state.btc.toFixed(5)} BTC</span>`;
+  $('#sub').textContent='Niv. '+state.niveau+' · '+state.age+' ans · Jour '+state.jour+' ('+state.jour_nom+')';
+  $('#cash').innerHTML=state.cash.toFixed(2)+' $<span>'+state.btc.toFixed(5)+' BTC</span>';
   const st=state.stats||{};
   $('#vEn').textContent=(st.energie??0)+'%'; $('#bEn').style.width=(st.energie??0)+'%';
   $('#vMe').textContent=(st.mental??0)+'%'; $('#bMe').style.width=(st.mental??0)+'%';
   $('#vPo').textContent=(st.popularite??40)+'%'; $('#bPo').style.width=(st.popularite??40)+'%';
   $('#vBr').textContent=state.brevet??45; $('#bBr').style.width=Math.min(100,state.brevet??45)+'%';
   updateLampVisual(); if(open)renderPanel();
-}
+  }
+  
 fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 }
 </script>
