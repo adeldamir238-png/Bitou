@@ -24,6 +24,10 @@ def enregistrer_api(app, get_bitou):
             
     import agenda
     import veille_bitou
+    import boutique_bitou
+    import inventaire_bitou
+    import equilibre_bitou
+
     
     from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
                            jour_semaine, saison)
@@ -44,6 +48,9 @@ def enregistrer_api(app, get_bitou):
         jour = jour_courant(vie)
         vie._sync_depuis_bitou(bitou)
         msgs = agenda.jouer_jour(vie.p, jour, ACTIONS, choix_auto)
+        inventaire_bitou.cloture_jour_inventaire(vie.p)
+        equilibre_bitou.cloture_jour_caracteres(vie.p)
+
         vie._cloturer_journee()
         vie._sync_vers_bitou(bitou)
         vie._agenda_msgs = msgs[-8:]
@@ -63,6 +70,8 @@ def enregistrer_api(app, get_bitou):
         cles = ("sante", "energie", "immunite", "forme", "sommeil",
                 "mental", "stress", "hygiene", "faim", "dettes",
                 "creativite", "popularite")
+        inventaire_bitou.init_inventaire(p)
+        
         
         return {
             "cash": float(bitou.solde_usd),
@@ -96,8 +105,17 @@ def enregistrer_api(app, get_bitou):
                             for c, b in agenda.CATALOGUE.items()
                             if not b.obligatoire and b.action in ACTIONS],
                 "messages": list(vie._agenda_msgs),
+                
+                
             },
+                        
+            "shop": boutique_bitou.PRODUITS_SHOP,
+            "inventaire": dict(p.inventaire),
+            "caries": int(getattr(p, "caries", 0)),
         }
+        
+        
+        
 
     def corps():
         return request.get_json(silent=True) or {}
