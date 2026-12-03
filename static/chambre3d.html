@@ -40,8 +40,12 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 <div id="panel"></div>
 
 <script src="/static/three.min.js"></script>
+
+  
   
 <script>
+window.onerror = (m, s, l) => { alert("Erreur ligne " + l + " : " + m); };
+  
 const $=s=>document.querySelector(s);
 const cv=$('#c'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true;
