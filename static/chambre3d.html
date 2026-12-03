@@ -290,7 +290,29 @@ const PANELS={
   vie:s=>`<h2>📅 Calendrier & Agenda</h2><p>Jour ${s.jour}/7 (${s.jour_nom}) · Brevet : <b>${s.brevet}/100</b> · Actions restantes : ${s.actions_restantes}</p><div class="row"><a class="btn p" href="/#tab-vie" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir l'Agenda en Blocs</a><button class="btn" onclick="doAct('simuler_jour')">⏩ Simuler la journée</button></div>`,
   finance:s=>`<h2>🐷 Tirelire & Épargne</h2><p>Cash disponible : <b>${s.cash.toFixed(2)} $</b> · Épargne : <b>${s.epargne.toFixed(2)} $</b></p><div class="row"><a class="btn p" href="/#tab-shopping" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir la Boutique Ado-Trader</a></div>`,
   sante:s=>`<h2>🏥 Armoire à Pharmacie</h2><p>Santé : ${s.stats.sante}% · Énergie : ${s.stats.energie}% · Stress : ${s.stats.stress}%</p><div class="gauge"><i style="width:${s.stats.sante}%"></i></div><div class="row"><button class="btn p" onclick="doAct('soigner')">💊 Se soigner</button><button class="btn" onclick="doAct('dormir')">🛌 Dormir</button></div>`,
-  carrieres:s=>`<h2>📚 Bibliothèque & Études</h2><p>Note actuelle au Brevet : <b>${s.brevet}/100</b></p><div class="row"><button class="btn p" onclick="doAct('etudier')">📖 Réviser le Brevet</button><a class="btn" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">Voir les 17 Carrières</a></div>`,
+  carrieres:s=>{
+    const v=s.veille||{};
+    const ep=v.epreuve_brevet;
+    const hist=(v.historique||[]).map(h=>`<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--line)"><b>[${h.cat}]</b> ${h.texte}</div>`).join('');
+    return `<h2>📚 Bibliothèque & Veille de Bitou</h2>
+    <p><b>${v.theme||'Brevet (3ème)'}</b> · Score : <b>${s.brevet}/100</b> · Recherches : <b>${v.pts_recherche||0} / 5 pts</b></p>
+    ${ep ? `<div style="margin:8px 0;padding:10px;border:2px solid #f59e0b;border-radius:10px">
+      <b style="color:#f59e0b">🎓 ÉPREUVE OFFICIELLE DU BREVET — Question ${ep.numero}/5 (+${ep.score} pt)</b>
+      <p style="color:var(--tx);font-weight:600">${ep.question}</p>
+      <div class="row">${ep.choix.map((c,i)=>`<button class="btn p" onclick="ansBrevet(${i})">${c}</button>`).join('')}</div>
+    </div>` : ''}
+    <div style="margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px">
+      <b style="font-size:12px">Résume ta recherche Google (2 phrases) :</b>
+      <textarea id="vRechTxt" rows="2" style="width:100%;margin:5px 0;border-radius:8px;padding:6px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit" placeholder="Ex : Maths = Pythagore c'est un théorème qui permet de calculer..."></textarea>
+      <div class="row" style="margin:4px 0">
+        <button class="btn p" onclick="sendVeille('/api/veille/recherche','vRechTxt')">📤 Envoyer à Bitou</button>
+        <a class="btn" target="_blank" href="https://google.com{encodeURIComponent(v.suggestion||'cours 3eme brevet')}" style="display:inline-flex;align-items:center;text-decoration:none">🌐 Chercher sur Google</a>
+        <a class="btn" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">17 Carrières</a>
+      </div>
+    </div>
+    ${hist ? `<div style="margin-top:6px"><b style="font-size:12px">Derniers tris de Bitou :</b>${hist}</div>` : ''}`;
+  },
+  
   boule:s=>{const u=s.objets_chambre?.utilises?.boule;return`<h2>🔴 Boule Anti-Stress</h2><p>Stress : <b>${s.stats.stress}%</b> · Effet : <b>-10% stress</b> (1/semaine)</p><div class="gauge"><i style="width:${s.stats.stress}%"></i></div><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('boule')">${u?'✅ Utilisée cette semaine':'🤏 Presser la boule'}</button></div>`},
   lampe:s=>{const u=s.objets_chambre?.utilises?.lampe;return`<h2>💡 Lampe de Bureau</h2><p>Bonus d'étude : <b>${u?'+5% actif':'Inactif'}</b> · Effet : <b>+5% révisions</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('lampe')">${u?'💡 Lampe allumée':'🔌 Allumer la lampe'}</button></div>`},
   console:s=>{const u=s.objets_chambre?.utilises?.console,c=s.stats.creativite??50;return`<h2>🎮 Console de Jeu</h2><p>Esprit créatif : <b>${c}%</b> · Effet : <b>+10% créativité</b> (1/semaine)</p><div class="gauge"><i style="width:${c}%"></i></div><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('console')">${u?'✅ Jouée cette semaine':'🕹️ Jouer (+10% créativité)'}</button></div>`},
