@@ -61,7 +61,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 
 <script>
 window.onerror = (m, s, l) => { console.error("Erreur ligne " + l + " : " + m); };
-window.addEventListener('error', e => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;top:120px;left:8px;right:8px;z-index:99;background:#fee;color:#900;padding:8px;font:12px monospace;white-space:pre-wrap">'+e.message+' (ligne '+e.lineno+')</div>'); }, true);
+
 (function(){
   const s = document.createElement('script');
   s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
