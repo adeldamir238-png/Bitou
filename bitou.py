@@ -930,8 +930,17 @@ def route_agenda_offre(offre):
         bitou.agenda.dernier_bilan = "⚠️ Cash insuffisant pour cette option."
     return redirect("/#tab-vie")
 
-
 @app.route("/")
+def racine_3d():
+    bitou.vie.verifier_nouveau_jour(bitou)
+    bitou.agenda.rattraper_temps(bitou)
+    bitou.executer_cycle_si_pret()
+    return app.send_static_file("chambre3d.html")
+
+
+
+    
+@app.route("/dashboard)
 def accueil():
     bitou.vie.verifier_nouveau_jour(bitou)
     bitou.agenda.rattraper_temps(bitou)
