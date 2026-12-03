@@ -13,6 +13,11 @@ from flask import jsonify, request
 
 
 def enregistrer_api(app, get_bitou):
+    import os, urllib.request
+    os.makedirs("static", exist_ok=True)
+    if not os.path.exists("static/three.min.js"):
+        urllib.request.urlretrieve("https://unpkg.com" + "three@0.128.0/build/three.min.js", "static/three.min.js")
+        
     import agenda
     from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
                            jour_semaine, saison)
