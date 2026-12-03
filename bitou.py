@@ -597,7 +597,7 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                     self.reflechir(self.lire_marche())
                 finally:
                     self.verrou.release()
-                    bitou = Bitou()
+bitou = Bitou()
 
 from api_3d import enregistrer_api
 enregistrer_api(app, lambda: bitou)
