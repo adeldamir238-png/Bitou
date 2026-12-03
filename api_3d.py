@@ -23,6 +23,8 @@ def enregistrer_api(app, get_bitou):
             print("Warning Three.js:", e)
             
     import agenda
+    import veille_bitou
+    
     from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
                            jour_semaine, saison)
 
@@ -75,7 +77,9 @@ def enregistrer_api(app, get_bitou):
             "saison": saison(p.jour),
             "stats": {k: round(s[k], 1) for k in cles},
             "statuts": [k for k, j in p.statuts.items() if j > 0],
-            "brevet": round(vie.score_brevet(), 1),
+            "brevet": round(vie.score_brevet() + getattr(p, "brevet_bonus", 0.0), 1),
+            "veille": veille_bitou.infos_veille(bitou),
+            
             "message": getattr(vie, "dernier_message", ""),
             "place_classe": getattr(p, "place_classe", "milieu"),
             "objets_chambre": {"utilises": dict(p._objets_utilises)},
@@ -180,6 +184,19 @@ def enregistrer_api(app, get_bitou):
         if place in ("devant", "milieu", "fond"):
             bitou.vie.p.place_classe = place
             bitou.vie.dernier_message = f"Place en classe choisie : {place}."
+        return jsonify(etat())
+            @app.route("/api/veille/recherche", methods=["POST"], endpoint="api3d_v_rech")
+    def api3d_v_rech():
+        res = veille_bitou.soumettre_recherche(get_bitou(), corps().get("texte", ""))
+        if "erreur" in res:
+            return jsonify(res), 400
+        return jsonify(etat())
+
+    @app.route("/api/veille/brevet", methods=["POST"], endpoint="api3d_v_brevet")
+    def api3d_v_brevet():
+        res = veille_bitou.repondre_epreuve_brevet(get_bitou(), corps().get("choix", -1))
+        if "erreur" in res:
+            return jsonify(res), 400
         return jsonify(etat())
         
         
