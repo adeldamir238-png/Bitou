@@ -39,7 +39,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 <div id="hint">Touche un objet jaune ou change de pièce ◀ ▶</div>
 <div id="panel"></div>
 
-<script src="https://cloudflare.com"></script>
+<script src="/static/three.min.js"></script>
+  
 <script>
 const $=s=>document.querySelector(s);
 const cv=$('#c'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
