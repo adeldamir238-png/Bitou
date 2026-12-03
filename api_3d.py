@@ -145,7 +145,7 @@ def enregistrer_api(app, get_bitou):
     @app.route("/chambre", endpoint="api3d_chambre")
     def api3d_chambre():
         return app.send_static_file("chambre3d.html")
-        @app.route("/api/chambre/objet", methods=["POST"], endpoint="api3d_objet")
+    @app.route("/api/chambre/objet", methods=["POST"], endpoint="api3d_objet")
     def api3d_objet():
         bitou = get_bitou()
         p = bitou.vie.p
