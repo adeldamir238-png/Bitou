@@ -185,7 +185,7 @@ def enregistrer_api(app, get_bitou):
             bitou.vie.p.place_classe = place
             bitou.vie.dernier_message = f"Place en classe choisie : {place}."
         return jsonify(etat())
-            @app.route("/api/veille/recherche", methods=["POST"], endpoint="api3d_v_rech")
+    @app.route("/api/veille/recherche", methods=["POST"], endpoint="api3d_v_rech")
     def api3d_v_rech():
         res = veille_bitou.soumettre_recherche(get_bitou(), corps().get("texte", ""))
         if "erreur" in res:
