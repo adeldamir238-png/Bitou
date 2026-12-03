@@ -266,7 +266,13 @@ async function doAct(action){
   state=await r.json(); refresh();
 }
 
-loadRoom(0); refresh();
+window.doAct = doAct;
+window.closePanel = closePanel;
+loadRoom(0);
+size();
+refresh();
+}
+  
 </script>
 </body>
 </html>
