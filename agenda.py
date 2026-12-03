@@ -17,6 +17,7 @@ Branchement dans la classe de vie_bitou.py (celle de _cloturer_journee) :
         self._sync_vers_bitou(bitou)
         return msgs, list(self.derniers_evenements)
 
+Compatible avec l’ancienne API (traits, rng, effets, xp_par_bloc, completer_auto).
 Lancer `python agenda.py` exécute les tests intégrés (aucune dépendance).
 """
 from __future__ import annotations
@@ -35,6 +36,15 @@ OFFRES = {
     "2_mois": {"semaines": 8, "prix": 200},
 }
 
+# Ancienne API (v1) conservée pour ne rien casser : effets calculés par l’agenda.
+USURE = 0.85                   # rendement du même bloc répété dans la journée
+FATIGUE = 3.0                  # énergie perdue par heure après 3 blocs lourds de suite
+COMBOS = {("sport", "etudier"): 0.10, ("repos", "etudier"): 0.05,
+          ("lire", "etudier"): 0.05}
+POIDS_AUTO = {"amis": 1, "jeux_video": 1, "repos": 1, "lire": 1, "sport": 1}
+POIDS_TRAITS = {"Joyeux": {"amis": 1}, "Courageux": {"sport": 1},
+                "Antipathique": {"jeux_video": 1, "repos": 1}}
+
 
 # -------------------------------------------------------------------- blocs
 @dataclass
@@ -45,31 +55,36 @@ class Bloc:
     action: str | None = None            # clé du dict ACTIONS de vie_bitou.py
     poids: float = 1.0                   # 1 = une action entière
     obligatoire: bool = False            # préremplis, non supprimables
+    lourd: bool = False                  # ancienne API : fatigue si enchaînés
+    auto: bool = False                   # ancienne API : posé au hasard
+    effets: dict = field(default_factory=dict)   # ancienne API : effets par heure
 
 
-def _b(cle, nom, duree, action=None, poids=None, obligatoire=False):
-    return Bloc(cle, nom, duree, action,
-                duree / UNITE_H if poids is None else poids, obligatoire)
+def _b(cle, nom, duree, action=None, poids=None, obligatoire=False, lourd=False, **effets):
+    return Bloc(cle=cle, nom=nom, duree=duree, action=action,
+                poids=duree / UNITE_H if poids is None else poids,
+                obligatoire=obligatoire, lourd=lourd, effets=effets)
 
 
 CATALOGUE = {b.cle: b for b in [
-    _b("ecole", "École", 6, None, 0, obligatoire=True),        # effets déjà dans le moteur
-    _b("douche", "Douche", 0.5, "se_laver", 1.0, obligatoire=True),
-    _b("repas", "Repas", 1, "manger_sain", 0.5, obligatoire=True),   # 2 repas = 1 action
-    _b("etudier", "Étudier", 2, "etudier"),
-    _b("sport", "Sport", 1, "sport"),
-    _b("amis", "Amis", 1, "socialiser"),
-    _b("lire", "Lire", 1, "lire"),
-    _b("repos", "Repos", 1, "se_reposer"),
-    _b("jeux_video", "Jeux vidéo", 1, "jouer"),
-    _b("creer", "Créer / Musique", 1, "creer"),
-    _b("aider_famille", "Aider la famille", 1, "aider_famille"),
-    _b("sortir", "Sortir", 2, "sortir"),
-    _b("baby_sitting", "Baby-sitting", 2, "boulot_voisine"),
-    _b("jardinage", "Jardinage voisin", 2, "boulot_jardin"),
-    _b("soutien", "Soutien scolaire", 2, "boulot_cours"),
-    _b("medecin", "Médecin", 1, "medecin", 1.0),
-    _b("rembourser", "Rembourser dette", 0.5, "rembourser", 1.0),
+    _b("ecole", "École", 6, None, 0, obligatoire=True, lourd=True, xp=4, energie=-3),
+    _b("douche", "Douche", 0.5, "se_laver", 1.0, obligatoire=True, bien_etre=6),
+    _b("repas", "Repas", 1, "manger_sain", 0.5, obligatoire=True, energie=6),
+    _b("etudier", "Étudier", 2, "etudier", lourd=True, xp=5, energie=-4),
+    _b("sport", "Sport", 1, "sport", lourd=True, energie=-6, sante=3, bien_etre=2),
+    _b("amis", "Amis", 1, "socialiser", bien_etre=6, energie=-1),
+    _b("lire", "Lire", 1, "lire", xp=2, bien_etre=2),
+    _b("repos", "Repos", 1, "se_reposer", energie=5),
+    _b("jeux_video", "Jeux vidéo", 1, "jouer", bien_etre=4, energie=-1),
+    _b("creer", "Créer / Musique", 1, "creer", bien_etre=4, energie=-2),
+    _b("aider_famille", "Aider la famille", 1, "aider_famille", bien_etre=2, energie=-2),
+    _b("sortir", "Sortir", 2, "sortir", bien_etre=5, argent=-4),
+    _b("baby_sitting", "Baby-sitting", 2, "boulot_voisine", energie=-3, argent=6),
+    _b("jardinage", "Jardinage voisin", 2, "boulot_jardin", lourd=True,
+       energie=-4, argent=7.5),
+    _b("soutien", "Soutien scolaire", 2, "boulot_cours", energie=-2, argent=5, xp=1),
+    _b("medecin", "Médecin", 1, "medecin", 1.0, sante=4),
+    _b("rembourser", "Rembourser dette", 0.5, "rembourser", 1.0, bien_etre=2),
 ]}
 
 
@@ -113,6 +128,55 @@ class Jour:
             raise ValueError("Un bloc obligatoire ne peut pas être retiré")
         del self.blocs[index]
 
+    # --- ancienne API (v1), conservée pour compatibilité -------------------
+    def completer_auto(self, traits=None, rng=None):
+        """Remplit les heures libres au hasard selon les traits (ancienne API).
+        Les blocs posés ont une action : jouer_jour les joue normalement."""
+        import random
+        rng = rng or random
+        traits = traits or {}
+        cles = [c for c in POIDS_AUTO if c in CATALOGUE]
+        poids = [POIDS_AUTO[c] + 2 * sum(traits.get(t, 0) * w.get(c, 0)
+                                         for t, w in POIDS_TRAITS.items())
+                 for c in cles]
+        while self.vides() >= PAS - 1e-9:
+            bloc = _copie(rng.choices(cles, poids)[0])
+            bloc.auto = True
+            bloc.duree = min(bloc.duree, self.vides())
+            bloc.poids = bloc.duree / UNITE_H
+            self.blocs.insert(self._pos_defaut(), bloc)
+
+    def effets(self):
+        """Total des effets de la journée, usure, combos et fatigue inclus."""
+        total, vus, precedent, lourds = {}, {}, None, 0
+        for b in self.blocs:
+            rendement = 1.0
+            if not b.obligatoire:
+                rendement = USURE ** vus.get(b.cle, 0)
+                vus[b.cle] = vus.get(b.cle, 0) + 1
+            bonus_xp = 1 + COMBOS.get((precedent.cle, b.cle), 0) if precedent else 1
+            lourds = lourds + 1 if b.lourd else 0
+            for nom, par_heure in b.effets.items():
+                valeur = par_heure * b.duree * rendement
+                if nom == "xp":
+                    valeur *= bonus_xp
+                total[nom] = total.get(nom, 0) + valeur
+            if lourds >= 3:
+                total["energie"] = total.get("energie", 0) - FATIGUE * b.duree
+            precedent = b
+        return {nom: round(v, 2) for nom, v in total.items()}
+
+    def xp_par_bloc(self):
+        """XP de base de chaque bloc, combos inclus, sans usure."""
+        sortie, precedent = [], None
+        for b in self.blocs:
+            bonus = 1 + COMBOS.get((precedent.cle, b.cle), 0) if precedent else 1
+            xp = b.effets.get("xp", 0) * b.duree * bonus
+            if xp:
+                sortie.append((b, xp))
+            precedent = b
+        return sortie
+
 
 # ------------------------------------------------------------------ semaine
 @dataclass
@@ -139,7 +203,7 @@ def nouvelle_semaine(numero):
     return Semaine(numero, jours)
 
 
-def appliquer_routine(semaine, routine):
+def appliquer_routine(semaine, routine, traits=None, rng=None):
     """Remplit une semaine avec la « journée type » du joueur.
 
     routine = {"semaine": ["etudier", "sport"], "weekend": ["amis", "lire"]}
@@ -152,7 +216,7 @@ def appliquer_routine(semaine, routine):
     return semaine
 
 
-def semaine_pilote_auto(numero):
+def semaine_pilote_auto(numero, traits=None, rng=None):
     """Semaine non planifiée : toutes les heures libres iront à choix_auto."""
     semaine = nouvelle_semaine(numero)
     semaine.auto = True
@@ -211,6 +275,7 @@ class PlanLong:
     offre: str
     numero_depart: int
     routine: dict
+    traits: dict = field(default_factory=dict)   # ancienne API, non utilisé
     semaines: list = field(default_factory=list)
 
     @property
@@ -224,7 +289,7 @@ class PlanLong:
     def est_termine(self):
         return len(self.semaines) == self.total and self.semaines[-1].validee
 
-    def valider(self):
+    def valider(self, rng=None):
         self.semaines[-1].validee = True
         if len(self.semaines) >= self.total:
             return None
@@ -238,7 +303,7 @@ class PlanLong:
         return debut_jeu_ts + semaines * MIN_PAR_SEMAINE * 60
 
 
-def creer_plan_long(offre, numero_depart, routine):
+def creer_plan_long(offre, numero_depart, routine, traits=None, rng=None):
     """Crée le plan et le premier brouillon. Le paiement reste au moteur."""
     plan = PlanLong(offre, numero_depart, routine)
     plan.semaines.append(appliquer_routine(nouvelle_semaine(numero_depart), routine))
@@ -301,7 +366,7 @@ def jours_a_rejouer(debut_jeu_ts, prochain_jour, now_ts):
     return [(i // JOURS, i % JOURS) for i in range(prochain_jour, fini)], fini
 
 
-def rejouer(plans, debut_jeu_ts, prochain_jour, now_ts):
+def rejouer(plans, debut_jeu_ts, prochain_jour, now_ts, traits=None, rng=None):
     """Liste les journées à jouer pendant l’absence du joueur.
 
     Une semaine validée suit le plan du joueur ; sinon elle est en pilote
@@ -410,7 +475,26 @@ def _tests():
     assert plans[4].auto and not plans[0].auto
     assert rejouer(plans, 0, prochain, 5 * MIN_PAR_SEMAINE * 60)[0] == []
 
+    # Compatibilité avec l’ancienne API (traits, effets, pilote automatique).
+    import random
+    a, b = Jour("semaine", 14), Jour("semaine", 14)
+    a.ajouter("sport"), a.ajouter("etudier")
+    b.ajouter("etudier"), b.ajouter("sport")
+    assert a.effets()["xp"] == 11.0 and b.effets()["xp"] == 10.0
+    assert [(x.cle, xp) for x, xp in a.xp_par_bloc()] == [("etudier", 11.0)]
+    c = Jour("semaine", 14)
+    c.ajouter("jeux_video"), c.ajouter("jeux_video")
+    assert c.effets()["bien_etre"] == 7.4
+    d = Jour("semaine", 14)
+    d.completer_auto({"Joyeux": 0.9}, random.Random(1))
+    assert d.vides() == 0 and all(x.action for x in d.blocs if x.auto)
+    res, nxt = rejouer({}, 0, 0, MIN_PAR_SEMAINE * 60,
+                       traits={"Joyeux": 0.9}, rng=random.Random(1))
+    assert nxt == 7 and len(res) == 7
+    assert plan_depuis_dict(plan_vers_dict(plan)).traits == {}
+
 
 if __name__ == "__main__":
     _tests()
     print("agenda.py : tous les tests passent")
+    
