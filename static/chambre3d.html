@@ -43,7 +43,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 window.onerror = (m, s, l) => { alert("Erreur ligne " + l + " : " + m); };
 (function(){
   const s = document.createElement('script');
-  s.src = ["ht","tps://cd","njs.cloud","://flare.com"].join("");
+  s.src = "/static/three.min.js";
+  
   s.onload = () => initBitou3D();
   s.onerror = () => alert("Impossible de charger Three.js");
   document.head.appendChild(s);
