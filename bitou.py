@@ -940,7 +940,7 @@ def racine_3d():
 
 
     
-@app.route("/dashboard)
+@app.route("/dashboard")
 def accueil():
     bitou.vie.verifier_nouveau_jour(bitou)
     bitou.agenda.rattraper_temps(bitou)
