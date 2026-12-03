@@ -144,6 +144,17 @@ const ROOMS=[
       bodyAspi.position.y=.2; g.add(bodyAspi);
       box(.05,.9,.05,'#cfd8e3',0,.65,-.1,g);
       box(.32,.06,.18,'#2b3550',0,.03,.25,g);
+
+            // 5. Sac d'école (posé près du bureau)
+      g=grp('sac_ecole',.8,0,-2.6,[1.1,1.6,-.6],[.8,.5,-2.6],.9);
+      box(.42,.52,.28,'#2f6fe0',0,.26,0,g); box(.34,.22,.08,'#1e40af',0,.2,.16,g);
+
+      // 6. Animal de compagnie (panier + petit chien/chat orange près du lit)
+      g=grp('animal',1.0,0,2.2,[1.2,1.6,4.0],[1.0,.4,2.2],.8);
+      box(.85,.12,.7,'#d97706',0,.06,0,g); // panier
+      ball(.18,'#a16207',0,.25,0,g,[1.2,.9,.9]); // corps
+      ball(.14,'#ca8a04',.16,.38,0,g); // tête
+            
       
     }
   },
@@ -199,6 +210,43 @@ const ROOMS=[
       box(1.4,.18,.35,'#ef4444',0,.62,0,g);box(.12,.6,.12,'#cbd5e1',.55,.9,0,g);
       g=grp('tableau_pro',-3.85,2.0,-1.2,[-1.1,2.1,-1.2],[-3.9,2.0,-1.2],1.2);
       box(.15,1.6,2.2,'#1e293b',0,0,0,g);box(.04,1.35,1.95,'#10b981',.08,0,0,g,{emissive:'#059669',emissiveIntensity:.4});
+
+        ,
+  {
+    name:'🏫 COLLÈGE & CLASSE',
+    build(){
+      buildShell('#d8dee9','#a3be8c','#b4c7a4','#5e81ac');
+      // Tableau noir du prof
+      box(3.4,1.5,.1,'#1e293b',0,2.1,-3.9,world);
+      box(3.2,1.3,.04,'#14532d',0,2.1,-3.84,world);
+      // Bureau du professeur
+      let g=grp('bureau_prof',-1.8,0,-2.8,[-1.4,1.9,-.5],[-1.8,1.1,-2.8],1.5);
+      box(1.8,.9,.9,'#8d6e4a',0,.45,0,g); box(.4,.25,.3,'#e5484d',.4,1.02,0,g);
+      // Rangée de devant (Bonus Études, Malus Popularité)
+      g=grp('place_devant',0,0,-1.2,[0,1.9,1.2],[0,.9,-1.2],1.3);
+      box(2.6,.75,.7,'#b88a5a',0,.38,0,g); box(.5,.3,.05,'#f8fafc',-.5,.8,0,g);
+      // Rangée du fond (Bonus Popularité, Malus Études)
+      g=grp('place_fond',0,0,1.5,[0,1.9,3.8],[0,.9,1.5],1.3);
+      box(2.6,.75,.7,'#b88a5a',0,.38,0,g); box(.35,.06,.22,'#1e293b',.5,.79,0,g);
+    }
+  },
+  {
+    name:'🌳 QUARTIER & PARC',
+    build(){
+      buildShell('#7cb342','#87ceeb','#a5d6f7','#d7ccc8');
+      // Arbre & Banc du parc
+      let g=grp('parc_banc',-2.2,0,-2.0,[-1.5,2.0,.6],[-2.2,1.1,-2.0],1.6);
+      box(1.8,.12,.6,'#8d6e4a',0,.5,0,g); box(1.8,.5,.1,'#8d6e4a',0,.8,-.25,g);
+      box(.35,1.8,.35,'#6d4c41',-1.2,.9,-.8,g); ball(.95,'#2e7d32',-1.2,2.1,-.8,g);
+      // Groupe d'amis (Gestion Popularité)
+      g=grp('amis_quartier',1.8,0,-.8,[1.5,1.9,1.8],[1.8,1.2,-.8],1.8);
+      [[-.5,0,'#3b82f6'],[.5,0,'#ec4899'],[0,-.5,'#10b981']].forEach(([x,z,c])=>{
+        const m=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,.9,10),mat(c));m.position.set(x,.45,z);g.add(m);
+        ball(.25,'#fcd34d',x,1.15,z,g);
+      });
+    }
+  }
+  
     }
   }
 ];
@@ -272,6 +320,14 @@ const PANELS={
   etabli:s=>`<h2>🛠️ Établi & Bricolage</h2><p>Développe tes compétences manuelles pour les métiers techniques et le Niveau 15.</p><div class="row"><button class="btn p" onclick="doAct('bricoler')">🔨 Bricoler à l'établi</button></div>`,
   vehicule:s=>`<h2>🛵 Garage & Équipement</h2><p>Gère tes moyens de transport (Vélo, Scooter, Voiture) et ton matériel.</p><div class="row"><a class="btn p" href="/#tab-shopping" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir le Garage / Boutique</a></div>`,
   tableau_pro:s=>`<h2>🎓 Tableau d'Orientation</h2><p>Brevet : <b>${s.brevet}/100</b> · Choisis parmi les 17 parcours d'études après le Jour 7.</p><div class="row"><a class="btn p" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir les Carrières</a></div>`
+  sac_ecole:s=>{const u=s.objets_chambre?.utilises?.sac_ecole;return`<h2>🎒 Sac d'École</h2><p>Préparer ses affaires réduit le stress et aide au collège (1/semaine).</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('sac_ecole')">${u?'✅ Sac prêt':'🎒 Préparer le sac (-5% stress)'}</button></div>`},
+  animal:s=>{const u=s.objets_chambre?.utilises?.animal;return`<h2>🐶 Compagnon de Bitou</h2><p>Mental : <b>${s.stats.mental}%</b> · Stress : <b>${s.stats.stress}%</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('animal')">${u?'✅ Câlin fait':'🐾 Jouer avec lui (+8 mental, -8% stress)'}</button></div>`},
+  place_devant:s=>`<h2>🤓 Premier Rang (Devant)</h2><p>Place actuelle : <b>${s.place_classe||'milieu'}</b> · Popularité : <b>${s.stats.popularite}%</b></p><p>Effet en cours : <b>+10% Études</b>, mais <b>-1 Popularité</b> par séance.</p><div class="row"><button class="btn p" onclick="setPlace('devant')">S'asseoir devant</button></div>`,
+  place_fond:s=>`<h2>😎 Fond de la Classe</h2><p>Place actuelle : <b>${s.place_classe||'milieu'}</b> · Popularité : <b>${s.stats.popularite}%</b></p><p>Effet en cours : <b>+1.5 Popularité</b>, mais <b>-10% Études</b> par séance.</p><div class="row"><button class="btn p" onclick="setPlace('fond')">S'asseoir au fond</button></div>`,
+  bureau_prof:s=>`<h2>👩‍🏫 Bureau du Professeur</h2><p>Relations profs : <b>${s.stats.profs}%</b> · Brevet : <b>${s.brevet}/100</b></p><div class="row"><button class="btn p" onclick="doAct('etudier')">🙋 Poser une question / Réviser</button></div>`,
+  parc_banc:s=>`<h2>🌳 Banc du Parc</h2><p>Stress : <b>${s.stats.stress}%</b> · Mental : <b>${s.stats.mental}%</b></p><div class="row"><button class="btn p" onclick="doAct('repos')">🌿 Se détendre au calme</button></div>`,
+  amis_quartier:s=>`<h2>🗣️ Bande d'Amis du Quartier</h2><p>Popularité : <b>${s.stats.popularite}%</b> · Amis : <b>${s.stats.amis}%</b></p><div class="row"><button class="btn p" onclick="doAct('socialiser')">🤝 Traîner avec eux</button><button class="btn" onclick="doAct('sortir')">🎉 Sortir en ville (8$)</button></div>`,
+  
 };
 
 function renderPanel(){
@@ -293,6 +349,11 @@ async function useObj(objet){
   if(d.erreur)return alert(d.erreur);
   state=d; updateLampVisual(); refresh();
 }
+async function setPlace(place){
+  const r=await fetch('/api/college/place',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place})});
+  state=await r.json(); refresh();
+  }
+  
 
 function openObj(id){
   const g=obj[id]; if(!g)return;
@@ -300,6 +361,7 @@ function openObj(id){
   $('#prevRoom').classList.add('hide'); $('#nextRoom').classList.add('hide');
   renderPanel(); $('#panel').classList.add('on');
 }
+  
 
 async function refresh(){
   const r=await fetch('/api/etat'); state=await r.json();
