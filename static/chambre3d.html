@@ -272,7 +272,8 @@ cv.addEventListener('touchmove',e=>{
 cv.addEventListener('touchend',e=>{if(e.touches.length<2)pinchDist=null});
 cv.addEventListener('wheel',e=>{
   zoomScale=Math.max(0.40,Math.min(1.40,zoomScale+e.deltaY*0.001));
-  updateZoomUI(); if(!open) tp.copy(home).multiplyScalar(zoomScale);
+  function updateZoomUI(){const mult=(1/zoomScale).toFixed(1).replace('.0','');$('#zoomBtn').textContent='🔍 x'+mult;}
+  
 },{passive:true});
 
 function updateZoomUI(){const mult=(1/zoomScale).toFixed(1).replace('.0','');$('#zoomBtn').textContent=`🔍 x${mult}`;}
@@ -444,7 +445,7 @@ function refresh(){
   
 fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 }
-}
+
 </script>
 </body>
 </html>
