@@ -19,6 +19,10 @@ STATS = {
     "niveau": (0, 100, 45, "Etudes"), "intellect": (0, 100, 10, "Etudes"),
     "social": (0, 100, 10, "Etudes"), "physique": (0, 100, 10, "Etudes"),
     "manuel": (0, 100, 10, "Etudes"), "creativite": (0, 100, 10, "Etudes"),
+    "amis": (0, 100, 50, "Social"), "famille": (0, 100, 60, "Social"),
+    "profs": (0, 100, 50, "Social"), "reputation": (0, 100, 50, "Social"),
+    "popularite": (0, 100, 40, "Social"),
+    
     "argent": (0, 9999, 10, "Argent"), "dettes": (0, 9999, 0, "Argent"),
     "confort": (0, 100, 50, "Cadre de vie"), "ecrans": (0, 100, 30, "Cadre de vie"),
 }
@@ -112,6 +116,9 @@ class Perso:
     self.statuts = {}
     self.differes = []
     self.journal = []
+    self.bonus_etude = 0.0        # Ex: +0.05 quand la lampe est allumée
+    self.place_classe = "milieu"  # "devant", "milieu", ou "fond"
+      
 
   def v(self, stat):
     return self.s[stat]
@@ -133,6 +140,22 @@ class Perso:
         (v("energie") / 100) * (0.5 + v("sante") / 200) * (0.5 + v("mental") / 200)
         * (0.6 + 0.4 * v("motivation") / 100) * (1 - v("stress") / 300)
         * (0.7 + 0.3 * v("sommeil") / 100) * (1 - 0.3 * v("ecrans") / 100)
+  def efficacite(self):
+    v = self.v
+    e = (
+        (v("energie") / 100) * (0.5 + v("sante") / 200) * (0.5 + v("mental") / 200)
+        * (0.6 + 0.4 * v("motivation") / 100) * (1 - v("stress") / 300)
+        * (0.7 + 0.3 * v("sommeil") / 100) * (1 - 0.3 * v("ecrans") / 100)
+    )
+    # Trop populaire (> 75%) = trop sollicité, perte de concentration (-15% max)
+    pop = self.s.get("popularite", 40)
+    if pop > 75:
+      e *= 1.0 - 0.15 * ((pop - 75) / 25)
+    for nom, m in (("malade", 0.7), ("burnout", 0.5), ("deprime", 0.6), ("harcele", 0.85)):
+      if self.statut(nom):
+        e *= m
+    return e
+      
     )
     for nom, m in (("malade", 0.7), ("burnout", 0.5), ("deprime", 0.6), ("harcele", 0.85)):
       if self.statut(nom):
@@ -208,13 +231,23 @@ class Perso:
 # --- ACTIONS ---
 def act_etudier(p):
   e = p.efficacite()
-  p.change("niveau", 2.6 * e * (1 + p.v("intellect") / 100), "Etude")
-  p.differe(2, "niveau", 0.5 * e, "Consolidation revision")
-  p.change("intellect", 0.5, "Etude")
+  bonus_lampe = 1.0 + getattr(p, "bonus_etude", 0.0)
+  place = getattr(p, "place_classe", "milieu")
+  mult_place = 1.10 if place == "devant" else (0.90 if place == "fond" else 1.0)
+
+  p.change("niveau", 2.6 * e * bonus_lampe * mult_place * (1 + p.v("intellect") / 100), "Etude")
+  p.differe(2, "niveau", 0.5 * e * bonus_lampe, "Consolidation revision")
+  p.change("intellect", 0.5 * bonus_lampe, "Etude")
   p.change("energie", -14, "Etude"); p.change("stress", 3, "Etude")
   p.change("mental", -1.5, "Etude"); p.change("plaisir", -2, "Etude")
   p.change("profs", 0.8, "Travail serieux")
+
+  if place == "devant":
+    p.change("popularite", -1.0, "Premier rang (intello)")
+  elif place == "fond":
+    p.change("popularite", 1.5, "Fond de classe")
   return "Tu etudies."
+    
 
 def act_sport(p):
   if p.statut("blesse"):
