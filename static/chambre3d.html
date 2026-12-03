@@ -3,68 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bitou – Maison 3D</title>
+<title>Bitou – Monde 3D</title>
 <style>
-:root{--bg:#eef2fa;--panel:#ffffff;--line:#d5deee;--tx:#14203a;--mut:#5a6b8c;--ac:#2f6fe0;--on:#ffffff;box-sizing:border-box}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--panel:#111a2e;--line:#1f2b45;--tx:#e6edf7;--mut:#8a99b5;--ac:#4c8dff;--on:#0b1220}}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+:root{--bg:#e9eff8;--panel:rgba(255,255,255,.92);--line:#d0dbee;--tx:#14203a;--mut:#5a6b8c;--ac:#2f6fe0;--on:#ffffff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a101d;--panel:rgba(16,25,44,.92);--line:#213050;--tx:#e8eef9;--mut:#8b9bb8;--ac:#4c8dff;--on:#0a101d}}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;align-items:center;padding:10px 14px;pointer-events:none}
-#hud b{font-size:18px}#hud span{font-size:12px;color:var(--mut);display:block}
-#cash{font-weight:700;color:#1f9d63;font-size:17px;text-align:right}
-.nav-arrow{position:fixed;top:50%;transform:translateY(-50%);width:42px;height:68px;border-radius:14px;border:1px solid var(--line);background:rgba(17,26,46,.55);backdrop-filter:blur(6px);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;transition:opacity .25s,transform .2s}
-.nav-arrow:active{transform:translateY(-50%) scale(.93)}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:8px 12px;pointer-events:none;z-index:12;display:flex;flex-direction:column;gap:6px}
+.hud-top{display:flex;justify-content:space-between;align-items:center}
+#hud b{font-size:16px}#hud span{font-size:11px;color:var(--mut);display:block}
+#cash{font-weight:700;color:#10b981;font-size:15px;text-align:right}
+.mini-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--panel);backdrop-filter:blur(10px);padding:6px 8px;border-radius:12px;border:1px solid var(--line)}
+.mb{font-size:10px;font-weight:600}.mb div{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:2px}.mb i{display:block;height:5px;transition:width .3s}
+#zoomBtn{position:fixed;right:12px;top:calc(96px + env(safe-area-inset-top,0px));padding:7px 11px;border-radius:12px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(8px);color:var(--tx);font:700 12px inherit;cursor:pointer;z-index:12;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.nav-arrow{position:fixed;top:48%;transform:translateY(-50%);width:40px;height:64px;border-radius:14px;border:1px solid var(--line);background:rgba(16,25,44,.65);backdrop-filter:blur(8px);color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:11;transition:opacity .2s,transform .15s}
+.nav-arrow:active{transform:translateY(-50%) scale(.92)}
 #prevRoom{left:8px}#nextRoom{right:8px}
 .nav-arrow.hide{opacity:0;pointer-events:none}
-#backBtn{position:fixed;left:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--tx);font:600 12px inherit;text-decoration:none;z-index:9}
-#hint{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;color:var(--mut);pointer-events:none}
-#panel{position:fixed;left:0;right:0;bottom:0;max-height:58vh;overflow:auto;box-sizing:border-box;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .32s;z-index:20}
+#bottomNav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--panel);backdrop-filter:blur(12px);padding:6px;border-radius:16px;border:1px solid var(--line);z-index:25;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.nb{border:none;background:transparent;color:var(--mut);font:600 11px inherit;padding:7px 4px;border-radius:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nb.act{background:var(--ac);color:var(--on)}
+#panel{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));max-height:62vh;overflow:auto;box-sizing:border-box;background:var(--panel);backdrop-filter:blur(14px);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 14px 16px;transform:translateY(120%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:20;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
 #panel.on{transform:none}
-#panel h2{margin:0 0 4px;font-size:17px}#panel p{margin:6px 0;font-size:13px;color:var(--mut)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.btn{min-height:42px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--tx);font:600 13px inherit;cursor:pointer}
+#panel h2{margin:0 0 4px;font-size:17px}#panel p{margin:5px 0;font-size:13px;color:var(--mut)}
+.row{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.btn{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--tx);font:600 12px inherit;cursor:pointer}
 .btn.p{background:var(--ac);color:var(--on);border-color:var(--ac)}.btn:disabled{opacity:.45}
-.gauge{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0 10px}.gauge i{display:block;height:8px;background:var(--ac)}
+.gauge{height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin:3px 0 8px}.gauge i{display:block;height:7px;background:var(--ac)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.stat-card{padding:8px;border:1px solid var(--line);border-radius:10px;font-size:12px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div><b id="roomTitle">🛏️ CHAMBRE DE BITOU</b><span id="sub">Niv. 1 · 14 ans · Jour 1</span></div>
-  <div id="cash">950 $<span>0.00000 BTC</span></div>
+  <div class="hud-top">
+    <div><b id="roomTitle">🛏️ CHAMBRE DE BITOU</b><span id="sub">Niv. 1 · 14 ans · Jour 1</span></div>
+    <div id="cash">950 $<span>0.00000 BTC</span></div>
+  </div>
+  <div class="mini-bars">
+    <div class="mb">⚡ Énergie <b id="vEn">80%</b><div><i id="bEn" style="width:80%;background:#10b981"></i></div></div>
+    <div class="mb">🧠 Mental <b id="vMe">70%</b><div><i id="bMe" style="width:70%;background:#3b82f6"></i></div></div>
+    <div class="mb">🌟 Pop. <b id="vPo">40%</b><div><i id="bPo" style="width:40%;background:#f59e0b"></i></div></div>
+    <div class="mb">🎓 Brevet <b id="vBr">45</b><div><i id="bBr" style="width:45%;background:#8b5cf6"></i></div></div>
+  </div>
 </div>
+<button id="zoomBtn" onclick="toggleZoom2x()">🔍 x1</button>
 <button id="prevRoom" class="nav-arrow" title="Pièce précédente">◀</button>
 <button id="nextRoom" class="nav-arrow" title="Pièce suivante">▶</button>
-<a id="backBtn" href="/">← Menu</a>
-<div id="hint">Touche un objet jaune ou change de pièce ◀ ▶</div>
 <div id="panel"></div>
+<nav id="bottomNav">
+  <button class="nb act" id="nav-3d" onclick="switchTab('3d')"><span>🏠</span>Monde 3D</button>
+  <button class="nb" id="nav-agenda" onclick="switchTab('agenda')"><span>📅</span>Agenda</button>
+  <button class="nb" id="nav-stats" onclick="switchTab('stats')"><span>📊</span>Caractères</button>
+  <button class="nb" id="nav-pro" onclick="switchTab('pro')"><span>💼</span>Carrières</button>
+</nav>
 
 <script>
-window.onerror = (m, s, l) => { alert("Erreur ligne " + l + " : " + m); };
-window.addEventListener('unhandledrejection', e => { alert("Erreur réseau : " + (e.reason && e.reason.message || e.reason)); });
+window.onerror = (m, s, l) => { console.error("Erreur ligne " + l + " : " + m); };
 (function(){
   const s = document.createElement('script');
-  s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  s.src = "https://cloudflare.com";
   s.onload = () => initBitou3D();
-  s.onerror = () => alert("Impossible de charger Three.js");
   document.head.appendChild(s);
 })();
 
 function initBitou3D(){
 const $=s=>document.querySelector(s);
 const cv=$('#c'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true;
+R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
 const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(42,1,.1,100);
-const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,flatShading:true},o||{}));
-const box=(w,h,d,c,x,y,z,g,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(g||sc).add(m);return m};
-const ball=(r,c,x,y,z,g,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),mat(c));m.position.set(x,y,z);if(s)m.scale.set(...s);m.castShadow=true;(g||sc).add(m);return m};
+sc.fog=new THREE.FogExp2(0x10192c, 0.022);
 
-sc.add(new THREE.HemisphereLight(0xffffff,0x8899bb,.85));
-const sun=new THREE.DirectionalLight(0xfff2dd,.9);sun.position.set(4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+function makeTex(type,c1,c2){
+  const cn=document.createElement('canvas'); cn.width=cn.height=128; const x=cn.getContext('2d');
+  x.fillStyle=c1; x.fillRect(0,0,128,128); x.fillStyle=c2;
+  if(type==='wood'){for(let y=0;y<128;y+=16){x.fillRect(0,y,128,2);x.fillRect((y*3)%128,y,2,16)}}
+  else if(type==='tile'){x.fillRect(0,0,64,64);x.fillRect(64,64,64,64)}
+  else if(type==='grass'){for(let i=0;i<90;i++)x.fillRect((i*37)%128,(i*53)%128,3,6)}
+  const t=new THREE.CanvasTexture(cn); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4); return t;
+}
+
+const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.78,metalness:.05},o||{}));
+const box=(w,h,d,c,x,y,z,g,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(g||sc).add(m);return m};
+const ball=(r,c,x,y,z,g,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),mat(c));m.position.set(x,y,z);if(s)m.scale.set(...s);m.castShadow=true;(g||sc).add(m);return m};
+
+sc.add(new THREE.HemisphereLight(0xfff8ee,0x64748b,.85));
+const sun=new THREE.DirectionalLight(0xffeed6,.95);sun.position.set(5,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sc.add(sun);
 
 const world=new THREE.Group(); sc.add(world);
-let obj={}, mks=[], bit=null, state=null, open=null;
+let obj={}, mks=[], bit=null, state=null, open=null, activeTab='3d';
+let zoomScale=1.0, pinchDist=null;
 
 function grp(id,x,y,z,f,l,top){
   const g=new THREE.Group(); g.position.set(x,y,z);
@@ -75,15 +105,16 @@ function grp(id,x,y,z,f,l,top){
   return g;
 }
 
-function buildShell(floorCol,wall1,wall2,rugCol,outdoor){
-  box(8,.2,8,floorCol,0,-.1,0,world);
-  if(!outdoor){
-    box(8,4,.2,wall1,0,2,-4,world);
-    box(.2,4,8,wall2,-4,2,0,world);
-  }
-  if(rugCol) box(3.2,.03,2.2,rugCol,0,.02,1.1,world);
+function buildShell(floorCol,wall1,wall2,rugCol,texType='wood',floorAlt='#00000018'){
+  const floorTex=makeTex(texType,floorCol,floorAlt);
+  box(8,.2,8,'#ffffff',0,-.1,0,world,{map:floorTex});
+  box(8,4,.2,wall1,0,2,-4,world);
+  box(.2,4,8,wall2,-4,2,0,world);
+  box(8,.15,.24,'#ffffff33',0,.08,-3.92,world);
+  box(.24,.15,8,'#ffffff33',-3.92,.08,0,world);
+  if(rugCol) box(3.4,.03,2.3,rugCol,0,.02,1.1,world);
   bit=new THREE.Group(); bit.position.set(0,0,1.2); world.add(bit);
-  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.3,.35,1,10),mat('#ff8a3d'));cyl.position.y=.55;cyl.castShadow=true;bit.add(cyl);
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.3,.35,1,12),mat('#ff8a3d'));cyl.position.y=.55;cyl.castShadow=true;bit.add(cyl);
   ball(.3,'#ff9d57',0,1.3,0,bit);
   [-.15,.15].forEach(p=>{const e=new THREE.Mesh(new THREE.ConeGeometry(.1,.25,4),mat('#ff8a3d'));e.position.set(p,1.65,0);bit.add(e)});
   ball(.04,'#14203a',-.1,1.35,.27,bit); ball(.04,'#14203a',.1,1.35,.27,bit);
@@ -93,10 +124,12 @@ const ROOMS=[
   {
     name:'🛏️ CHAMBRE DE BITOU',
     build(){
-      buildShell('#d9c4a0','#8fb3e0','#a7c4e8','#e5736b');
+      buildShell('#d9c4a0','#8fb3e0','#a7c4e8','#e5736b','wood','#c5ae87');
       box(.9,.6,.9,'#8d6e4a',3.5,.3,-.9,world);
       const bed=new THREE.Group();bed.position.set(2.3,0,1.3);world.add(bed);
       box(2,.3,2.8,'#6f7fbf',0,.3,0,bed);box(1.9,.2,2.7,'#f0f3f8',0,.52,0,bed);box(1,.12,.5,'#ffffff',0,.68,-1,bed);
+      // Plante décorative
+      box(.35,.35,.35,'#d97706',-3.4,.18,3.2,world); ball(.32,'#10b981',-3.4,.55,3.2,world);
 
       let g=grp('trading',2.4,0,-3.2,[2.4,2.2,-.3],[2.4,1.6,-3.2],2.4);
       box(2.6,.12,1.2,'#b88a5a',0,1,0,g);[[-1.2,-.5],[1.2,-.5],[-1.2,.5],[1.2,.5]].forEach(p=>box(.1,1,.1,'#8a6a42',p[0],.5,p[1],g));
@@ -120,40 +153,33 @@ const ROOMS=[
       box(1.6,2.4,.1,'#a07850',0,0,-.2,g);[-.8,.8].forEach(p=>box(.08,2.4,.5,'#a07850',p,0,0,g));[-.8,0,.8].forEach(y=>box(1.6,.06,.5,'#a07850',0,y,0,g));
       ['#e5484d','#4c8dff','#34c07a','#f0b429','#9b7bff'].forEach((c,i)=>box(.14,.5,.3,c,-.5+i*.25,.28,0,g));
 
-      g=grp('boule',1.4,1.06,-3.0,[1.6,1.9,-1.4],[1.4,1.2,-3.0],.35);
-      ball(.13,'#ff5e7e',0,.13,0,g);
-
+      g=grp('boule',1.4,1.06,-3.0,[1.6,1.9,-1.4],[1.4,1.2,-3.0],.35); ball(.13,'#ff5e7e',0,.13,0,g);
       g=grp('lampe',3.3,1.06,-3.3,[2.8,2.1,-1.3],[3.3,1.5,-3.3],.85);
-      box(.3,.05,.3,'#2b3550',0,.02,0,g);
-      box(.05,.45,.05,'#8a99b5',0,.25,0,g);
+      box(.3,.05,.3,'#2b3550',0,.02,0,g); box(.05,.45,.05,'#8a99b5',0,.25,0,g);
       const abatJour=new THREE.Mesh(new THREE.ConeGeometry(.22,.25,12),mat('#ffd24d',{emissive:'#ffaa00',emissiveIntensity:0}));
       abatJour.position.set(0,.5,0); g.add(abatJour);
-      const lampLight=new THREE.PointLight('#ffdf80',0,4);
-      lampLight.position.set(0,.4,0); g.add(lampLight);
+      const lampLight=new THREE.PointLight('#ffdf80',0,4.5); lampLight.position.set(0,.4,0); g.add(lampLight);
       window.bitouLamp={mesh:abatJour,light:lampLight};
 
       g=grp('console',3.5,.6,-0.9,[2.4,1.7,.4],[3.5,.8,-0.9],.55);
-      box(.45,.08,.32,'#1e2538',0,.04,0,g);
-      box(.45,.02,.32,'#4c8dff',0,.09,0,g,{emissive:'#4c8dff',emissiveIntensity:.6});
-      box(.22,.05,.14,'#eef2fa',-.1,.03,.28,g);
-
+      box(.45,.08,.32,'#1e2538',0,.04,0,g); box(.45,.02,.32,'#4c8dff',0,.09,0,g,{emissive:'#4c8dff',emissiveIntensity:.6}); box(.22,.05,.14,'#eef2fa',-.1,.03,.28,g);
       g=grp('aspirateur',-3.3,0,1.6,[-1.4,1.8,2.2],[-3.3,.7,1.6],1.35);
-      const bodyAspi=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,.35,12),mat('#e5484d'));
-      bodyAspi.position.y=.2; g.add(bodyAspi);
-      box(.05,.9,.05,'#cfd8e3',0,.65,-.1,g);
-      box(.32,.06,.18,'#2b3550',0,.03,.25,g);
+      const bodyAspi=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,.35,12),mat('#e5484d')); bodyAspi.position.y=.2; g.add(bodyAspi);
+      box(.05,.9,.05,'#cfd8e3',0,.65,-.1,g); box(.32,.06,.18,'#2b3550',0,.03,.25,g);
+      g=grp('sac_ecole',.8,0,-2.6,[1.1,1.6,-.6],[.8,.5,-2.6],.9); box(.42,.52,.28,'#2f6fe0',0,.26,0,g); box(.34,.22,.08,'#1e40af',0,.2,.16,g);
+      g=grp('animal',1.0,0,2.2,[1.2,1.6,4.0],[1.0,.4,2.2],.8); box(.85,.12,.7,'#d97706',0,.06,0,g); ball(.18,'#a16207',0,.25,0,g,[1.2,.9,.9]); ball(.14,'#ca8a04',.16,.38,0,g);
+      updateLampVisual();
     }
   },
   {
     name:'🍳 CUISINE DE BITOU',
     build(){
-      buildShell('#e5dec9','#95c4b8','#b2d8ce','#f4a261');
+      buildShell('#e5dec9','#95c4b8','#b2d8ce','#f4a261','tile','#d3cbb4');
       let g=grp('frigo',-3.1,0,-3.1,[-1.4,2.1,-1.2],[-3.1,1.5,-3.1],2.9);
       box(1.1,2.5,1.1,'#f8fafc',0,1.25,0,g);box(1.12,.04,1.12,'#cbd5e1',0,1.55,0,g);box(.06,.5,.08,'#64748b',.56,1.9,.3,g);
       g=grp('cuisiniere',0,0,-3.3,[0,2.1,-.5],[0,1.2,-3.3],1.5);
       box(3.4,1,1.1,'#e2e8f0',0,.5,0,g);box(3.5,.08,1.2,'#475569',0,1.02,0,g);
-      [-.5,.5].forEach(x=>ball(.22,'#1e293b',x,1.08,0,g,[1,0.2,1]));
-      box(.55,.32,.55,'#e76f51',-.5,1.24,0,g);
+      [-.5,.5].forEach(x=>ball(.22,'#1e293b',x,1.08,0,g,[1,0.2,1]));box(.55,.32,.55,'#e76f51',-.5,1.24,0,g);
       g=grp('table_repas',2.4,0,1.2,[2.2,2.1,3.5],[2.4,.9,1.2],1.4);
       box(1.8,.1,1.4,'#c69c6d',0,.85,0,g);[[-.7,-.5],[.7,-.5],[-.7,.5],[.7,.5]].forEach(p=>box(.1,.85,.1,'#8d6e4a',p[0],.42,p[1],g));
       box(.24,.28,.24,'#38bdf8',-.3,1.04,-.2,g);
@@ -164,11 +190,9 @@ const ROOMS=[
   {
     name:'🏋️ SALON & SPORT',
     build(){
-      buildShell('#d7c7b2','#a4b8d9','#bccce6','#6c9bcf');
+      buildShell('#d7c7b2','#a4b8d9','#bccce6','#6c9bcf','wood','#c2b19b');
       let g=grp('coin_sport',2.2,0,-2.4,[2.0,2.0,.2],[2.2,.7,-2.4],1.1);
-      box(2.2,.06,1.5,'#34c07a',0,.03,0,g);
-      box(.7,.08,.08,'#1e293b',-.4,.14,0,g);ball(.16,'#e5484d',-.75,.14,0,g);ball(.16,'#e5484d',-.05,.14,0,g);
-      ball(.38,'#4c8dff',.6,.38,-.2,g);
+      box(2.2,.06,1.5,'#34c07a',0,.03,0,g);box(.7,.08,.08,'#1e293b',-.4,.14,0,g);ball(.16,'#e5484d',-.75,.14,0,g);ball(.16,'#e5484d',-.05,.14,0,g);ball(.38,'#4c8dff',.6,.38,-.2,g);
       g=grp('canape',-2.5,0,-.8,[-.2,1.9,-.8],[-2.5,.9,-.8],1.3);
       box(1.3,.45,2.6,'#5c6bc0',0,.25,0,g);box(.35,.9,2.6,'#3f51b5',-.48,.55,0,g);
       box(.2,1.2,1.9,'#1e293b',2.5,1.1,0,g);box(.04,1.0,1.7,'#38bdf8',2.38,1.1,0,g,{emissive:'#0284c7',emissiveIntensity:.6});
@@ -177,290 +201,216 @@ const ROOMS=[
     }
   },
   {
-    name:'🛠️ ATELIER & GARAGE',
+    name:'🏫 COLLÈGE & CLASSE',
     build(){
-      buildShell('#b8bec8','#8c9ba5','#a3b1ba','#f59e0b');
-      let g=grp('etabli',0,0,-3.2,[0,2.1,-.5],[0,1.2,-3.2],1.6);
-      box(3.2,1,1.2,'#8d6e4a',0,.5,0,g);box(3.3,.1,1.3,'#d97706',0,1.02,0,g);
-      box(.6,.35,.4,'#dc2626',-.8,1.22,0,g);
-      g=grp('vehicule',2.4,0,.8,[2.2,1.9,3.2],[2.4,.9,.8],1.5);
-      ball(.38,'#1e293b',-.7,.38,0,g,[1,1,.3]);ball(.38,'#1e293b',.7,.38,0,g,[1,1,.3]);
-      box(1.4,.18,.35,'#ef4444',0,.62,0,g);box(.12,.6,.12,'#cbd5e1',.55,.9,0,g);
-      g=grp('tableau_pro',-3.85,2.0,-1.2,[-1.1,2.1,-1.2],[-3.9,2.0,-1.2],1.2);
-      box(.15,1.6,2.2,'#1e293b',0,0,0,g);box(.04,1.35,1.95,'#10b981',.08,0,0,g,{emissive:'#059669',emissiveIntensity:.4});
+      buildShell('#d8dee9','#a3be8c','#b4c7a4','#5e81ac','tile','#c5cddb');
+      box(3.4,1.5,.1,'#1e293b',0,2.1,-3.9,world); box(3.2,1.3,.04,'#14532d',0,2.1,-3.84,world);
+      let g=grp('bureau_prof',-1.8,0,-2.8,[-1.4,1.9,-.5],[-1.8,1.1,-2.8],1.5);
+      box(1.8,.9,.9,'#8d6e4a',0,.45,0,g); box(.4,.25,.3,'#e5484d',.4,1.02,0,g);
+      g=grp('place_devant',0,0,-1.2,[0,1.9,1.2],[0,.9,-1.2],1.3);
+      box(2.6,.75,.7,'#b88a5a',0,.38,0,g); box(.5,.3,.05,'#f8fafc',-.5,.8,0,g);
+      g=grp('place_fond',0,0,1.5,[0,1.9,3.8],[0,.9,1.5],1.3);
+      box(2.6,.75,.7,'#b88a5a',0,.38,0,g); box(.35,.06,.22,'#1e293b',.5,.79,0,g);
     }
   },
   {
-    name:'🏫 CLASSE',
+    name:'🌳 QUARTIER & PARC',
     build(){
-      buildShell('#cdb892','#d9e2d0','#e4e9da','#9fb8d8');
-      let g=grp('tableau_classe',0,2.0,-3.88,[0,2.2,-.5],[0,2.0,-3.9],1.3);
-      box(3.2,1.6,.08,'#2f4f3f',0,0,0,g);box(3.35,1.75,.05,'#8d6e4a',0,0,-.03,g);
-      g=grp('bureau_prof',-2.2,0,-2.6,[-1.8,2.0,-.5],[-2.2,.9,-2.6],1.3);
-      box(1.6,.1,.9,'#8d6e4a',0,.85,0,g);[[-.7,-.35],[.7,-.35],[-.7,.35],[.7,.35]].forEach(p=>box(.1,.85,.1,'#6b4f33',p[0],.42,p[1],g));
-      box(.3,.2,.4,'#e5484d',-.4,.99,0,g);
-      g=grp('pupitre',1.8,0,0,[2.0,2.0,2.8],[1.8,.8,0],1.2);
-      box(1.2,.08,.8,'#c69c6d',0,.8,0,g);box(.08,.8,.08,'#64748b',-.5,.4,.3,g);box(.08,.8,.08,'#64748b',.5,.4,.3,g);
-      box(.5,.5,.5,'#4c8dff',0,.3,.9,g);box(.5,.05,.4,'#ffffff',.2,.86,0,g);
-    }
-  },
-  {
-    name:'🌳 PARC',
-    build(){
-      buildShell('#7cc16f',null,null,null,true);
-      let g=grp('banc',-2.5,0,-1.5,[-1.2,1.9,-.5],[-2.5,.9,-1.5],1.2);
-      box(1.8,.12,.6,'#8d6e4a',0,.5,0,g);box(1.8,.5,.1,'#8d6e4a',0,.85,-.3,g);
-      [-.8,.8].forEach(x=>box(.1,.5,.5,'#475569',x,.25,0,g));
-      g=grp('arbre',2.8,0,-2.6,[2.8,2.5,-.5],[2.8,2.5,-2.6],3.4);
-      box(.5,2,.5,'#7a5a3a',0,1,0,g);ball(1.1,'#2f9e5b',0,2.6,0,g);ball(.8,'#3bb36b',.6,3,.3,g);
-      g=grp('fontaine',-2.2,0,-3.2,[-1.5,2.0,-.8],[-2.2,.8,-3.2],1.4);
-      box(1.6,.3,1.6,'#cbd5e1',0,.15,0,g);box(1.2,.05,1.2,'#38bdf8',0,.32,0,g);box(.25,.9,.25,'#94a3b8',0,.7,0,g);
-      g=grp('terrain_sport',2.2,0,1.8,[2.0,2.1,3.5],[2.2,.6,1.8],1.2);
-      box(2.4,.04,1.6,'#e8a33d',0,.02,0,g);ball(.2,'#ffffff',0,.22,0,g);
-    }
-  },
-  {
-    name:'🏘️ QUARTIER',
-    build(){
-      buildShell('#9aa3b2',null,null,null,true);
-      box(8,.04,1.6,'#3b4252',0,.02,1.6,world);
-      [-.8,0,.8].forEach(x=>box(.5,.02,.12,'#f5f5f5',x*2.4,.05,1.6,world));
-      let g=grp('boulangerie',-2.4,0,-2.6,[-1.8,2.2,-.4],[-2.4,1.6,-2.6],2.7);
-      box(2.2,2.2,1.8,'#e8c9a0',0,1.1,0,g);box(2.4,.25,2,'#c0392b',0,2.3,0,g);box(.7,1.1,.05,'#6b4f33',0,.55,.93,g);
-      g=grp('boutique',1.6,0,-2.6,[2.0,2.2,-.4],[1.6,1.6,-2.6],2.7);
-      box(2.2,2.2,1.8,'#a4b8d9',0,1.1,0,g);box(2.4,.25,2,'#2f6fe0',0,2.3,0,g);box(1.2,.8,.05,'#38bdf8',0,1.1,.93,g,{emissive:'#0284c7',emissiveIntensity:.4});
-      g=grp('arret_bus',3.2,0,.3,[3.0,2.0,2.3],[3.2,1.4,.3],1.7);
-      box(.1,1.6,.1,'#64748b',0,.8,0,g);box(.7,.4,.08,'#f59e0b',0,1.5,0,g);
+      buildShell('#689f38','#87ceeb','#a5d6f7','#d7ccc8','grass','#558b2f');
+      let g=grp('parc_banc',-2.2,0,-2.0,[-1.5,2.0,.6],[-2.2,1.1,-2.0],1.6);
+      box(1.8,.12,.6,'#8d6e4a',0,.5,0,g); box(1.8,.5,.1,'#8d6e4a',0,.8,-.25,g);
+      box(.35,1.8,.35,'#6d4c41',-1.2,.9,-.8,g); ball(.95,'#2e7d32',-1.2,2.1,-.8,g);
+      g=grp('amis_quartier',1.8,0,-.8,[1.5,1.9,1.8],[1.8,1.2,-.8],1.8);
+      [[-.5,0,'#3b82f6'],[.5,0,'#ec4899'],[0,-.5,'#10b981']].forEach(([x,z,c])=>{
+        const m=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,.9,10),mat(c));m.position.set(x,.45,z);g.add(m);
+        ball(.25,'#fcd34d',x,1.15,z,g);
+      });
+      g=grp('terrain_sport',-2.2,0,1.8,[-.2,2.1,2.5],[-2.2,1.2,1.8],2.4);
+      box(.12,2.3,.12,'#cbd5e1',-.8,1.15,0,g); box(.08,.65,.9,'#ffffff',-.72,2.1,0,g);
+      box(.35,.05,.35,'#ef4444',-.52,1.9,0,g); ball(.16,'#f97316',.2,.16,.2,g);
+      g=grp('boulangerie',1.8,0,2.2,[1.2,2.0,3.8],[1.8,1.0,2.2],1.6);
+      box(1.7,.95,.85,'#d97706',0,.48,0,g); box(1.5,.35,.7,'#fef3c7',0,1.1,0,g);
+      g=grp('boutique',-3.4,0,-0.2,[-1.0,2.1,-.2],[-3.4,1.2,-.2],2.2);
+      box(.45,2.0,2.4,'#334155',0,1.0,0,g);
+      [.4,.95,1.5].forEach(y=>['#ef4444','#3b82f6','#10b981','#f59e0b'].forEach((c,j)=>box(.3,.22,.35,c,.12,y,-.75+j*.5,g)));
     }
   }
 ];
-
 let roomIdx=0;
 function loadRoom(idx){
   roomIdx=(idx+ROOMS.length)%ROOMS.length;
   while(world.children.length) world.remove(world.children[0]);
-  obj={}; mks=[]; window.bitouLamp=null; closePanel();
+  obj={}; mks=[]; closePanel();
   ROOMS[roomIdx].build();
   $('#roomTitle').textContent=ROOMS[roomIdx].name;
-  updateLampVisual();
 }
 
 const home=new THREE.Vector3(), homeL=new THREE.Vector3(0,1.3,-.5);
 const tp=new THREE.Vector3(), tl=homeL.clone(), cl=homeL.clone();
 function size(){
   R.setSize(innerWidth,innerHeight,false); cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix();
-  const k=cam.aspect<1?1.55:1; home.set(6.8*k,5.2*k,7.2*k); if(!open)tp.copy(home);
-  R.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#0b1220');
+  const k=cam.aspect<1?1.55:1; home.set(6.8*k,5.2*k,7.2*k); if(!open)tp.copy(home).multiplyScalar(zoomScale);
+  R.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#0a101d');
 }
 size(); cam.position.copy(home); addEventListener('resize',size);
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',size);
+
+const getDist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+cv.addEventListener('touchstart',e=>{if(e.touches.length===2)pinchDist=getDist(e.touches)},{passive:true});
+cv.addEventListener('touchmove',e=>{
+  if(e.touches.length===2&&pinchDist){
+    const d=getDist(e.touches);
+    zoomScale=Math.max(0.40,Math.min(1.40,zoomScale*(pinchDist/d)));
+    pinchDist=d; updateZoomUI();
+    if(!open) tp.copy(home).multiplyScalar(zoomScale);
+  }
+},{passive:true});
+cv.addEventListener('touchend',e=>{if(e.touches.length<2)pinchDist=null});
+cv.addEventListener('wheel',e=>{
+  zoomScale=Math.max(0.40,Math.min(1.40,zoomScale+e.deltaY*0.001));
+  updateZoomUI(); if(!open) tp.copy(home).multiplyScalar(zoomScale);
+},{passive:true});
+
+function updateZoomUI(){const mult=(1/zoomScale).toFixed(1).replace('.0','');$('#zoomBtn').textContent=`🔍 x${mult}`;}
+window.toggleZoom2x=function(){zoomScale=zoomScale<0.7?1.0:0.50;updateZoomUI();if(!open)tp.copy(home).multiplyScalar(zoomScale);};
 
 (function loop(t){
   requestAnimationFrame(loop);
-  cam.position.lerp(tp,.09); cl.lerp(tl,.09); cam.lookAt(cl);
+  cam.position.lerp(tp,.1); cl.lerp(tl,.1); cam.lookAt(cl);
   mks.forEach((m,i)=>{m.position.y=m.userData.y+Math.sin(t/400+i)*.06; m.rotation.y=t/500; m.visible=!open});
-  if(bit) bit.position.y=Math.sin(t/500)*.03;
+  if(bit){const en=(state?.stats?.energie??80)/100;bit.position.y=Math.sin(t/(350+en*250))*(0.02+en*0.03);bit.rotation.x=en<0.25?0.22:0;}
   R.render(sc,cam);
 })(0);
 
 const ray=new THREE.Raycaster(), pt=new THREE.Vector2(); let down=null;
 cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 cv.addEventListener('pointerup',e=>{
-  if(!down||open||Math.hypot(e.clientX-down[0],e.clientY-down[1])>10)return;
+  if(!down||open||e.touches?.length>1||Math.hypot(e.clientX-down[0],e.clientY-down[1])>10)return;
   pt.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);
   ray.setFromCamera(pt,cam);
   const hits=ray.intersectObjects(Object.values(obj),true);
-  if(hits.length){
-    let o=hits[0].object; while(o&&!o.userData.id) o=o.parent;
-    if(o) openObj(o.userData.id);
-  }
+  if(hits.length){let o=hits[0].object;while(o&&!o.userData.id)o=o.parent;if(o)openObj(o.userData.id);}
 });
 
 $('#prevRoom').onclick=()=>loadRoom(roomIdx-1);
 $('#nextRoom').onclick=()=>loadRoom(roomIdx+1);
 
+function openObj(id){
+  open=id; const g=obj[id];
+  if(g){tp.copy(g.userData.f); tl.copy(g.userData.l);}
+  $('#prevRoom').classList.add('hide'); $('#nextRoom').classList.add('hide');
+  $('#panel').classList.add('on'); renderPanel();
+}
 function closePanel(){
-  open=null; tp.copy(home); tl.copy(homeL);
+  open=null; tp.copy(home).multiplyScalar(zoomScale); tl.copy(homeL);
   $('#panel').classList.remove('on');
   $('#prevRoom').classList.remove('hide'); $('#nextRoom').classList.remove('hide');
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('act'));
+  $('#nav-3d').classList.add('act'); activeTab='3d';
 }
+window.closePanel=closePanel;
 
-const PANELS={
-  trading:s=>`<h2>💻 Bureau Trading</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b> · BTC : <b>${s.btc.toFixed(5)}</b> (${s.prix_btc.toFixed(0)} $)</p><div class="row"><a class="btn p" href="/#tab-trading" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir le terminal Trading</a></div>`,
-  vie:s=>`<h2>📅 Calendrier & Agenda</h2><p>Jour ${s.jour}/7 (${s.jour_nom}) · Brevet : <b>${s.brevet}/100</b> · Actions restantes : ${s.actions_restantes}</p><div class="row"><a class="btn p" href="/#tab-vie" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir l'Agenda en Blocs</a><button class="btn" onclick="doAct('simuler_jour')">⏩ Simuler la journée</button></div>`,
-  finance:s=>`<h2>🐷 Tirelire & Épargne</h2><p>Cash disponible : <b>${s.cash.toFixed(2)} $</b> · Épargne : <b>${s.epargne.toFixed(2)} $</b></p><div class="row"><a class="btn p" href="/#tab-shopping" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir la Boutique Ado-Trader</a></div>`,
-  sante:s=>`<h2>🏥 Armoire à Pharmacie</h2><p>Santé : ${s.stats.sante}% · Énergie : ${s.stats.energie}% · Stress : ${s.stats.stress}%</p><div class="gauge"><i style="width:${s.stats.sante}%"></i></div><div class="row"><button class="btn p" onclick="doAct('soigner')">💊 Se soigner</button><button class="btn" onclick="doAct('dormir')">🛌 Dormir</button></div>`,
-  carrieres:s=>{
-    const v=s.veille||{};
-    const ep=v.epreuve_brevet;
-    const hist=(v.historique||[]).map(h=>`<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--line)"><b>[${h.cat}]</b> ${h.texte}</div>`).join('');
-    return `<h2>📚 Bibliothèque & Veille de Bitou</h2>
-    <p><b>${v.theme||'Brevet (3ème)'}</b> · Score : <b>${s.brevet}/100</b> · Recherches : <b>${v.pts_recherche||0} / 5 pts</b></p>
-    ${ep ? `<div style="margin:8px 0;padding:10px;border:2px solid #f59e0b;border-radius:10px">
-      <b style="color:#f59e0b">🎓 ÉPREUVE OFFICIELLE DU BREVET — Question ${ep.numero}/5 (+${ep.score} pt)</b>
-      <p style="color:var(--tx);font-weight:600">${ep.question}</p>
-      <div class="row">${ep.choix.map((c,i)=>`<button class="btn p" onclick="ansBrevet(${i})">${c}</button>`).join('')}</div>
-    </div>` : ''}
-    <div style="margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px">
-      <b style="font-size:12px">Résume ta recherche Google (2 phrases) :</b>
-      <textarea id="vRechTxt" rows="2" style="width:100%;margin:5px 0;border-radius:8px;padding:6px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit" placeholder="Ex : Maths = Pythagore c'est un théorème qui permet de calculer..."></textarea>
-      <div class="row" style="margin:4px 0">
-        <button class="btn p" onclick="sendVeille('/api/veille/recherche','vRechTxt')">📤 Envoyer à Bitou</button>
-        <a class="btn" target="_blank" href="https://google.com{encodeURIComponent(v.suggestion||'cours 3eme brevet')}" style="display:inline-flex;align-items:center;text-decoration:none">🌐 Chercher sur Google</a>
-        <a class="btn" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">17 Carrières</a>
-      </div>
-    </div>
-    ${hist ? `<div style="margin-top:6px"><b style="font-size:12px">Derniers tris de Bitou :</b>${hist}</div>` : ''}`;
-  },
-  
-  boule:s=>{const u=s.objets_chambre?.utilises?.boule;return`<h2>🔴 Boule Anti-Stress</h2><p>Stress : <b>${s.stats.stress}%</b> · Effet : <b>-10% stress</b> (1/semaine)</p><div class="gauge"><i style="width:${s.stats.stress}%"></i></div><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('boule')">${u?'✅ Utilisée cette semaine':'🤏 Presser la boule'}</button></div>`},
-  lampe:s=>{const u=s.objets_chambre?.utilises?.lampe;return`<h2>💡 Lampe de Bureau</h2><p>Bonus d'étude : <b>${u?'+5% actif':'Inactif'}</b> · Effet : <b>+5% révisions</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('lampe')">${u?'💡 Lampe allumée':'🔌 Allumer la lampe'}</button></div>`},
-  console:s=>{const u=s.objets_chambre?.utilises?.console,c=s.stats.creativite??50;return`<h2>🎮 Console de Jeu</h2><p>Esprit créatif : <b>${c}%</b> · Effet : <b>+10% créativité</b> (1/semaine)</p><div class="gauge"><i style="width:${c}%"></i></div><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('console')">${u?'✅ Jouée cette semaine':'🕹️ Jouer (+10% créativité)'}</button></div>`},
-  aspirateur:s=>{const u=s.objets_chambre?.utilises?.aspirateur;return`<h2>🧹 Aspirateur</h2><p>Hygiène : <b>${s.stats.hygiene}%</b> · Effet : <b>+10 hygiène</b> (1/semaine)</p><div class="gauge"><i style="width:${s.stats.hygiene}%"></i></div><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('aspirateur')">${u?'✅ Utilisé cette semaine':'✨ Passer l’aspirateur'}</button></div>`},
-  frigo:s=>`<h2>🧊 Réfrigérateur & Cuisinière</h2><p>Faim : ${s.stats.faim}% · Énergie : ${s.stats.energie}%</p><div class="row"><button class="btn p" onclick="doAct('manger')">🍽️ Prendre un bon repas</button><button class="btn" onclick="doAct('cuisiner')">👨‍🍳 Cuisiner maison</button></div>`,
-  table_repas:s=>`<h2>☕ Table du Petit-Déjeuner</h2><p>Énergie : ${s.stats.energie}% · Moral : ${s.stats.mental}%</p><div class="row"><button class="btn p" onclick="doAct('cafe')">☕ Boire un café / goûter</button></div>`,
-  evier:s=>`<h2>🚰 Évier & Hygiène</h2><p>Hygiène actuelle : <b>${s.stats.hygiene}%</b></p><div class="gauge"><i style="width:${s.stats.hygiene}%"></i></div><div class="row"><button class="btn p" onclick="doAct('hygiene')">🧼 Se laver / se rafraîchir</button></div>`,
-  coin_sport:s=>`<h2>🏋️ Coin Sport & Fitness</h2><p>Forme physique : <b>${s.stats.forme}%</b> · Stress : ${s.stats.stress}%</p><div class="gauge"><i style="width:${s.stats.forme}%"></i></div><div class="row"><button class="btn p" onclick="doAct('sport')">🏃 Faire une séance de sport</button></div>`,
-  canape:s=>`<h2>🛋️ Canapé & Détente</h2><p>Moral : ${s.stats.mental}% · Stress : ${s.stats.stress}%</p><div class="row"><button class="btn p" onclick="doAct('repos')">😌 Se reposer</button><button class="btn" onclick="doAct('detente')">🎮 Détente / Série</button></div>`,
-  voisine:s=>`<h2>📞 Téléphone • Petits Boulots</h2><p>Cash actuel : <b>${s.cash.toFixed(2)} $</b> · Actions restantes : ${s.actions_restantes}</p><div class="row"><button class="btn p" onclick="doAct('boulot_voisine')">👶 Baby-sitting voisine (+12$)</button><button class="btn" onclick="doAct('boulot_jardin')">🌱 Jardinage voisin (+15$)</button><button class="btn" onclick="doAct('boulot_cours')">📐 Soutien scolaire (+10$)</button></div>`,
-  etabli:s=>`<h2>🛠️ Établi & Bricolage</h2><p>Développe tes compétences manuelles pour les métiers techniques et le Niveau 15.</p><div class="row"><button class="btn p" onclick="doAct('bricoler')">🔨 Bricoler à l'établi</button></div>`,
-  vehicule:s=>`<h2>🛵 Garage & Équipement</h2><p>Gère tes moyens de transport (Vélo, Scooter, Voiture) et ton matériel.</p><div class="row"><a class="btn p" href="/#tab-shopping" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir le Garage / Boutique</a></div>`,
-  tableau_pro:s=>`<h2>🎓 Tableau d'Orientation</h2><p>Brevet : <b>${s.brevet}/100</b> · Choisis parmi les 17 parcours d'études après le Jour 7.</p><div class="row"><a class="btn p" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir les Carrières</a></div>`,
-
-  tableau_classe:s=>`<h2>🏫 Tableau</h2><p>Brevet : <b>${s.brevet}/100</b></p><div class="row"><button class="btn p" onclick="doAct('etudier')">📖 Suivre le cours</button></div>`,
-  bureau_prof:s=>`<h2>🧑‍🏫 Bureau du prof</h2><p>Demande de l'aide pour progresser.</p><div class="row"><button class="btn p" onclick="doAct('boulot_cours')">📐 Soutien scolaire (+10$)</button></div>`,
-  pupitre:s=>`<h2>✏️ Pupitre</h2><p>Énergie : ${s.stats.energie}%</p><div class="row"><button class="btn p" onclick="doAct('etudier')">📖 Réviser</button></div>`,
-
-  banc:s=>`<h2>🪑 Banc</h2><p>Stress : ${s.stats.stress}%</p><div class="row"><button class="btn p" onclick="doAct('repos')">😌 Se reposer</button></div>`,
-  arbre:s=>`<h2>🌳 Grand arbre</h2><p>Moral : ${s.stats.mental}%</p><div class="row"><button class="btn p" onclick="doAct('detente')">🍃 Rêvasser</button></div>`,
-  fontaine:s=>`<h2>⛲ Fontaine</h2><p>Hygiène : ${s.stats.hygiene}%</p><div class="row"><button class="btn p" onclick="doAct('hygiene')">💦 Se rafraîchir</button></div>`,
-  terrain_sport:s=>`<h2>⚽ Terrain</h2><p>Forme : ${s.stats.forme}%</p><div class="row"><button class="btn p" onclick="doAct('sport')">🏃 Faire du sport</button></div>`,
-
-  boulangerie:s=>`<h2>🥖 Boulangerie</h2><p>Faim : ${s.stats.faim}%</p><div class="row"><button class="btn p" onclick="doAct('manger')">🥐 Acheter à manger</button></div>`,
-  boutique:s=>{
-    const shop=s.shop||{};
-    const rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
-    return `<h2>🛒 Petit Shop du Quartier</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b> · Clique pour stocker dans ton placard :</p>`+
-      rayons.map(r=>{
-        const items=Object.entries(shop).filter(([,v])=>v.rayon===r);
-        return `<b style="display:block;margin-top:8px;font-size:12px;color:var(--ac)">${r}</b><div class="row" style="margin:4px 0">`+
-          items.map(([id,v])=>`<button class="btn" style="min-height:34px;font-size:12px;padding:0 9px" onclick="buyShop('${id}')">${v.nom} (${v.prix}$)</button>`).join('')+
-          `</div>`;
-      }).join('');
-  },
-  
-  arret_bus:s=>`<h2>🚌 Arrêt de bus</h2><p>Voyage vers d'autres lieux.</p><div class="row"><a class="btn p" href="/#tab-carrieres" style="display:inline-flex;align-items:center;text-decoration:none">Voir les Carrières</a></div>`
-};
-
-function renderPanel(){
-  if(!open||!state)return;
-  const html=(PANELS[open]||(()=>''))(state);
-  $('#panel').innerHTML=html+`<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>`;
-  
-}
-  async function sendVeille(url,id){
-  const el=document.getElementById(id); if(!el||!el.value.trim())return;
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texte:el.value})});
-  const d=await r.json(); if(d.erreur)return alert(d.erreur);
-  state=d; refresh();
-}
-async function ansBrevet(choix){
-  const r=await fetch('/api/veille/brevet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({choix})});
-  const d=await r.json(); if(d.erreur)return alert(d.erreur);
-  state=d; refresh();
-}
-  
-
-function updateLampVisual(){
-  const L=window.bitouLamp; if(!L||!state)return;
-  const on=!!(state.objets_chambre&&state.objets_chambre.utilises&&state.objets_chambre.utilises.lampe);
-  L.mesh.material.emissiveIntensity=on?1:0;
-  L.light.intensity=on?1.2:0;
-}
-
-async function useObj(objet){
-  const r=await fetch('/api/chambre/objet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objet})});
-  const d=await r.json();
-  if(d.erreur)return alert(d.erreur);
-  state=d; updateLampVisual(); refresh();
-}
-
-function openObj(id){
-  const g=obj[id]; if(!g)return;
-  open=id; tp.copy(g.userData.f); tl.copy(g.userData.l);
+window.switchTab=function(tab){
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('act'));
+  $('#nav-'+tab).classList.add('act'); activeTab=tab;
+  if(tab==='3d'){closePanel();return;}
+  open='__tab_'+tab;
   $('#prevRoom').classList.add('hide'); $('#nextRoom').classList.add('hide');
-  renderPanel(); $('#panel').classList.add('on');
-}
-
-async function refresh(){
-  try{
-    const r=await fetch('/api/etat');
-    if(!r.ok) throw new Error('/api/etat a répondu '+r.status);
-    state=await r.json();
-  }catch(e){
-    $('#hint').textContent='⚠️ Données indisponibles : '+e.message;
-    return;
-  }
-  $('#sub').textContent=`Niv. ${state.niveau} · ${state.age} ans · Jour ${state.jour}`;
-  $('#cash').innerHTML=`${state.cash.toFixed(0)} $<span>${state.btc.toFixed(5)} BTC</span>`;
-  updateLampVisual();
-  renderPanel();
-}
-
-async function doAct(action){
-  const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-  state=await r.json(); refresh();
-}
-window.sendVeille = async function(url, id) {
-  const el = document.getElementById(id);
-  if (!el || !el.value.trim()) return;
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({texte: el.value})
-  });
-  const d = await r.json();
-  if (d.erreur) return alert(d.erreur);
-  state = d;
-  refresh();
+  $('#panel').classList.add('on'); renderPanel();
+};
+const PANELS={
+  trading:s=>`<h2>💻 Bureau Trading</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b> · BTC : <b>${s.btc.toFixed(5)}</b> (${s.prix_btc.toFixed(0)} $)</p><div class="row"><a class="btn p" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">Terminal Trading complet</a></div>`,
+  vie:s=>PANELS.__tab_agenda(s),
+  finance:s=>`<h2>🐷 Tirelire & Épargne</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b> · Épargne : <b>${s.epargne.toFixed(2)} $</b></p><div class="row"><a class="btn p" href="/dashboard?tab=shopping" style="display:inline-flex;align-items:center;text-decoration:none">Boutique Équipements</a></div>`,
+  sante:s=>`<h2>🏥 Armoire à Pharmacie</h2><p>Santé : <b>${s.stats.sante}%</b> · Énergie : <b>${s.stats.energie}%</b> · Caries : <b>${s.caries||0}/10</b></p><div class="gauge"><i style="width:${s.stats.sante}%"></i></div><div class="row"><button class="btn p" onclick="doAct('soigner')">💊 Se soigner</button><button class="btn" onclick="doDentiste()">🦷 Dentiste (45$)</button><button class="btn" onclick="doAct('dormir')">🛌 Dormir</button></div>`,
+  carrieres:s=>{
+    const v=s.veille||{}, ep=v.epreuve_brevet;
+    const hist=(v.historique||[]).map(h=>`<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--line)"><b>[${h.cat}]</b> ${h.texte}</div>`).join('');
+    return `<h2>📚 Bibliothèque & Veille</h2><p><b>${v.theme||'Brevet (3ème)'}</b> · Score : <b>${s.brevet}/100</b> · Recherches : <b>${v.pts_recherche||0}/5 pts</b></p>${ep?`<div style="margin:8px 0;padding:10px;border:2px solid #f59e0b;border-radius:10px"><b style="color:#f59e0b">🎓 ÉPREUVE BREVET — Q${ep.numero}/5 (+${ep.score} pt)</b><p style="color:var(--tx);font-weight:600">${ep.question}</p><div class="row">${ep.choix.map((c,i)=>`<button class="btn p" onclick="ansBrevet(${i})">${c}</button>`).join('')}</div></div>`:''}<div style="margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px"><b style="font-size:12px">Résume ta recherche Google (2 phrases) :</b><textarea id="vRechTxt" rows="2" style="width:100%;margin:5px 0;border-radius:8px;padding:6px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit" placeholder="Ex : Maths = Pythagore c'est un théorème qui permet de calculer..."></textarea><div class="row" style="margin:4px 0"><button class="btn p" onclick="sendVeille('/api/veille/recherche','vRechTxt')">📤 Envoyer</button><button class="btn" onclick="window.open('https://google.com('${(v.suggestion||'cours 3eme brevet').replace(/'/g,"")}'),'_blank')">🌐 Google</button><a class="btn" href="/dashboard?tab=carrieres" style="display:inline-flex;align-items:center;text-decoration:none">17 Carrières</a></div></div>${hist}`;
+  },
+  boule:s=>{const u=s.objets_chambre?.utilises?.boule;return`<h2>🔴 Boule Anti-Stress</h2><p>Stress : <b>${s.stats.stress}%</b> · Effet : <b>-10% stress</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('boule')">${u?'✅ Utilisée':'🤏 Presser la boule'}</button></div>`},
+  lampe:s=>{const u=s.objets_chambre?.utilises?.lampe;return`<h2>💡 Lampe de Bureau</h2><p>Bonus d'étude : <b>${u?'+5% actif':'Inactif'}</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('lampe')">${u?'💡 Allumée':'🔌 Allumer (+5% étude)'}</button></div>`},
+  console:s=>{const u=s.objets_chambre?.utilises?.console,c=s.stats.creativite??10;return`<h2>🎮 Console de Jeu</h2><p>Esprit créatif : <b>${c}%</b> · Effet : <b>+10% créativité</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('console')">${u?'✅ Jouée':'🕹️ Jouer (+10% créativité)'}</button></div>`},
+  aspirateur:s=>{const u=s.objets_chambre?.utilises?.aspirateur;return`<h2>🧹 Aspirateur</h2><p>Hygiène : <b>${s.stats.hygiene}%</b> · Effet : <b>+10 hygiène</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('aspirateur')">${u?'✅ Utilisé':'✨ Aspirer (+10 hygiène)'}</button></div>`},
+  sac_ecole:s=>{const u=s.objets_chambre?.utilises?.sac_ecole;return`<h2>🎒 Sac d'École</h2><p>Préparer ses affaires réduit le stress (1/semaine).</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('sac_ecole')">${u?'✅ Sac prêt':'🎒 Préparer (-5% stress)'}</button></div>`},
+  animal:s=>{const u=s.objets_chambre?.utilises?.animal;return`<h2>🐶 Compagnon de Bitou</h2><p>Mental : <b>${s.stats.mental}%</b> · Stress : <b>${s.stats.stress}%</b> (1/semaine)</p><div class="row"><button class="btn p" ${u?'disabled':''} onclick="useObj('animal')">${u?'✅ Câlin fait':'🐾 Jouer (+8 mental, -8% stress)'}</button></div>`},
+  frigo:s=>{
+    const inv=s.inventaire||{}, shop=s.shop||{};
+    const aliments=Object.entries(inv).filter(([k,q])=>q>0&&!['dentifrice','savon','serviettes','lessive'].includes(k));
+    return `<h2>🧊 Réfrigérateur & Placard</h2><p>Faim : <b>${s.stats.faim}%</b> · Énergie : <b>${s.stats.energie}%</b></p><div class="row"><button class="btn p" onclick="doAct('manger')">🍽️ Repas standard</button><button class="btn" onclick="doAct('cuisiner')">👨‍🍳 Cuisiner maison</button></div><b style="display:block;margin-top:6px;font-size:12px">Provisions en stock :</b><div class="row">${aliments.length?aliments.map(([k,q])=>`<button class="btn" style="min-height:34px;font-size:12px" onclick="consoProd('${k}','maison')">${shop[k]?.nom||k} (×${q})</button>`).join(''):'<span style="font-size:12px;color:var(--mut)">Placard vide — passe au Petit Shop !</span>'}</div>`;
+  },
+  cuisiniere:s=>PANELS.frigo(s),
+  table_repas:s=>`<h2>☕ Table du Petit-Déjeuner</h2><p>Énergie : <b>${s.stats.energie}%</b></p><div class="row"><button class="btn p" onclick="doAct('cafe')">☕ Boire un café / goûter</button></div>`,
+  evier:s=>{const inv=s.inventaire||{};return`<h2>🚰 Évier & Hygiène</h2><p>Hygiène : <b>${s.stats.hygiene}%</b> · Caries : <b>${s.caries||0}/10</b></p><p style="font-size:12px">Stock : 🪥 Dentifrice (${inv.dentifrice||0}/10) · 🧼 Savon (${inv.savon||0}/10) · 🛁 Serviette (${inv.serviettes||0}/10)</p><div class="row"><button class="btn p" onclick="doHygiene('dents')">🪥 Brosser les dents</button><button class="btn" onclick="doHygiene('douche')">🚿 Douche</button></div>`},
+  coin_sport:s=>`<h2>🏋️ Coin Sport</h2><p>Forme : <b>${s.stats.forme}%</b></p><div class="row"><button class="btn p" onclick="doAct('sport')">🏃 Faire du sport</button></div>`,
+  canape:s=>`<h2>🛋️ Canapé & Détente</h2><p>Moral : <b>${s.stats.mental}%</b></p><div class="row"><button class="btn p" onclick="doAct('repos')">😌 Se reposer</button><button class="btn" onclick="doAct('detente')">🎮 Détente</button></div>`,
+  voisine:s=>`<h2>📞 Petits Boulots</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b></p><div class="row"><button class="btn p" onclick="doAct('boulot_voisine')">👶 Baby-sitting (+12$)</button><button class="btn" onclick="doAct('boulot_jardin')">🌱 Jardinage (+15$)</button><button class="btn" onclick="doAct('boulot_cours')">📐 Soutien (+10$)</button></div>`,
+  place_devant:s=>`<h2>🤓 Premier Rang</h2><p>Place : <b>${s.place_classe||'milieu'}</b> · +10% Études, -1 Popularité.</p><div class="row"><button class="btn p" onclick="setPlace('devant')">S'asseoir devant</button></div>`,
+  place_fond:s=>`<h2>😎 Fond de la Classe</h2><p>Place : <b>${s.place_classe||'milieu'}</b> · +1.5 Popularité, -10% Études.</p><div class="row"><button class="btn p" onclick="setPlace('fond')">S'asseoir au fond</button></div>`,
+  bureau_prof:s=>`<h2>👩‍🏫 Bureau du Professeur</h2><p>Brevet : <b>${s.brevet}/100</b></p><div class="row"><button class="btn p" onclick="doAct('etudier')">🙋 Réviser avec le prof</button></div>`,
+  parc_banc:s=>`<h2>🌳 Banc du Parc</h2><p>Stress : <b>${s.stats.stress}%</b></p><div class="row"><button class="btn p" onclick="doAct('repos')">🌿 Se détendre</button></div>`,
+  amis_quartier:s=>`<h2>🗣️ Bande d'Amis</h2><p>Popularité : <b>${s.stats.popularite}%</b></p><div class="row"><button class="btn p" onclick="doAct('socialiser')">🤝 Traîner avec eux</button><button class="btn" onclick="doAct('sortir')">🎉 Sortir (8$)</button></div>`,
+  terrain_sport:s=>{
+    const inv=s.inventaire||{}, shop=s.shop||{};
+    const aperos=['chips','cacahuetes','pistaches','noix_cajou'].filter(k=>(inv[k]||0)>0);
+    return `<h2>🏀 Terrain de Sport</h2><p>Forme : <b>${s.stats.forme}%</b> · Popularité : <b>${s.stats.popularite}%</b></p><div class="row"><button class="btn p" onclick="doAct('sport')">🏃 Faire un match</button></div>${aperos.length?`<b style="display:block;margin-top:6px;font-size:12px">🥜 Partager un apéro (+5 Popularité) :</b><div class="row">${aperos.map(k=>`<button class="btn" style="min-height:34px;font-size:12px" onclick="consoProd('${k}','match')">${shop[k]?.nom||k} (×${inv[k]})</button>`).join('')}</div>`:''}`;
+  },
+  boulangerie:s=>`<h2>🥖 Boulangerie</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b></p><div class="row"><button class="btn p" onclick="buyShop('pain')">🥖 Pain (1.50$)</button><button class="btn" onclick="buyShop('gateaux')">🧁 Gâteaux (4.00$)</button></div>`,
+  boutique:s=>{
+    const shop=s.shop||{}, rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
+    return `<h2>🛒 Petit Shop du Quartier</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b> · Clique pour stocker :</p>`+rayons.map(r=>{
+      const items=Object.entries(shop).filter(([,v])=>v.rayon===r);
+      return `<b style="display:block;margin-top:8px;font-size:12px;color:var(--ac)">${r}</b><div class="row" style="margin:4px 0">${items.map(([id,v])=>`<button class="btn" style="min-height:34px;font-size:12px;padding:0 9px" onclick="buyShop('${id}')">${v.nom} (${v.prix}$)</button>`).join('')}</div>`;
+    }).join('');
+  },
+  __tab_agenda:s=>{
+    const ag=s.agenda||{blocs:[],palette:[],total:0,cible:16};
+      __tab_agenda:s=>{
+    const ag=s.agenda||{blocs:[],palette:[],total:0,cible:16};
+    return `<h2>📅 Agenda (${ag.total}/${ag.cible}h)</h2><p>${s.jour_nom} · ${s.saison} · ${s.message||''}</p><div class="row">${ag.blocs.map((b,i)=>`<button class="btn" style="min-height:32px;font-size:11px;${b.obligatoire?'opacity:.6':''}" ${b.obligatoire?'disabled':`onclick="agRetirer(${i})"`}>${b.nom} (${b.duree}h) ${b.obligatoire?'🔒':'✕'}</button>`).join('')}</div><b style="display:block;margin-top:8px;font-size:12px">Ajouter un bloc :</b><div class="row">${ag.palette.map(p=>`<button class="btn" style="min-height:32px;font-size:11px" onclick="agAjouter('${p.cle}')">+ ${p.nom} (${p.duree}h)</button>`).join('')}</div><div class="row"><button class="btn p" onclick="agJouer()">▶️ Jouer la journée</button><a class="btn" href="/dashboard?tab=vie" style="display:inline-flex;align-items:center;text-decoration:none">Vue détaillée</a></div>`;
+  },
+  __tab_stats:s=>{
+    const st=s.stats||{}, inv=s.inventaire||{}, shop=s.shop||{};
+    const items=[['❤️ Santé',st.sante],['⚡ Énergie',st.energie],['🧠 Mental',st.mental],['😰 Stress',st.stress],['🧼 Hygiène',st.hygiene],['🍔 Faim',st.faim],['🌟 Popularité',st.popularite],['🎨 Créativité',st.creativite],['💪 Forme',st.forme],['😴 Sommeil',st.sommeil]];
+    const stocks=Object.entries(inv).filter(([,q])=>q>0);
+    return `<h2>📊 Caractères & Inventaire</h2><p>Place : <b>${s.place_classe||'milieu'}</b> · Caries : <b>${s.caries||0}/10</b></p><div class="stat-grid">${items.map(([n,v])=>`<div class="stat-card"><b>${n} : ${v??0}%</b><div class="gauge" style="margin:4px 0 0"><i style="width:${v??0}%"></i></div></div>`).join('')}</div><b style="display:block;margin-top:10px;font-size:12px">🎒 Stock (clique pour consommer) :</b><div class="row">${stocks.length?stocks.map(([k,q])=>`<button class="btn" style="min-height:32px;font-size:11px" ${['dentifrice','savon','serviettes','lessive'].includes(k)?'disabled':`onclick="consoProd('${k}','maison')"`}>${shop[k]?.nom||k} (×${q})</button>`).join(''):'<span style="font-size:12px;color:var(--mut)">Aucun objet en stock</span>'}</div>`;
+  },
+  __tab_pro:s=>PANELS.carrieres(s)+`<div class="row" style="margin-top:8px"><a class="btn" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">📈 Terminal Trading</a><a class="btn" href="/dashboard" style="display:inline-flex;align-items:center;text-decoration:none">🖥️ Tableau complet</a></div>`
 };
 
-window.ansBrevet = async function(choix) {
-  const r = await fetch('/api/veille/brevet', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({choix})
-  });
-  const d = await r.json();
-  if (d.erreur) return alert(d.erreur);
-  state = d;
-  refresh();
-};
-window.buyShop = async function(id) {
-  const r = await fetch('/api/shop/acheter', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id})});
-  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
-};
-window.consoProd = async function(id, contexte='maison') {
-  const r = await fetch('/api/inventaire/consommer', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, contexte})});
-  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
-};
-window.doHygiene = async function(type) {
-  const r = await fetch('/api/hygiene/soin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type})});
-  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
-};
-window.doDentiste = async function() {
-  const r = await fetch('/api/sante/dentiste', {method:'POST'});
-  const d = await r.json(); if (d.erreur) return alert(d.erreur); state = d; refresh();
-};
-  
-window.doAct = doAct;
-window.useObj = useObj;
-window.closePanel = closePanel;
-loadRoom(0);
-size();
-refresh();
+function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+`<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>`;}
+function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
+async function postJSON(url,body={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(d.erreur){alert(d.erreur);return;}state=d;refresh();}
+window.doAct=action=>postJSON('/api/action',{action});
+window.useObj=objet=>postJSON('/api/chambre/objet',{objet});
+window.setPlace=place=>postJSON('/api/college/place',{place});
+window.buyShop=id=>postJSON('/api/shop/acheter',{id});
+window.consoProd=(id,contexte='maison')=>postJSON('/api/inventaire/consommer',{id,contexte});
+window.doHygiene=type=>postJSON('/api/hygiene/soin',{type});
+window.doDentiste=()=>postJSON('/api/sante/dentiste');
+window.agAjouter=cle=>postJSON('/api/agenda/ajouter',{cle});
+window.agRetirer=index=>postJSON('/api/agenda/retirer',{index});
+window.agJouer=()=>postJSON('/api/agenda/jouer');
+window.ansBrevet=choix=>postJSON('/api/veille/brevet',{choix});
+window.sendVeille=(url,id)=>{const el=document.getElementById(id);if(el&&el.value.trim())postJSON(url,{texte:el.value});};
+
+function refresh(){
+  if(!state)return;
+  $('#sub').textContent=`Niv. ${state.niveau} · ${state.age} ans · Jour ${state.jour} (${state.jour_nom})`;
+  $('#cash').innerHTML=`${state.cash.toFixed(2)} $<span>${state.btc.toFixed(5)} BTC</span>`;
+  const st=state.stats||{};
+  $('#vEn').textContent=(st.energie??0)+'%'; $('#bEn').style.width=(st.energie??0)+'%';
+  $('#vMe').textContent=(st.mental??0)+'%'; $('#bMe').style.width=(st.mental??0)+'%';
+  $('#vPo').textContent=(st.popularite??40)+'%'; $('#bPo').style.width=(st.popularite??40)+'%';
+  $('#vBr').textContent=state.brevet??45; $('#bBr').style.width=Math.min(100,state.brevet??45)+'%';
+  updateLampVisual(); if(open)renderPanel();
 }
-  
+fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
+}
 </script>
 </body>
 </html>
+
+                  
+  
+                                                    
+  
