@@ -106,62 +106,47 @@ def stat_max(k):
 
 def stat_init(k):
   return float(list(STATS[k]).pop(2))
-    
 class Perso:
-  def __init__(self, nom="Bitou", seed=None):
-    self.nom, self.age, self.jour = nom, 14, 1
-    self.rng = random.Random(seed)
-    self.s = {k: float(v[2]) for k, v in STATS.items()}
-    self.traits = {t: self.rng.randint(40, 90) for t in self.rng.sample(TRAITS, 3)}
-    self.statuts = {}
-    self.differes = []
-    self.journal = []
-    self.bonus_etude = 0.0        # Ex: +0.05 quand la lampe est allumée
-    self.place_classe = "milieu"  # "devant", "milieu", ou "fond"
-      
+    def __init__(self, nom="Bitou", seed=None):
+        self.nom, self.age, self.jour = nom, 14, 1
+        self.rng = random.Random(seed)
+        self.s = {k: float(v[2]) for k, v in STATS.items()}
+        self.traits = {t: self.rng.randint(40, 90) for t in self.rng.sample(TRAITS, 3)}
+        self.statuts = {}
+        self.differes = []
+        self.journal = []
+        self.bonus_etude = 0.0        # Ex: +0.05 quand la lampe est allumée
+        self.place_classe = "milieu"  # "devant", "milieu", ou "fond"
 
-  def v(self, stat):
-    return self.s[stat]
+    def v(self, stat):
+        return self.s[stat]
 
-  def t(self, trait):
-    return self.traits.get(trait, 0) / 100
+    def t(self, trait):
+        return self.traits.get(trait, 0) / 100
 
-  def statut(self, nom):
-    return self.statuts.get(nom, 0) > 0
+    def statut(self, nom):
+        return self.statuts.get(nom, 0) > 0
 
-  def maximum(self, stat):
-    if stat == "energie":
-      return 50 + self.s["sante"] / 2
-    return STATS[stat][1]
+    def maximum(self, stat):
+        if stat == "energie":
+            return 50 + self.s["sante"] / 2
+        return STATS[stat][1]
 
-  def efficacite(self):
-    v = self.v
-    e = (
-        (v("energie") / 100) * (0.5 + v("sante") / 200) * (0.5 + v("mental") / 200)
-        * (0.6 + 0.4 * v("motivation") / 100) * (1 - v("stress") / 300)
-        * (0.7 + 0.3 * v("sommeil") / 100) * (1 - 0.3 * v("ecrans") / 100)
-  def efficacite(self):
-    v = self.v
-    e = (
-        (v("energie") / 100) * (0.5 + v("sante") / 200) * (0.5 + v("mental") / 200)
-        * (0.6 + 0.4 * v("motivation") / 100) * (1 - v("stress") / 300)
-        * (0.7 + 0.3 * v("sommeil") / 100) * (1 - 0.3 * v("ecrans") / 100)
-    )
-    # Trop populaire (> 75%) = trop sollicité, perte de concentration (-15% max)
-    pop = self.s.get("popularite", 40)
-    if pop > 75:
-      e *= 1.0 - 0.15 * ((pop - 75) / 25)
-    for nom, m in (("malade", 0.7), ("burnout", 0.5), ("deprime", 0.6), ("harcele", 0.85)):
-      if self.statut(nom):
-        e *= m
-    return e
-      
-    )
-    for nom, m in (("malade", 0.7), ("burnout", 0.5), ("deprime", 0.6), ("harcele", 0.85)):
-      if self.statut(nom):
-        e *= m
-    return e
-
+    def efficacite(self):
+        v = self.v
+        e = (
+            (v("energie") / 100) * (0.5 + v("sante") / 200) * (0.5 + v("mental") / 200)
+            * (0.6 + 0.4 * v("motivation") / 100) * (1 - v("stress") / 300)
+            * (0.7 + 0.3 * v("sommeil") / 100) * (1 - 0.3 * v("ecrans") / 100)
+        )
+        # Trop populaire (> 75%) = trop sollicité, perte de concentration (-15% max)
+        pop = self.s.get("popularite", 40)
+        if pop > 75:
+            e *= 1.0 - 0.15 * ((pop - 75) / 25)
+        for nom, m in (("malade", 0.7), ("burnout", 0.5), ("deprime", 0.6), ("harcele", 0.85)):
+            if self.statut(nom):
+                e *= m
+        return e
   def _mult(self, stat, delta):
     sens, m = ("gain" if delta > 0 else "perte"), 1.0
     for trait, mods in TRAIT_MODS.items():
