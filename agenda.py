@@ -71,8 +71,9 @@ CATALOGUE = {b.cle: b for b in [
     _b("douche", "Douche", 0.5, "se_laver", 1.0, obligatoire=True, bien_etre=6),
     _b("repas", "Repas", 1, "manger_sain", 0.5, obligatoire=True, energie=6),
     _b("etudier", "Étudier", 2, "etudier", lourd=True, xp=5, energie=-4),
-    _b("sport", "Sport (Parc)", 2, "sport_parc", lourd=True),
-    _b("match_amis", "⚽ Match entre amis", 2, "match_amis", lourd=True),
+    _b("sport", "Sport (Parc)", 2, "sport_parc"),
+    _b("match_amis", "⚽ Match entre amis", 2, "match_amis"),
+    
     
     
     _b("amis", "Amis", 1, "socialiser", bien_etre=6, energie=-1),
