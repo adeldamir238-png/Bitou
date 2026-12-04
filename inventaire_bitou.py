@@ -143,4 +143,34 @@ def cloture_jour_inventaire(p):
         p.change("energie", -12 * p.crash_cafeine, "Contrecoup boisson énergisante", brut=True)
         p.change("sommeil", -8 * p.crash_cafeine, "Sommeil agité (caféine)", brut=True)
         p.crash_cafeine = 0
+        
+def cuisiner_plat_maison(bitou):
+    p = bitou.vie.p
+    init_inventaire(p)
+    base_dispo = [k for k in ("legumes", "viandes", "poulet", "farine") if p.inventaire.get(k, 0) > 0]
+    if not base_dispo:
+        return {"erreur": "Il te faut au moins un ingrédient frais (Légumes, Viandes, Poulet ou Farine) du Petit Shop !"}
+
+    ingr = base_dispo[0]
+    p.inventaire[ingr] -= 1
+    if p.inventaire[ingr] <= 0:
+        del p.inventaire[ingr]
+
+    bonus_saveur = 0
+    for assais in ("epices", "sauces"):
+        if p.inventaire.get(assais, 0) > 0:
+            p.inventaire[assais] -= 1
+            if p.inventaire[assais] <= 0:
+                del p.inventaire[assais]
+            bonus_saveur = 8
+            break
+
+    p.change("faim", -45, "Plat cuisiné maison", brut=True)
+    p.change("energie", 22, "Plat cuisiné maison", brut=True)
+    p.change("sante", 6, "Cuisine saine", brut=True)
+    p.change("plaisir", 6 + bonus_saveur, "Bon repas", brut=True)
+    p.change("manuel", 1.5, "Pratique cuisine", brut=True)
+    bitou.vie.dernier_message = f"👨‍🍳 Plat maison préparé avec {ingr}{' + assaisonnement' if bonus_saveur else ''} !"
+    return {"ok": True}
+    
       
