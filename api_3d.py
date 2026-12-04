@@ -52,7 +52,9 @@ def enregistrer_api(app, get_bitou):
         msgs = agenda.jouer_jour(vie.p, jour, ACTIONS, choix_auto)
         inventaire_bitou.cloture_jour_inventaire(vie.p)
         equilibre_bitou.cloture_jour_caracteres(vie.p)
-
+        if vie.p.jour % 7 == 0:
+            sport_bitou.cloture_semaine_sport(vie.p)
+                    
         vie._cloturer_journee()
         vie._sync_vers_bitou(bitou)
         vie._agenda_msgs = msgs[-8:]
@@ -73,6 +75,7 @@ def enregistrer_api(app, get_bitou):
                 "mental", "stress", "hygiene", "faim", "dettes",
                 "creativite", "popularite")
         inventaire_bitou.init_inventaire(p)
+        sport_bitou.init_sport(p)
         
         
         return {
@@ -86,6 +89,15 @@ def enregistrer_api(app, get_bitou):
             "jour": p.jour,
             "jour_nom": JOURS_NOMS[jour_semaine(p.jour)],
             "saison": saison(p.jour),
+            "sport_pro": {
+                "choisi": p.sport_choisi,
+                "aptitudes": sport_bitou.evaluer_aptitudes(bitou),
+                "fait": p.sport_fait_h,
+                "objectif": p.sport_objectif_h,
+                "match_programme": p.match_programme,
+                "weekend": (p.jour % 7 in (6, 0)),
+            },
+            
             "stats": {k: round(s[k], 1) for k in cles},
             "statuts": [k for k, j in p.statuts.items() if j > 0],
             "brevet": round(vie.score_brevet() + getattr(p, "brevet_bonus", 0.0), 1),
@@ -137,6 +149,16 @@ def enregistrer_api(app, get_bitou):
             jour_courant(bitou.vie).ajouter(cle)
         except ValueError as e:
             return jsonify({"erreur": str(e)}), 400
+        except ValueError as e:
+            return jsonify({"erreur": str(e)}), 400
+        if cle == "sport":
+            sport_bitou.init_sport(bitou.vie.p)
+            bitou.vie.p.sport_objectif_h += 2
+        elif cle == "match_amis":
+            sport_bitou.init_sport(bitou.vie.p)
+            bitou.vie.p.match_programme = True
+        return jsonify(etat())
+    
         return jsonify(etat())
 
     @app.route("/api/agenda/retirer", methods=["POST"], endpoint="api3d_ag_retirer")
