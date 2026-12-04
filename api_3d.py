@@ -273,6 +273,43 @@ def enregistrer_api(app, get_bitou):
     def api3d_console_jouer():
         res = sport_bitou.jouer_console_agenda(get_bitou())
         return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/shop/acheter", methods=["POST"], endpoint="api3d_shop_acheter")
+    def api3d_shop_acheter():
+        bitou = get_bitou()
+        data = corps()
+        cle = data.get("id") or data.get("produit") or data.get("item") or ""
+        prod = boutique_bitou.PRODUITS_SHOP.get(cle)
+        if not prod:
+            return jsonify({"erreur": f"Produit introuvable : {cle}"}), 400
+        prix = float(prod["prix"])
+        if float(bitou.solde_usd) < prix:
+            return jsonify({"erreur": f"Pas assez d'argent ({prix:.2f} $ requis) !"}), 400
+        bitou.solde_usd = round(float(bitou.solde_usd) - prix, 2)
+        p = bitou.vie.p
+        p.s["argent"] = float(bitou.solde_usd)
+        p.inventaire[cle] = p.inventaire.get(cle, 0) + 1
+        bitou.vie.dernier_message = f"🛒 Achat : {prod['nom']} (-{prix:.2f} $) !"
+        return jsonify(etat())
+
+    @app.route("/api/shop/consommer", methods=["POST"], endpoint="api3d_shop_consommer")
+    def api3d_shop_consommer():
+        bitou = get_bitou()
+        data = corps()
+        cle = data.get("id") or data.get("produit") or data.get("item") or ""
+        p = bitou.vie.p
+        if p.inventaire.get(cle, 0) <= 0:
+            return jsonify({"erreur": "Stock épuisé !"}), 400
+        p.inventaire[cle] -= 1
+        if p.inventaire[cle] <= 0:
+            del p.inventaire[cle]
+        prod = boutique_bitou.PRODUITS_SHOP.get(cle, {})
+        for k, v in prod.get("effets", {}).items():
+            if k in p.s:
+                p.change(k, v, prod.get("nom", cle), brut=True)
+        bitou.vie.dernier_message = f"✅ Utilisé : {prod.get('nom', cle)} !"
+        return jsonify(etat())
+        
      
         
         
