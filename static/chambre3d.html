@@ -434,17 +434,7 @@ const PANELS={
       return `<b style="display:block;margin-top:8px;font-size:12px;color:var(--ac)">${r}</b><div class="row" style="margin:4px 0">${items.map(([id,v])=>`<button class="btn" style="min-height:34px;font-size:12px;padding:0 9px" onclick="buyShop('${id}')">${v.nom} (${v.prix}$)</button>`).join('')}</div>`;
     }).join('');
   },
-  __tab_agenda:s=>{
-    const ag=s.agenda||{blocs:[],palette:[],total:0,cible:16};
-      
-    return `<h2>📅 Agenda (${ag.total}/${ag.cible}h)</h2><p>${s.jour_nom} · ${s.saison} · ${s.message||''}</p><div class="row">${ag.blocs.map((b,i)=>`<button class="btn" style="min-height:32px;font-size:11px;${b.obligatoire?'opacity:.6':''}" ${b.obligatoire?'disabled':`onclick="agRetirer(${i})"`}>${b.nom} (${b.duree}h) ${b.obligatoire?'🔒':'✕'}</button>`).join('')}</div><b style="display:block;margin-top:8px;font-size:12px">Ajouter un bloc :</b><div class="row">${ag.palette.map(p=>`<button class="btn" style="min-height:32px;font-size:11px" onclick="agAjouter('${p.cle}')">+ ${p.nom} (${p.duree}h)</button>`).join('')}</div><div class="row"><button class="btn p" onclick="agJouer()">▶️ Jouer la journée</button><a class="btn" href="/dashboard?tab=vie" style="display:inline-flex;align-items:center;text-decoration:none">Vue détaillée</a></div>`;
-  },
- __tab_stats:s=>{
-    const st=s.stats||{}, inv=s.inventaire||{}, shop=s.shop||{};
-    const items=[['⚖️ Harmonie',st.harmonie??50],['❤️ Santé',st.sante],['⚡ Énergie',st.energie],['🧠 Mental',st.mental],['😰 Stress',st.stress],['🧼 Hygiène',st.hygiene],['🍔 Faim',st.faim],['🌟 Popularité',st.popularite],['🎨 Créativité',st.creativite],['💪 Forme',st.forme]];
-    const stocks=Object.entries(inv).filter(([,q])=>q>0);
-    return '<h2>📊 Caractères & Stock</h2><p style="color:var(--tx)"><b>'+(s.message||'')+'</b></p><p>Caries : <b>'+(s.caries||0)+'/10</b> · Place : <b>'+(s.place_classe||'milieu')+'</b></p><div class="stat-grid">'+items.map(([n,v])=>'<div class="stat-card"><b>'+n+' : '+(v??0)+'%</b><div class="gauge" style="margin:4px 0 0"><i style="width:'+(v??0)+'%"></i></div></div>').join('')+'</div><div class="row">'+stocks.map(([k,q])=>'<button class="btn" style="min-height:30px;font-size:11px" '+(['dentifrice','savon','serviettes','lessive'].includes(k)?'disabled':'onclick="consoProd(\''+k+'\',\'maison\')"')+'>'+(shop[k]?.nom||k)+' (×'+q+')</button>').join('')+'</div>';
-  },
+  
   
   __tab_pro:s=>{
     const sp=s.sport_pro||{aptitudes:{}};
@@ -453,6 +443,10 @@ const PANELS={
     return banner+PANELS.carrieres(s)+'<div class="row"><a class="btn" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">📈 Trading</a><a class="btn" href="/dashboard" style="display:inline-flex;align-items:center;text-decoration:none">🖥️ Vue Complète</a></div>';
   }
 };
+  
+let state=null, open=null;
+function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
+  
 function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
 
 function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
