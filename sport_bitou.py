@@ -254,7 +254,8 @@ def cloture_semaine_sport(p):
     if p.sport_fait_h >= 4:
         prog["semaines_4h"] = min(4, prog.get("semaines_4h", 0) + 1)
         p.change("forme", 3, "Semaine sportive (4h) validée", brut=True)
-        p.change("harmonie", 3, "Assiduité sportive", brut=True)
+        p.s["harmonie"] = round(max(0.0, min(100.0, p.s.get("harmonie", 50.0) + 3.0)), 1)
+        
     else:
         if p.sport_objectif_h > 0 or prog.get("semaines_4h", 0) > 0:
             prog["semaines_4h"] = max(0, prog.get("semaines_4h", 0) - 1)
