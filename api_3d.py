@@ -124,7 +124,7 @@ def enregistrer_api(app, get_bitou):
                            "obligatoire": b.obligatoire} for b in jour.blocs],
                 "palette": [{"cle": c, "nom": b.nom, "duree": b.duree}
                             for c, b in agenda.CATALOGUE.items()
-                            if not b.obligatoire and (b.action in vie_bitou.ACTIONS or c in ("sport", "match_amis"))],
+                            if not b.obligatoire and b.action is not None],
                 
                 
                 "messages": list(vie._agenda_msgs),
