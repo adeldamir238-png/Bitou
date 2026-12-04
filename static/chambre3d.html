@@ -338,7 +338,7 @@ const PANELS={
   },
   boule:s=>'<h2>🔴 Boule Anti-Stress</h2><p>Stress : <b>'+s.stats.stress+'%</b> (-10% stress, 1/sem)</p><div class="row"><button class="btn p" onclick="useObj(\'boule\')">🤏 Presser</button></div>',
   lampe:s=>'<h2>💡 Lampe de Bureau</h2><p>Bonus étude +5% (1/sem)</p><div class="row"><button class="btn p" onclick="useObj(\'lampe\')">🔌 Allumer</button></div>',
-  console:s=>'<h2>🎮 Console de Jeu</h2><p>Créativité : <b>'+(s.stats.creativite??10)+'%</b> (+10%, 1/sem)</p><div class="row"><button class="btn p" onclick="useObj(\'console\')">🕹️ Jouer</button></div>',
+  
   aspirateur:s=>'<h2>🧹 Aspirateur</h2><p>Hygiène : <b>'+s.stats.hygiene+'%</b> (+10, 1/sem)</p><div class="row"><button class="btn p" onclick="useObj(\'aspirateur\')">✨ Aspirer</button></div>',
   sac_ecole:s=>'<h2>🎒 Sac d\'École</h2><p>Préparer ses affaires (-5% stress, 1/sem)</p><div class="row"><button class="btn p" onclick="useObj(\'sac_ecole\')">🎒 Préparer</button></div>',
   animal:s=>'<h2>🐶 Compagnon</h2><p>Mental : <b>'+s.stats.mental+'%</b> · Stress : <b>'+s.stats.stress+'%</b></p><div class="row"><button class="btn p" onclick="useObj(\'animal\')">🐾 Câlin</button></div>',
@@ -354,7 +354,7 @@ const PANELS={
   evier:s=>{const inv=s.inventaire||{};return '<h2>🚰 Évier & Hygiène</h2><p>Hygiène : <b>'+s.stats.hygiene+'%</b> · Caries : <b>'+(s.caries||0)+'/10</b></p><p style="font-size:12px">Dentifrice '+(inv.dentifrice||0)+'/10 · Savon '+(inv.savon||0)+'/10 · Serviette '+(inv.serviettes||0)+'/10</p><div class="row"><button class="btn p" onclick="doHygiene(\'dents\')">🪥 Dents</button><button class="btn" onclick="doHygiene(\'douche\')">🚿 Douche</button></div>';},
   coin_sport:s=>'<h2>🏋️ Coin Sport</h2><p>Forme : <b>'+s.stats.forme+'%</b></p><div class="row"><button class="btn p" onclick="doAct(\'sport\')">🏃 Sport</button></div>',
   canape:s=>'<h2>🛋️ Canapé</h2><p>Moral : <b>'+s.stats.mental+'%</b></p><div class="row"><button class="btn p" onclick="doAct(\'repos\')">😌 Repos</button><button class="btn" onclick="doAct(\'detente\')">🎮 Détente</button></div>',
-  voisine:s=>'<h2>📞 Petits Boulots</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="doAct(\'boulot_voisine\')">👶 Baby-sitting</button><button class="btn" onclick="doAct(\'boulot_jardin\')">🌱 Jardinage</button><button class="btn" onclick="doAct(\'boulot_cours\')">📐 Soutien</button></div>',
+  
   place_devant:s=>'<h2>🤓 Premier Rang</h2><p>Place : <b>'+(s.place_classe||'milieu')+'</b> (+10% Études, -1 Pop.)</p><div class="row"><button class="btn p" onclick="setPlace(\'devant\')">S\'asseoir devant</button></div>',
   place_fond:s=>'<h2>😎 Fond de Classe</h2><p>Place : <b>'+(s.place_classe||'milieu')+'</b> (+1.5 Pop., -10% Études)</p><div class="row"><button class="btn p" onclick="setPlace(\'fond\')">S\'asseoir au fond</button></div>',
   bureau_prof:s=>'<h2>👩‍🏫 Bureau Prof</h2><p>Brevet : <b>'+s.brevet+'/100</b></p><div class="row"><button class="btn p" onclick="doAct(\'etudier\')">🙋 Réviser</button></div>',
@@ -378,7 +378,17 @@ const PANELS={
         (sp.match_programme?'<button class="btn" onclick="postJSON(\'/api/sport/match\')">🏆 Jouer Match Week-end</button>':'')+
       '</div>'+
       (ap.length?'<div class="row">'+ap.map(k=>'<button class="btn" style="min-height:30px;font-size:11px" onclick="consoProd(\''+k+'\',\'match\')">🥜 '+(shop[k]?.nom||k)+' (×'+inv[k]+')</button>').join('')+'</div>':'');
+  console:s=>{
+    const sp=s.sport_pro||{jv_fait:0,jv_objectif:0};
+    const pct=sp.jv_objectif>0?Math.min(100,Math.round(sp.jv_fait/sp.jv_objectif*100)):0;
+    return '<h2>🎮 Console de Jeu</h2>'+
+      '<p>Temps programmé (Agenda) : <b>'+sp.jv_fait+'h / '+sp.jv_objectif+'h</b> · Créativité : <b>'+(s.stats.creativite??10)+'%</b></p>'+
+      '<div class="gauge"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="row"><button class="btn p" onclick="postJSON(\'/api/console/jouer\')">🕹️ Jouer 1h (+5 Créativité, -7 Stress)</button></div>';
   },
+  voisine:s=>'<h2>📞 Petits Boulots du Quartier</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="doAct(\'boulot_voisine\')">👶 Baby-sitting 2h (+30$)</button><button class="btn" onclick="doAct(\'boulot_jardin\')">🌱 Jardinage voisin 2h (+26$)</button><button class="btn" onclick="doAct(\'boulot_cours\')">📐 Soutien (+15$)</button></div>',
+  
+  
   
     
   boulangerie:s=>'<h2>🥖 Boulangerie</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="buyShop(\'pain\')">🥖 Pain (1.5$)</button><button class="btn" onclick="buyShop(\'gateaux\')">🧁 Gâteaux (4$)</button></div>',
