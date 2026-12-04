@@ -328,13 +328,13 @@ def enregistrer_api(app, get_bitou):
             m, s = divmod(r, 60)
             return jsonify({"erreur": f"Simulation hebdo verrouillée ! Prochaine autorisation dans {h}h {m:02d}m {s:02d}s."}), 400
 
-       jours = min(7, max(1, int(corps().get("jours", 7))))
-       for _ in range(jours):
+        jours = min(7, max(1, int(corps().get("jours", 7))))
+        for _ in range(jours):
            jouer_jour(bitou)
 
-       p._sim_semaine_unlock_ts = time.time() + COOLDOWN_SIM_SEC
-       bitou.vie.dernier_message = f"⏩ Semaine simulée ({jours} jours) ! Prochaine simulation rapide dans 3h15."
-       return jsonify(etat())
+        p._sim_semaine_unlock_ts = time.time() + COOLDOWN_SIM_SEC
+        bitou.vie.dernier_message = f"⏩ Semaine simulée ({jours} jours) ! Prochaine simulation rapide dans 3h15."
+        return jsonify(etat())
 
 
 
