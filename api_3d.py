@@ -67,6 +67,12 @@ def enregistrer_api(app, get_bitou):
         vie._agenda_msgs = msgs[-8:]
         vie.dernier_message = f"Journée jouée. Nous sommes au jour {vie.p.jour}."
         # Si tu as une fonction de sauvegarde de la partie, appelle-la ici.
+    COOLDOWN_SIM_SEC = 3 * 3600 + 15 * 60  # 3h15 en temps réel (11 700 s)
+
+    def sim_semaine_restant(p):
+        fin = getattr(p, "_sim_semaine_unlock_ts", 0.0)
+        return max(0, int(fin - time.time()))
+    
 
     def etat():
         bitou = get_bitou()
@@ -105,6 +111,8 @@ def enregistrer_api(app, get_bitou):
                 "weekend": (p.jour % 7 in (6, 0)),
                 "jv_fait": p.jv_fait_h,
                 "jv_objectif": p.jv_objectif_h,
+            "sim_semaine_cooldown": sim_semaine_restant(p),
+                
                 
             },
             
@@ -309,7 +317,24 @@ def enregistrer_api(app, get_bitou):
                 p.change(k, v, prod.get("nom", cle), brut=True)
         bitou.vie.dernier_message = f"✅ Utilisé : {prod.get('nom', cle)} !"
         return jsonify(etat())
-        
-     
-        
+   @app.route("/api/agenda/simuler_semaine", methods=["POST"], endpoint="api3d_ag_sim_semaine")
+   def api3d_ag_sim_semaine():
+       bitou = get_bitou()
+       p = bitou.vie.p
+       restant = sim_semaine_restant(p)
+       if restant > 0:
+           h, r = divmod(restant, 3600)
+           m, s = divmod(r, 60)
+           return jsonify({"erreur": f"Simulation hebdo verrouillée ! Prochaine autorisation dans {h}h {m:02d}m {s:02d}s."}), 400
+
+      jours = min(7, max(1, int(corps().get("jours", 7))))
+      for _ in range(jours):
+          jouer_jour(bitou)
+
+      p._sim_semaine_unlock_ts = time.time() + COOLDOWN_SIM_SEC
+      bitou.vie.dernier_message = f"⏩ Semaine simulée ({jours} jours) ! Prochaine simulation rapide dans 3h15."
+      return jsonify(etat())
+
+
+
         
