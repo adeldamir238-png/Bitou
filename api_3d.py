@@ -44,7 +44,10 @@ def enregistrer_api(app, get_bitou):
         semaine = vie.agenda_plans.get(numero)
         if semaine is None:
             semaine = vie.agenda_plans[numero] = agenda.nouvelle_semaine(numero)
-        return semaine.jours[(p.jour - 1) % agenda.JOURS]
+        
+        idx_jour = max(0, (p.jour - 1) % 7)
+        return semaine.jours[idx_jour]
+    
 
     def jouer_jour(bitou):
         vie = bitou.vie
@@ -52,9 +55,12 @@ def enregistrer_api(app, get_bitou):
         vie._sync_depuis_bitou(bitou)
         msgs = agenda.jouer_jour(vie.p, jour, ACTIONS, choix_auto)
         inventaire_bitou.cloture_jour_inventaire(vie.p)
+        equilibre_bitou.init_harmonie(vie.p)
         equilibre_bitou.cloture_jour_caracteres(vie.p)
         if vie.p.jour % 7 == 0:
             sport_bitou.cloture_semaine_sport(vie.p)
+        
+        
                     
         vie._cloturer_journee()
         vie._sync_vers_bitou(bitou)
