@@ -405,37 +405,27 @@ const PANELS={
   },
   __tab_agenda:s=>{
     const ag=s.agenda||{blocs:[],palette:[],total:0,cible:16};
-    return '<h2>📅 Agenda ('+ag.total+'/'+ag.cible+'h)</h2><p>'+s.jour_nom+' · '+s.saison+'</p><div class="row">'+ag.blocs.map((b,i)=>'<button class="btn" style="min-height:30px;font-size:11px" '+(b.obligatoire?'disabled':'onclick="agRetirer('+i+')"')+'>'+b.nom+' ('+b.duree+'h)</button>').join('')+'</div><div class="row">'+ag.palette.map(p=>'<button class="btn" style="min-height:30px;font-size:11px" onclick="agAjouter(\''+p.cle+'\')">+ '+p.nom+'</button>').join('')+'</div><div class="row"><button class="btn p" onclick="agJouer()">▶️ Jouer journée</button><a class="btn" href="/dashboard?tab=vie" style="display:inline-flex;align-items:center;text-decoration:none">Détails</a></div>';
     const cd=s.sim_semaine_cooldown||0;
     const btnSem=cd>0
-  ?'<button class="btn" disabled style="opacity:.65">⏳ Simuler 7j ('+fmtCD(cd)+')</button>'
-  :'<button class="btn" onclick="postJSON(\'/api/agenda/simuler_semaine\',{jours:7})">⏩ Simuler 1 semaine (7j)</button>';
-      
+      ?'<button class="btn" disabled style="opacity:.65">⏳ Simuler 7j ('+fmtCD(cd)+')</button>'
+      :'<button class="btn" onclick="postJSON(\'/api/agenda/simuler_semaine\',{jours:7})">⏩ Simuler 1 semaine (7j)</button>';
+    return '<h2>📅 Agenda ('+ag.total+'/'+ag.cible+'h)</h2><p>'+s.jour_nom+' · '+s.saison+'</p><div class="row">'+ag.blocs.map((b,i)=>'<button class="btn" style="min-height:30px;font-size:11px" '+(b.obligatoire?'disabled':'onclick="agRetirer('+i+')"')+'>'+b.nom+' ('+b.duree+'h)</button>').join('')+'</div><div class="row">'+ag.palette.map(p=>'<button class="btn" style="min-height:30px;font-size:11px" onclick="agAjouter(\''+p.cle+'\')">+ '+p.nom+'</button>').join('')+'</div><div class="row"><button class="btn p" onclick="agJouer()">▶️ Jouer journée</button>'+btnSem+'<a class="btn" href="/dashboard?tab=vie" style="display:inline-flex;align-items:center;text-decoration:none">Détails</a></div>';
   },
   __tab_stats:s=>{
     const st=s.stats||{}, inv=s.inventaire||{}, shop=s.shop||{};
     const items=[['⚖️ Harmonie',st.harmonie??50],['❤️ Santé',st.sante],['⚡ Énergie',st.energie],['🧠 Mental',st.mental],['😰 Stress',st.stress],['🧼 Hygiène',st.hygiene],['🍔 Faim',st.faim],['🌟 Popularité',st.popularite],['🎨 Créativité',st.creativite],['💪 Forme',st.forme]];
-    
     const stocks=Object.entries(inv).filter(([,q])=>q>0);
     return '<h2>📊 Caractères & Stock</h2><p>Caries : <b>'+(s.caries||0)+'/10</b> · Place : <b>'+(s.place_classe||'milieu')+'</b></p><div class="stat-grid">'+items.map(([n,v])=>'<div class="stat-card"><b>'+n+' : '+(v??0)+'%</b><div class="gauge" style="margin:4px 0 0"><i style="width:'+(v??0)+'%"></i></div></div>').join('')+'</div><div class="row">'+stocks.map(([k,q])=>'<button class="btn" style="min-height:30px;font-size:11px" '+(['dentifrice','savon','serviettes','lessive'].includes(k)?'disabled':'onclick="consoProd(\''+k+'\',\'maison\')"')+'>'+(shop[k]?.nom||k)+' (×'+q+')</button>').join('')+'</div>';
   },
-      
-  cuisiniere:s=>PANELS.frigo(s),
-  table_repas:s=>`<h2>☕ Table du Petit-Déjeuner</h2><p>Énergie : <b>${s.stats.energie}%</b></p><div class="row"><button class="btn p" onclick="doAct('cafe')">☕ Boire un café / goûter</button></div>`,
   evier:s=>{const inv=s.inventaire||{};return`<h2>🚰 Évier & Hygiène</h2><p>Hygiène : <b>${s.stats.hygiene}%</b> · Caries : <b>${s.caries||0}/10</b></p><p style="font-size:12px">Stock : 🪥 Dentifrice (${inv.dentifrice||0}/10) · 🧼 Savon (${inv.savon||0}/10) · 🛁 Serviette (${inv.serviettes||0}/10)</p><div class="row"><button class="btn p" onclick="doHygiene('dents')">🪥 Brosser les dents</button><button class="btn" onclick="doHygiene('douche')">🚿 Douche</button></div>`},
-  coin_sport:s=>`<h2>🏋️ Coin Sport</h2><p>Forme : <b>${s.stats.forme}%</b></p><div class="row"><button class="btn p" onclick="doAct('sport')">🏃 Faire du sport</button></div>`,
+  coin_sport:s=>`<h2>🏋️ Coin Étirements (Salon)</h2><p>Forme : <b>${s.stats.forme}%</b> · Stress : <b>${s.stats.stress}%</b> (1/semaine)</p><div class="row"><button class="btn p" onclick="useObj('coin_sport')">🧘 Étirements (-5% stress)</button></div>`,
   canape:s=>`<h2>🛋️ Canapé & Détente</h2><p>Moral : <b>${s.stats.mental}%</b></p><div class="row"><button class="btn p" onclick="doAct('repos')">😌 Se reposer</button><button class="btn" onclick="doAct('detente')">🎮 Détente</button></div>`,
-  voisine:s=>`<h2>📞 Petits Boulots</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b></p><div class="row"><button class="btn p" onclick="doAct('boulot_voisine')">👶 Baby-sitting (+12$)</button><button class="btn" onclick="doAct('boulot_jardin')">🌱 Jardinage (+15$)</button><button class="btn" onclick="doAct('boulot_cours')">📐 Soutien (+10$)</button></div>`,
   place_devant:s=>`<h2>🤓 Premier Rang</h2><p>Place : <b>${s.place_classe||'milieu'}</b> · +10% Études, -1 Popularité.</p><div class="row"><button class="btn p" onclick="setPlace('devant')">S'asseoir devant</button></div>`,
   place_fond:s=>`<h2>😎 Fond de la Classe</h2><p>Place : <b>${s.place_classe||'milieu'}</b> · +1.5 Popularité, -10% Études.</p><div class="row"><button class="btn p" onclick="setPlace('fond')">S'asseoir au fond</button></div>`,
   bureau_prof:s=>`<h2>👩‍🏫 Bureau du Professeur</h2><p>Brevet : <b>${s.brevet}/100</b></p><div class="row"><button class="btn p" onclick="doAct('etudier')">🙋 Réviser avec le prof</button></div>`,
   parc_banc:s=>`<h2>🌳 Banc du Parc</h2><p>Stress : <b>${s.stats.stress}%</b></p><div class="row"><button class="btn p" onclick="doAct('repos')">🌿 Se détendre</button></div>`,
   amis_quartier:s=>`<h2>🗣️ Bande d'Amis</h2><p>Popularité : <b>${s.stats.popularite}%</b></p><div class="row"><button class="btn p" onclick="doAct('socialiser')">🤝 Traîner avec eux</button><button class="btn" onclick="doAct('sortir')">🎉 Sortir (8$)</button></div>`,
-  terrain_sport:s=>{
-    const inv=s.inventaire||{}, shop=s.shop||{};
-    const aperos=['chips','cacahuetes','pistaches','noix_cajou'].filter(k=>(inv[k]||0)>0);
-    return `<h2>🏀 Terrain de Sport</h2><p>Forme : <b>${s.stats.forme}%</b> · Popularité : <b>${s.stats.popularite}%</b></p><div class="row"><button class="btn p" onclick="doAct('sport')">🏃 Faire un match</button></div>${aperos.length?`<b style="display:block;margin-top:6px;font-size:12px">🥜 Partager un apéro (+5 Popularité) :</b><div class="row">${aperos.map(k=>`<button class="btn" style="min-height:34px;font-size:12px" onclick="consoProd('${k}','match')">${shop[k]?.nom||k} (×${inv[k]})</button>`).join('')}</div>`:''}`;
-  },
+      
   boulangerie:s=>`<h2>🥖 Boulangerie</h2><p>Cash : <b>${s.cash.toFixed(2)} $</b></p><div class="row"><button class="btn p" onclick="buyShop('pain')">🥖 Pain (1.50$)</button><button class="btn" onclick="buyShop('gateaux')">🧁 Gâteaux (4.00$)</button></div>`,
   boutique:s=>{
     const shop=s.shop||{}, rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
