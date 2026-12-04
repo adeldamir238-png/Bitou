@@ -131,7 +131,8 @@ def cloture_jour_caracteres(p):
     # --- B. EFFET DOMINO BIDIRECTIONNEL (TENSION <-> FLOW) ---
     delta_h, raisons = evaluer_croisements(p)
     motif = f"Équilibre ({', '.join(raisons[:2])})" if raisons else "Équilibre stable"
-    p.change("harmonie", delta_h, motif, brut=True)
+    p.s["harmonie"] = round(max(0.0, min(100.0, p.s.get("harmonie", 50.0) + delta_h)), 1)
+
     h = p.s.get("harmonie", 50.0)
 
     # Conséquences négatives si Harmonie < 45%
