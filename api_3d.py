@@ -108,7 +108,8 @@ def enregistrer_api(app, get_bitou):
                 
             },
             
-            "stats": {k: round(s[k], 1) for k in cles},
+            "stats": {k: round(s.get(k, 50.0 if k == "harmonie" else 0.0), 1) for k in cles},
+            
             "statuts": [k for k, j in p.statuts.items() if j > 0],
             "brevet": round(vie.score_brevet() + getattr(p, "brevet_bonus", 0.0), 1),
             "veille": veille_bitou.infos_veille(bitou),
