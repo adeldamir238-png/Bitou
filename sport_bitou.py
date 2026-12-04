@@ -96,6 +96,11 @@ def init_sport(p):
         p.sport_fait_h = 0
     if not hasattr(p, "match_programme"):
         p.match_programme = False
+    if not hasattr(p, "jv_objectif_h"):
+        p.jv_objectif_h = 0
+    if not hasattr(p, "jv_fait_h"):
+        p.jv_fait_h = 0
+        
 
 
 def evaluer_aptitudes(bitou):
@@ -256,4 +261,24 @@ def cloture_semaine_sport(p):
             p.change("forme", -2, "Semaine sportive incomplète (<4h)", brut=True)
     p.sport_objectif_h = 0
     p.sport_fait_h = 0
+
+def jouer_console_agenda(bitou):
+    """Accomplit 1h de l'objectif Jeux Vidéo programmé dans l'Agenda."""
+    p = bitou.vie.p
+    init_sport(p)
+    if p.jv_objectif_h <= 0:
+        return {"erreur": "Planifie d'abord des heures de Jeux vidéo dans ton Agenda !"}
+    if p.jv_fait_h >= p.jv_objectif_h:
+        return {"erreur": f"Temps de jeu déjà accompli ({p.jv_fait_h}h / {p.jv_objectif_h}h) !"}
+    if p.s.get("energie", 0) < 8:
+        return {"erreur": "Trop fatigué pour jouer (8 Énergie requis) !"}
+
+    p.jv_fait_h = min(p.jv_objectif_h, p.jv_fait_h + 1)
+    p.change("creativite", 5, "Session gaming programmée", brut=True)
+    p.change("stress", -7, "Détente console", brut=True)
+    p.change("plaisir", 6, "Jeux vidéo", brut=True)
+    p.change("energie", -5, "Concentration écran", brut=True)
+    bitou.vie.dernier_message = f"🎮 Session Console : {p.jv_fait_h}h / {p.jv_objectif_h}h accomplies (+5 Créativité, -7 Stress) !"
+    return {"ok": True}
+    
     
