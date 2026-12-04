@@ -13,6 +13,8 @@ from flask import jsonify, request
 
 
 def enregistrer_api(app, get_bitou):
+    import sport_bitou
+    
     import os, urllib.request
     os.makedirs("static", exist_ok=True)
     if not os.path.exists("static/three.min.js"):
