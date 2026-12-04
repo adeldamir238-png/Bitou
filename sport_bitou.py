@@ -102,7 +102,8 @@ def evaluer_aptitudes(bitou):
     """Calcule l'aptitude, les critères manquants (1 mois à 4h/sem + santé + Brevet) et le niveau."""
     p = bitou.vie.p
     init_sport(p)
-    brevet = round(bitou.note_brevet(), 1)
+    brevet = round(p.note_brevet() if hasattr(p, "note_brevet") else getattr(bitou.vie, "note_brevet", lambda: 50.0)(), 1)
+
     res = {}
     for k, info in SPORTS.items():
         vals = [p.s.get(c, 50) for c in info["criteres"]]
