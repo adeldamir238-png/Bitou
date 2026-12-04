@@ -80,7 +80,7 @@ def enregistrer_api(app, get_bitou):
             p._sem_objets, p._objets_utilises, p.bonus_etude = sem, {}, 0.0
         cles = ("sante", "energie", "immunite", "forme", "sommeil",
                 "mental", "stress", "hygiene", "faim", "dettes",
-                "creativite", "popularite")
+                "creativite", "popularite","harmonie")
         inventaire_bitou.init_inventaire(p)
         sport_bitou.init_sport(p)
         
@@ -195,8 +195,12 @@ def enregistrer_api(app, get_bitou):
 
     @app.route("/api/agenda/jouer", methods=["POST"], endpoint="api3d_ag_jouer")
     def api3d_ag_jouer():
-        jouer_jour(get_bitou())
+        try:
+            jouer_jour(get_bitou())
+        except Exception as e:
+            return jsonify({"erreur": f"Erreur dimanche : {e}"}), 400
         return jsonify(etat())
+            
 
     @app.route("/api/action", methods=["POST"], endpoint="api3d_action")
     def api3d_action():
