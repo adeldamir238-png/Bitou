@@ -359,10 +359,26 @@ const PANELS={
   parc_banc:s=>'<h2>🌳 Banc du Parc</h2><p>Stress : <b>'+s.stats.stress+'%</b></p><div class="row"><button class="btn p" onclick="doAct(\'repos\')">🌿 Détente</button></div>',
   amis_quartier:s=>'<h2>🗣️ Bande d\'Amis</h2><p>Popularité : <b>'+s.stats.popularite+'%</b></p><div class="row"><button class="btn p" onclick="doAct(\'socialiser\')">🤝 Traîner</button><button class="btn" onclick="doAct(\'sortir\')">🎉 Sortir (8$)</button></div>',
   terrain_sport:s=>{
+    const sp=s.sport_pro||{choisi:'foot',aptitudes:{},fait:0,objectif:0,match_programme:false,weekend:false};
+    const cur=sp.aptitudes[sp.choisi]||{nom:'⚽ Football',aptitude:50,abonnement:35,licencie:false,semaines_4h:0,manques:[],niv:0,titre:''};
     const inv=s.inventaire||{}, shop=s.shop||{};
     const ap=['chips','cacahuetes','pistaches','noix_cajou'].filter(k=>(inv[k]||0)>0);
-    return '<h2>🏀 Terrain de Sport</h2><p>Forme : <b>'+s.stats.forme+'%</b> · Pop. : <b>'+s.stats.popularite+'%</b></p><div class="row"><button class="btn p" onclick="doAct(\'sport\')">🏃 Match</button></div><div class="row">'+ap.map(k=>'<button class="btn" style="min-height:34px;font-size:12px" onclick="consoProd(\''+k+'\',\'match\')">🥜 '+(shop[k]?.nom||k)+' (×'+inv[k]+')</button>').join('')+'</div>';
+    const pct=sp.objectif>0?Math.min(100,Math.round(sp.fait/sp.objectif*100)):0;
+    return '<h2>🏀 Complexe Sportif & Clubs</h2>'+
+      '<div class="row" style="margin:4px 0">'+Object.entries(sp.aptitudes).map(([id,v])=>'<button class="btn '+(id===sp.choisi?'p':'')+'" style="min-height:28px;font-size:11px;padding:0 7px" onclick="postJSON(\'/api/sport/choisir\',{sport:\''+id+'\'})">'+v.nom+' ('+v.aptitude+'%)</button>').join('')+'</div>'+
+      '<p><b>'+cur.nom+'</b> · Aptitude : <b>'+cur.aptitude+'%</b> · <b>'+cur.titre+'</b></p>'+
+      '<p>Semaine (Agenda) : <b>'+sp.fait+'h / '+sp.objectif+'h</b> · Assiduité (1 mois) : <b>'+cur.semaines_4h+'/4 sem.</b></p>'+
+      '<div class="gauge"><i style="width:'+pct+'%"></i></div>'+
+      (!cur.licencie&&cur.manques.length?'<p style="font-size:11px;color:#f59e0b">⚠️ Détection club : '+cur.manques.join(' · ')+'</p>':'')+
+      '<div class="row">'+
+        '<button class="btn p" onclick="postJSON(\'/api/sport/parc\')">🏃 S\'entraîner (+2h)</button>'+
+        (!cur.licencie?'<button class="btn" onclick="postJSON(\'/api/sport/detection\')">📋 Détection Club ('+cur.abonnement+'$)</button>':'')+
+        (sp.match_programme?'<button class="btn" onclick="postJSON(\'/api/sport/match\')">🏆 Jouer Match Week-end</button>':'')+
+      '</div>'+
+      (ap.length?'<div class="row">'+ap.map(k=>'<button class="btn" style="min-height:30px;font-size:11px" onclick="consoProd(\''+k+'\',\'match\')">🥜 '+(shop[k]?.nom||k)+' (×'+inv[k]+')</button>').join('')+'</div>':'');
   },
+  
+    
   boulangerie:s=>'<h2>🥖 Boulangerie</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="buyShop(\'pain\')">🥖 Pain (1.5$)</button><button class="btn" onclick="buyShop(\'gateaux\')">🧁 Gâteaux (4$)</button></div>',
   boutique:s=>{
     const shop=s.shop||{}, rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
@@ -415,9 +431,13 @@ const PANELS={
     return '<h2>📊 Caractères & Stock</h2><p style="color:var(--tx)"><b>'+(s.message||'')+'</b></p><p>Caries : <b>'+(s.caries||0)+'/10</b> · Place : <b>'+(s.place_classe||'milieu')+'</b></p><div class="stat-grid">'+items.map(([n,v])=>'<div class="stat-card"><b>'+n+' : '+(v??0)+'%</b><div class="gauge" style="margin:4px 0 0"><i style="width:'+(v??0)+'%"></i></div></div>').join('')+'</div><div class="row">'+stocks.map(([k,q])=>'<button class="btn" style="min-height:30px;font-size:11px" '+(['dentifrice','savon','serviettes','lessive'].includes(k)?'disabled':'onclick="consoProd(\''+k+'\',\'maison\')"')+'>'+(shop[k]?.nom||k)+' (×'+q+')</button>').join('')+'</div>';
   },
   
-  __tab_pro:s=>PANELS.carrieres(s)+`<div class="row" style="margin-top:8px"><a class="btn" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">📈 Terminal Trading</a><a class="btn" href="/dashboard" style="display:inline-flex;align-items:center;text-decoration:none">🖥️ Tableau complet</a></div>`
-};
-
+  __tab_pro:s=>{
+    const sp=s.sport_pro||{aptitudes:{}};
+    const pros=Object.values(sp.aptitudes).filter(v=>v.pro_pret);
+    const banner='<div style="margin-bottom:8px;padding:8px;border:1px solid var(--line);border-radius:10px"><b>🏅 Filière Sportif Professionnel</b><p style="font-size:12px">'+(pros.length?'✅ Éligible Pro en : '+pros.map(v=>v.nom+' ('+v.titre+')').join(', '):'Atteins le Niveau 3 (Espoir national) dans un club sportif au Parc pour débloquer la carrière Sportif Pro !')+'</p></div>';
+    return banner+PANELS.carrieres(s)+'<div class="row"><a class="btn" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">📈 Trading</a><a class="btn" href="/dashboard" style="display:inline-flex;align-items:center;text-decoration:none">🖥️ Vue Complète</a></div>';
+  }
+  
 function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
 
 function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
