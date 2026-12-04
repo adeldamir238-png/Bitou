@@ -162,11 +162,15 @@ def enregistrer_api(app, get_bitou):
         
         if cle == "sport":
             sport_bitou.init_sport(bitou.vie.p)
-            bitou.vie.p.sport_objectif_h += 2
+            bitou.vie.p.sport_objectif_h = min(4, bitou.vie.p.sport_objectif_h + 2)
         elif cle == "match_amis":
             sport_bitou.init_sport(bitou.vie.p)
             bitou.vie.p.match_programme = True
+        elif cle == "jeux_video":
+            sport_bitou.init_sport(bitou.vie.p)
+            bitou.vie.p.jv_objectif_h += 1
         return jsonify(etat())
+        
     
         
 
