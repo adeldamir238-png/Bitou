@@ -325,6 +325,12 @@ window.switchTab=function(tab){
   $('#prevRoom').classList.add('hide'); $('#nextRoom').classList.add('hide');
   $('#panel').classList.add('on'); renderPanel();
 };
+function fmtCD(sec){
+  if(!sec||sec<=0)return '';
+  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  return String(h).padStart(2,'0')+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s';
+}
+  
 const PANELS={
   trading:s=>'<h2>💻 Bureau Trading</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · BTC : <b>'+s.btc.toFixed(5)+'</b></p><div class="row"><a class="btn p" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">Terminal Trading</a></div>',
   vie:s=>PANELS.__tab_agenda(s),
@@ -400,6 +406,11 @@ const PANELS={
   __tab_agenda:s=>{
     const ag=s.agenda||{blocs:[],palette:[],total:0,cible:16};
     return '<h2>📅 Agenda ('+ag.total+'/'+ag.cible+'h)</h2><p>'+s.jour_nom+' · '+s.saison+'</p><div class="row">'+ag.blocs.map((b,i)=>'<button class="btn" style="min-height:30px;font-size:11px" '+(b.obligatoire?'disabled':'onclick="agRetirer('+i+')"')+'>'+b.nom+' ('+b.duree+'h)</button>').join('')+'</div><div class="row">'+ag.palette.map(p=>'<button class="btn" style="min-height:30px;font-size:11px" onclick="agAjouter(\''+p.cle+'\')">+ '+p.nom+'</button>').join('')+'</div><div class="row"><button class="btn p" onclick="agJouer()">▶️ Jouer journée</button><a class="btn" href="/dashboard?tab=vie" style="display:inline-flex;align-items:center;text-decoration:none">Détails</a></div>';
+    const cd=s.sim_semaine_cooldown||0;
+    const btnSem=cd>0
+  ?'<button class="btn" disabled style="opacity:.65">⏳ Simuler 7j ('+fmtCD(cd)+')</button>'
+  :'<button class="btn" onclick="postJSON(\'/api/agenda/simuler_semaine\',{jours:7})">⏩ Simuler 1 semaine (7j)</button>';
+      
   },
   __tab_stats:s=>{
     const st=s.stats||{}, inv=s.inventaire||{}, shop=s.shop||{};
@@ -483,7 +494,8 @@ function refresh(){
   
 fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 }
-
+setInterval(()=>{if(state&&state.sim_semaine_cooldown>0){state.sim_semaine_cooldown--;if(open==='__tab_agenda')renderPanel();}},1000);
+  
 </script>
 </body>
 </html>
