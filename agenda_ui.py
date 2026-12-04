@@ -14,7 +14,7 @@ class GestionnaireAgenda:
     self.prochain_jour = 0
     self.plans = {}  # {num_semaine: Semaine}
     self.plan_long = None
-    self.routine = {"semaine": ["etudier", "sport"], "weekend": ["amis", "lire"]}
+    self.routine = {"semaine": ["etudier", "sports"], "weekend": ["amis", "lire", "match_amis"]}
     self.dernier_bilan = ""
 
   def _ser_jour(self, j: Jour) -> dict:
