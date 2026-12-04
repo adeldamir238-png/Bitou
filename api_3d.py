@@ -175,7 +175,8 @@ def enregistrer_api(app, get_bitou):
         jour = jour_courant(bitou.vie)
         if 0 <= idx < len(jour.blocs) and jour.blocs[idx].cle == "sport":
             sport_bitou.init_sport(bitou.vie.p)
-            bitou.vie.p.sport_objectif_h = max(0, bitou.vie
+            bitou.vie.p.sport_objectif_h = max(0, bitou.vie.p.sport_objectif_h - 2)
+            
         
         try:
             jour_courant(bitou.vie).retirer(int(corps().get("index", -1)))
