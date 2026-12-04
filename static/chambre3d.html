@@ -403,7 +403,8 @@ const PANELS={
   },
   __tab_stats:s=>{
     const st=s.stats||{}, inv=s.inventaire||{}, shop=s.shop||{};
-    const items=[['❤️ Santé',st.sante],['⚡ Énergie',st.energie],['🧠 Mental',st.mental],['😰 Stress',st.stress],['🧼 Hygiène',st.hygiene],['🍔 Faim',st.faim],['🌟 Popularité',st.popularite],['🎨 Créativité',st.creativite],['💪 Forme',st.forme],['😴 Sommeil',st.sommeil]];
+    const items=[['⚖️ Harmonie',st.harmonie??50],['❤️ Santé',st.sante],['⚡ Énergie',st.energie],['🧠 Mental',st.mental],['😰 Stress',st.stress],['🧼 Hygiène',st.hygiene],['🍔 Faim',st.faim],['🌟 Popularité',st.popularite],['🎨 Créativité',st.creativite],['💪 Forme',st.forme]];
+    
     const stocks=Object.entries(inv).filter(([,q])=>q>0);
     return '<h2>📊 Caractères & Stock</h2><p>Caries : <b>'+(s.caries||0)+'/10</b> · Place : <b>'+(s.place_classe||'milieu')+'</b></p><div class="stat-grid">'+items.map(([n,v])=>'<div class="stat-card"><b>'+n+' : '+(v??0)+'%</b><div class="gauge" style="margin:4px 0 0"><i style="width:'+(v??0)+'%"></i></div></div>').join('')+'</div><div class="row">'+stocks.map(([k,q])=>'<button class="btn" style="min-height:30px;font-size:11px" '+(['dentifrice','savon','serviettes','lessive'].includes(k)?'disabled':'onclick="consoProd(\''+k+'\',\'maison\')"')+'>'+(shop[k]?.nom||k)+' (×'+q+')</button>').join('')+'</div>';
   },
