@@ -385,7 +385,7 @@ const PANELS={
       '<p>Temps programmé (Agenda) : <b>'+sp.jv_fait+'h / '+sp.jv_objectif+'h</b> · Créativité : <b>'+(s.stats.creativite??10)+'%</b></p>'+
       '<div class="gauge"><i style="width:'+pct+'%"></i></div>'+
       '<div class="row"><button class="btn p" onclick="postJSON(\'/api/console/jouer\')">🕹️ Jouer 1h (+5 Créativité, -7 Stress)</button></div>';
-  },
+  
   voisine:s=>'<h2>📞 Petits Boulots du Quartier</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="doAct(\'boulot_voisine\')">👶 Baby-sitting 2h (+30$)</button><button class="btn" onclick="doAct(\'boulot_jardin\')">🌱 Jardinage voisin 2h (+26$)</button><button class="btn" onclick="doAct(\'boulot_cours\')">📐 Soutien (+15$)</button></div>',
   
   },
