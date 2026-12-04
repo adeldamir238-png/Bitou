@@ -171,6 +171,12 @@ def enregistrer_api(app, get_bitou):
     @app.route("/api/agenda/retirer", methods=["POST"], endpoint="api3d_ag_retirer")
     def api3d_ag_retirer():
         bitou = get_bitou()
+        idx = int(corps().get("index", -1))
+        jour = jour_courant(bitou.vie)
+        if 0 <= idx < len(jour.blocs) and jour.blocs[idx].cle == "sport":
+            sport_bitou.init_sport(bitou.vie.p)
+            bitou.vie.p.sport_objectif_h = max(0, bitou.vie
+        
         try:
             jour_courant(bitou.vie).retirer(int(corps().get("index", -1)))
         except (ValueError, IndexError, TypeError) as e:
