@@ -103,6 +103,9 @@ def enregistrer_api(app, get_bitou):
                 "objectif": p.sport_objectif_h,
                 "match_programme": p.match_programme,
                 "weekend": (p.jour % 7 in (6, 0)),
+                "jv_fait": p.jv_fait_h,
+                "jv_objectif": p.jv_objectif_h,
+                
             },
             
             "stats": {k: round(s[k], 1) for k in cles},
@@ -260,5 +263,11 @@ def enregistrer_api(app, get_bitou):
         if "erreur" in res:
             return jsonify(res), 400
         return jsonify(etat())
+
+    @app.route("/api/console/jouer", methods=["POST"], endpoint="api3d_console_jouer")
+    def api3d_console_jouer():
+        res = sport_bitou.jouer_console_agenda(get_bitou())
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+     
         
         
