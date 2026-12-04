@@ -79,13 +79,14 @@ CATALOGUE = {b.cle: b for b in [
     _b("amis", "Amis", 1, "socialiser", bien_etre=6, energie=-1),
     _b("lire", "Lire", 1, "lire", xp=2, bien_etre=2),
     _b("repos", "Repos", 1, "se_reposer", energie=5),
-    _b("jeux_video", "Jeux vidéo", 1, "jouer", bien_etre=4, energie=-1),
+    _b("jeux_video", "Jeux vidéo (Console)", 1, "jv_console"),
+    _b("baby_sitting", "Baby-sitting (30$)", 2, "boulot_voisine", energie=-10, argent=30),
+    _b("jardinage", "Jardinage voisin (26$)", 2, "boulot_jardin", energie=-12, forme=3, argent=26),
+    
     _b("creer", "Créer / Musique", 1, "creer", bien_etre=4, energie=-2),
     _b("aider_famille", "Aider la famille", 1, "aider_famille", bien_etre=2, energie=-2),
     _b("sortir", "Sortir", 2, "sortir", bien_etre=5, argent=-4),
-    _b("baby_sitting", "Baby-sitting", 2, "boulot_voisine", energie=-3, argent=6),
-    _b("jardinage", "Jardinage voisin", 2, "boulot_jardin", lourd=True,
-       energie=-4, argent=7.5),
+    
     _b("soutien", "Soutien scolaire", 2, "boulot_cours", energie=-2, argent=5, xp=1),
     _b("medecin", "Médecin", 1, "medecin", 1.0, sante=4),
     _b("rembourser", "Rembourser dette", 0.5, "rembourser", 1.0, bien_etre=2),
