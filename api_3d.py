@@ -152,14 +152,14 @@ def enregistrer_api(app, get_bitou):
         bitou = get_bitou()
         cle = corps().get("cle", "")
         bloc = agenda.CATALOGUE.get(cle)
-        if not bloc or bloc.obligatoire or bloc.action not in ACTIONS:
+        if not bloc or bloc.obligatoire:
+                 
             return jsonify({"erreur": "Bloc inconnu"}), 400
         try:
             jour_courant(bitou.vie).ajouter(cle)
         except ValueError as e:
             return jsonify({"erreur": str(e)}), 400
-        except ValueError as e:
-            return jsonify({"erreur": str(e)}), 400
+        
         if cle == "sport":
             sport_bitou.init_sport(bitou.vie.p)
             bitou.vie.p.sport_objectif_h += 2
@@ -168,7 +168,7 @@ def enregistrer_api(app, get_bitou):
             bitou.vie.p.match_programme = True
         return jsonify(etat())
     
-        return jsonify(etat())
+        
 
     @app.route("/api/agenda/retirer", methods=["POST"], endpoint="api3d_ag_retirer")
     def api3d_ag_retirer():
