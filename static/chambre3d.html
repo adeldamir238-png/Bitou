@@ -437,7 +437,7 @@ const PANELS={
     const banner='<div style="margin-bottom:8px;padding:8px;border:1px solid var(--line);border-radius:10px"><b>🏅 Filière Sportif Professionnel</b><p style="font-size:12px">'+(pros.length?'✅ Éligible Pro en : '+pros.map(v=>v.nom+' ('+v.titre+')').join(', '):'Atteins le Niveau 3 (Espoir national) dans un club sportif au Parc pour débloquer la carrière Sportif Pro !')+'</p></div>';
     return banner+PANELS.carrieres(s)+'<div class="row"><a class="btn" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">📈 Trading</a><a class="btn" href="/dashboard" style="display:inline-flex;align-items:center;text-decoration:none">🖥️ Vue Complète</a></div>';
   }
-  
+};
 function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
 
 function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
