@@ -378,6 +378,7 @@ const PANELS={
         (sp.match_programme?'<button class="btn" onclick="postJSON(\'/api/sport/match\')">🏆 Jouer Match Week-end</button>':'')+
       '</div>'+
       (ap.length?'<div class="row">'+ap.map(k=>'<button class="btn" style="min-height:30px;font-size:11px" onclick="consoProd(\''+k+'\',\'match\')">🥜 '+(shop[k]?.nom||k)+' (×'+inv[k]+')</button>').join('')+'</div>':'');
+  }, 
   console:s=>{
     const sp=s.sport_pro||{jv_fait:0,jv_objectif:0};
     const pct=sp.jv_objectif>0?Math.min(100,Math.round(sp.jv_fait/sp.jv_objectif*100)):0;
