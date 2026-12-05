@@ -32,6 +32,7 @@ def enregistrer_api(app, get_bitou):
     import equilibre_bitou
     import time
     import vetements_bitou
+    import brevet_bitou
 
 
     
@@ -54,6 +55,7 @@ def enregistrer_api(app, get_bitou):
 
     def jouer_jour(bitou):
         vie = bitou.vie
+        vie.p._etude_jour = 0
         jour = jour_courant(vie)
         vie._sync_depuis_bitou(bitou)
         msgs = agenda.jouer_jour(vie.p, jour, ACTIONS, choix_auto)
