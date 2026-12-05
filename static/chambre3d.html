@@ -546,6 +546,8 @@ function refresh(){
   }
   window.postJSON=async(u,b={})=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok){alert(d.erreur||'Erreur');return;}state=d;refresh();};
   window.renderPanel=renderPanel;
+  window.dressSem=0; window.shopTab='food'; window.shopCat='C';
+  
   
   
 fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
