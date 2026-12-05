@@ -444,7 +444,7 @@ const PANELS={
   }
 };
   
-let state=null, open=null;
+
 function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
   
 function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
