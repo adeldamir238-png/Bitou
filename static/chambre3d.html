@@ -460,8 +460,8 @@ const PANELS={
     const v=s.vetements||{catalogue:{},garde_robe:{}}, cat=v.catalogue||{}, gr=v.garde_robe||{};
     const head='<h2>🛒 Petit Shop & Boutique Mode</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p>'+
       '<div class="row" style="margin:4px 0">'+
-        '<button class="btn '+(shopTab==='food'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="shopTab=\'food\';renderPanel()">🍎 Courses & Hygiène</button>'+
-        '<button class="btn '+(shopTab==='vet'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="shopTab=\'vet\';renderPanel()">👕 Boutique Vêtements</button>'+
+        '<button class="btn '+(shopTab==='food'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="setShopTab(\'food\')">🍎 Courses & Hygiène</button>'+
+        '<button class="btn '+(shopTab==='vet'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="setShopTab(\'vet\')">👕 Boutique Vêtements</button>'+
       '</div>';
     if(shopTab==='food'){
       return head+'<div class="row" style="max-height:200px;overflow-y:auto">'+Object.entries(shop).map(([k,it])=>'<button class="btn" style="min-height:32px;font-size:11px" onclick="buyShop(\''+k+'\')">'+it.nom+' · '+it.prix+'$ (×'+(inv[k]||0)+')</button>').join('')+'</div>';
@@ -518,7 +518,8 @@ const PANELS={
 };
   
 
-  
+function setShopTab(t){shopTab=t;renderPanel();}
+window.setShopTab=setShopTab; 
 function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
   
 
