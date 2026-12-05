@@ -30,6 +30,7 @@ def enregistrer_api(app, get_bitou):
     import boutique_bitou
     import inventaire_bitou
     import equilibre_bitou
+    import time
 
     
     from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
