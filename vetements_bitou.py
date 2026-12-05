@@ -199,3 +199,22 @@ def acheter_vetement(bitou, vid):
     bitou.solde_usd = round(float(bitou.solde_usd) - prix, 2)
     p.s["argent"] = float(bitou.solde_usd)
     p.garde_robe[vid] = {"ports": 0, "sale": False, "en_lavage": 0}
+
+def calcul_bonus_brevet_annuel(p):
+    init_vetements(p)
+    h = getattr(p, "histo_vetements", {"propres_C": 0, "propres_B": 0, "propres_A": 0, "sales": 0, "manquants": 0})
+    propres = h["propres_C"] + h["propres_B"] + h["propres_A"]
+    total = propres + h["sales"] + h["manquants"]
+    if total == 0:
+        return {"delta": 0.0, "taux_propre": 100, "verdict": "Neutre (début d'année)"}
+    ratio = propres / total
+    taux_pct = round(ratio * 100)
+    if ratio < 0.50:
+        part_absent = h["manquants"] / max(1, h["sales"] + h["manquants"])
+        malus = round(-5.0 - 15.0 * part_absent * (1.0 - ratio * 2), 1)
+        return {"delta": max(-20.0, malus), "taux_propre": taux_pct, "verdict": f"Malus tenue ({malus:+.1f} pts Brevet)"}
+    score_cat = (h["propres_B"] * 5.0 + h["propres_A"] * 12.0) / max(1, propres)
+    bonus = round(score_cat * min(1.0, (ratio - 0.50) * 2.0), 1)
+    verdict = "Neutre Cat. C (0 pt)" if bonus == 0 else f"Bonus Prestige ({bonus:+.1f} pts Brevet)"
+    return {"delta": bonus, "taux_propre": taux_pct, "verdict": verdict}
+    
