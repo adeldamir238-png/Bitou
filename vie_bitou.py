@@ -218,9 +218,10 @@ def act_etudier(p):
   bonus_lampe = 1.0 + getattr(p, "bonus_etude", 0.0)
   place = getattr(p, "place_classe", "milieu")
   mult_place = 1.10 if place == "devant" else (0.90 if place == "fond" else 1.0)
+  rend = brevet_bitou.gain_etude(p, 1.0)   # 1.0, 0.8, 0.6... selon les heures déjà étudiées aujourd'hui
 
-  p.change("niveau", 2.6 * e * bonus_lampe * mult_place * (1 + p.v("intellect") / 100), "Etude")
-  p.differe(2, "niveau", 0.5 * e * bonus_lampe, "Consolidation revision")
+  p.change("niveau", 2.6 * e * bonus_lampe * mult_place * rend * (1 + p.v("intellect") / 100), "Etude")
+  p.differe(2, "niveau", 0.5 * e * bonus_lampe * rend, "Consolidation revision")
   p.change("intellect", 0.5 * bonus_lampe, "Etude")
   p.change("energie", -14, "Etude"); p.change("stress", 3, "Etude")
   p.change("mental", -1.5, "Etude"); p.change("plaisir", -2, "Etude")
