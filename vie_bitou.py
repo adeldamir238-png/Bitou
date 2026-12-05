@@ -650,6 +650,7 @@ class MoteurVie:
   def _cloturer_journee(self):
     p = self.p
     v = p.v
+    circuler(p)
     sommeil = (85 - 0.35 * v("stress") - 0.3 * v("ecrans") + 0.2 * (v("confort") - 50)
                - (15 if p.statut("malade") else 0) - (10 if v("faim") > 80 else 0))
     p.fixe("sommeil", clamp(sommeil), "Qualite de la nuit")
