@@ -64,7 +64,8 @@ def enregistrer_api(app, get_bitou):
         equilibre_bitou.cloture_jour_caracteres(vie.p)
         if vie.p.jour % 7 == 0:
             sport_bitou.cloture_semaine_sport(vie.p)
-        msg_vet = vetements_bitou.cloture_jour_vetements(vie.p, vie.saison, vie.p.jour)
+        msg_vet = vetements_bitou.cloture_jour_vetements(vie.p, getattr(vie.p, "saison", "Hiver"), vie.p.jour)
+            
         if msg_vet:
             vie.dernier_message = msg_vet
             
