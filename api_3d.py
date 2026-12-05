@@ -95,6 +95,9 @@ def enregistrer_api(app, get_bitou):
                 "creativite", "popularite","harmonie")
         inventaire_bitou.init_inventaire(p)
         sport_bitou.init_sport(p)
+        bilan_vet = vetements_bitou.calcul_bonus_brevet_annuel(p)
+
+        
         
         
         return {
@@ -190,7 +193,7 @@ def enregistrer_api(app, get_bitou):
             return jsonify({"erreur": str(e)}), 400
         
         if cle == "sport":
-            sport_bitou.init_sport(bitou.vie.p)    bilan_vet = vetements_bitou.calcul_bonus_brevet_annuel(p)
+            sport_bitou.init_sport(bitou.vie.p) 
             
             bitou.vie.p.sport_objectif_h = min(4, bitou.vie.p.sport_objectif_h + 2)
         elif cle == "match_amis":
