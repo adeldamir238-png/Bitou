@@ -3,7 +3,7 @@ import random
 import brevet_bitou
 from collections import namedtuple
 from carrieres_bitou import CARRIERES, verifier_eligibilite, generer_html_carrieres
-
+from vases import circuler
 
 JOURS = 7
 
