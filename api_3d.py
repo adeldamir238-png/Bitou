@@ -159,7 +159,7 @@ def enregistrer_api(app, get_bitou):
                 "planning": p.planning_tenues,
                 "tambour": p.tambour_selection,
                 "poids_tambour": vetements_bitou.poids_tambour(p),
-                "cible_saison": vetements_bitou.CIBLE_PIECES_SAISON.get(vie.saison, 5),
+                "cible_saison": vetements_bitou.CIBLE_PIECES_SAISON.get(saison(p.jour), 5),
                 "bilan_brevet": bilan_vet,
             },
             
