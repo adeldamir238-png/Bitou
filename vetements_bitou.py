@@ -217,4 +217,65 @@ def calcul_bonus_brevet_annuel(p):
     bonus = round(score_cat * min(1.0, (ratio - 0.50) * 2.0), 1)
     verdict = "Neutre Cat. C (0 pt)" if bonus == 0 else f"Bonus Prestige ({bonus:+.1f} pts Brevet)"
     return {"delta": bonus, "taux_propre": taux_pct, "verdict": verdict}
+def cloture_jour_vetements(p, saison, jour):
+    """Avance le lavage (7j), applique la rotation hebdo du planning 4 sem., et enregistre les scores."""
+    init_vetements(p)
+    notes = []
+
+    prets = []
+    for vid, st in p.garde_robe.items():
+        if st.get("en_lavage", 0) > 0:
+            st["en_lavage"] -= 1
+            if st["en_lavage"] == 0:
+                st["ports"] = 0
+                st["sale"] = False
+                prets.append(CATALOGUE_VETEMENTS[vid]["nom"])
+    if prets:
+        notes.append(f"🧺 Lessive terminée : {', '.join(prets)}")
+
+    if jour % 7 == 1 and jour > 1 and hasattr(p, "planning_tenues") and len(p.planning_tenues) > 1:
+        p.planning_tenues.pop(0)
+        p.planning_tenues.append({"tenue": {s: None for s in SLOTS}, "valide": False})
+        if p.planning_tenues[0]["valide"]:
+            for s, vid in p.planning_tenues[0]["tenue"].items():
+                if vid and vid in p.garde_robe and p.garde_robe[vid].get("en_lavage", 0) == 0 and not p.garde_robe[vid]["sale"]:
+                    p.tenue_portee[s] = vid
+
+    cible = CIBLE_PIECES_SAISON.get(saison, 5)
+    portees = [vid for vid in p.tenue_portee.values() if vid and vid in p.garde_robe]
+    for vid in portees:
+        st = p.garde_robe[vid]
+        cat = CATALOGUE_VETEMENTS[vid]["categorie"]
+        if st["sale"] or st["ports"] >= 7:
+            p.histo_vetements["sales"] += 1
+        else:
+            p.histo_vetements[f"propres_{cat}"] += 1
+    if len(portees) < cible:
+        p.histo_vetements["manquants"] += (cible - len(portees))
+
+    manquants_base = [b for b in BASES_OBLIGATOIRES if not p.tenue_portee.get(b)]
+    sales_jour = [vid for vid in portees if p.garde_robe[vid]["sale"] or p.garde_robe[vid]["ports"] >= 7]
+    if manquants_base:
+        p.change("mental", -6, "Tenue incomplète", brut=True)
+        p.change("popularite", -5, "Tenue incomplète", brut=True)
+    elif sales_jour:
+        p.change("mental", -4, "Vêtements sales", brut=True)
+        p.change("popularite", -4, "Vêtements sales", brut=True)
+        p.change("hygiene", -4, "Linge sale", brut=True)
+    else:
+        cats = [CATALOGUE_VETEMENTS[p.tenue_portee[b]]["categorie"] for b in BASES_OBLIGATOIRES]
+        cat_dom = "A" if all(c == "A" for c in cats) else ("B" if all(c in ("A", "B") for c in cats) else "C")
+        if CATEGORIES[cat_dom]["pop_jour"] > 0:
+            p.change("popularite", CATEGORIES[cat_dom]["pop_jour"], f"Style {cat_dom}", brut=True)
+        if CATEGORIES[cat_dom]["etude_jour"] > 0:
+            p.change("intellect", CATEGORIES[cat_dom]["etude_jour"], f"Prestige {cat_dom}", brut=True)
+
+    for vid in portees:
+        st = p.garde_robe[vid]
+        st["ports"] += 1
+        if st["ports"] >= 7 and not st["sale"]:
+            st["sale"] = True
+
+    return " · ".join(notes)
+        
     
