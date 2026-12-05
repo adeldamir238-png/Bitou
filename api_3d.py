@@ -391,6 +391,39 @@ def enregistrer_api(app, get_bitou):
     def api3d_vet_laver():
         res = vetements_bitou.lancer_machine_laver(get_bitou())
         return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/acheter", methods=["POST"], endpoint="api3d_vet_acheter")
+    def api3d_vet_acheter():
+        res = vetements_bitou.acheter_vetement(get_bitou(), corps().get("id", ""))
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/equiper", methods=["POST"], endpoint="api3d_vet_equiper")
+    def api3d_vet_equiper():
+        res = vetements_bitou.equiper_vetement(get_bitou(), corps().get("id", ""))
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/planifier", methods=["POST"], endpoint="api3d_vet_planifier")
+    def api3d_vet_planifier():
+        d = corps()
+        res = vetements_bitou.planifier_semaine_tenue(
+            get_bitou(),
+            int(d.get("sem_idx") or 0),
+            vid=d.get("id"),
+            slot_retirer=d.get("slot_retirer"),
+            valider=bool(d.get("valider", False)),
+        )
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/tambour", methods=["POST"], endpoint="api3d_vet_tambour")
+    def api3d_vet_tambour():
+        res = vetements_bitou.toggle_tambour(get_bitou(), corps().get("id", ""))
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/laver", methods=["POST"], endpoint="api3d_vet_laver")
+    def api3d_vet_laver():
+        res = vetements_bitou.lancer_machine_laver(get_bitou())
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+        
         
 
 
