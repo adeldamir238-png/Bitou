@@ -1,5 +1,6 @@
 import datetime
 import random
+import brevet_bitou
 from collections import namedtuple
 from carrieres_bitou import CARRIERES, verifier_eligibilite, generer_html_carrieres
 
