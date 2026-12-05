@@ -174,7 +174,11 @@ const ROOMS=[
       g=grp('sac_ecole',.8,0,-2.6,[1.1,1.6,-.6],[.8,.5,-2.6],.9); box(.42,.52,.28,'#2f6fe0',0,.26,0,g); box(.34,.22,.08,'#1e40af',0,.2,.16,g);
       g=grp('animal',1.0,0,2.2,[1.2,1.6,4.0],[1.0,.4,2.2],.8); box(.85,.12,.7,'#d97706',0,.06,0,g); ball(.18,'#a16207',0,.25,0,g,[1.2,.9,.9]); ball(.14,'#ca8a04',.16,.38,0,g);
       updateLampVisual();
+      g=grp('dressing',-2.2,0,-1.8,[1.1,2.1,.7],[-2.2,1.05,-1.8],1.7);
+      box(1.1,2.1,.7,'#78350f',0,1.05,0,g); box(.04,1.9,.04,'#fbbf24',0,1.05,.36,g);
+                                    
     }
+      
   },
   {
     name:'🍳 CUISINE DE BITOU',
@@ -190,6 +194,9 @@ const ROOMS=[
       box(.24,.28,.24,'#38bdf8',-.3,1.04,-.2,g);
       g=grp('evier',-3.3,0,.4,[-1.1,1.9,.4],[-3.3,1.1,.4],1.4);
       box(1.1,1,1.6,'#cbd5e1',0,.5,0,g);box(.7,.08,1.1,'#38bdf8',.05,1.01,0,g);box(.08,.35,.08,'#94a3b8',-.3,1.18,0,g);
+      g=grp('buanderie',1.9,0,-1.5,[.8,.95,.75],[1.9,.5,-1.5],1.5);
+      box(.8,.95,.75,'#f8fafc',0,.48,0,g); ball(.24,'#38bdf8',0,.5,.36,g);
+      
     }
   },
   {
@@ -329,7 +336,9 @@ function fmtCD(sec){
   const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
   return String(h).padStart(2,'0')+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s';
 }
-  
+  var dressSem=0, shopTab='food', shopCat='C';
+    
+
 const PANELS={
   trading:s=>'<h2>💻 Bureau Trading</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · BTC : <b>'+s.btc.toFixed(5)+'</b></p><div class="row"><a class="btn p" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">Terminal Trading</a></div>',
   vie:s=>PANELS.__tab_agenda(s),
@@ -402,6 +411,66 @@ const PANELS={
     const shop=s.shop||{}, rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
     return '<h2>🛒 Petit Shop</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p>'+rayons.map(r=>'<b style="display:block;margin-top:6px;font-size:12px">'+r+'</b><div class="row" style="margin:3px 0">'+Object.entries(shop).filter(([,v])=>v.rayon===r).map(([id,v])=>'<button class="btn" style="min-height:32px;font-size:11px;padding:0 8px" onclick="buyShop(\''+id+'\')">'+v.nom+' ('+v.prix+'$)</button>').join('')+'</div>').join('');
   },
+  dressing:s=>{
+    const v=s.vetements||{catalogue:{},garde_robe:{},tenue:{},planning:[],cible_saison:5,bilan_brevet:{}};
+    const cat=v.catalogue||{}, gr=v.garde_robe||{}, plans=v.planning||[];
+    const curPlan=plans[dressSem]||{tenue:{},valide:false};
+    const slots=['slip','chaussette','haut','bas','chaussures','manteau','tete','mains'];
+    const tabsSem=[0,1,2,3].map(i=>'<button class="btn '+(i===dressSem?'p':'')+'" style="min-height:26px;font-size:11px;padding:0 7px" onclick="dressSem='+i+';renderPanel()">Sem. +'+(i+1)+(plans[i]?.valide?' ✅':'')+'</button>').join('');
+    const tenueHtml=slots.map(sl=>{
+      const vid=curPlan.tenue?.[sl]; const it=vid?cat[vid]:null;
+      return '<button class="btn" style="min-height:26px;font-size:10px" '+(vid?'onclick="postJSON(\'/api/vetements/planifier\',{sem_idx:'+dressSem+',slot_retirer:\''+sl+'\'})"':'disabled')+'>'+sl+' : '+(it?it.nom:'Vide')+'</button>';
+    }).join('');
+    const stockHtml=Object.entries(gr).map(([vid,st])=>{
+      const it=cat[vid]; if(!it)return '';
+      const lave=(st.en_lavage||0)>0, sale=st.sale||st.ports>=7;
+      const tag=lave?'🌀 Machine ('+st.en_lavage+'j)':(sale?'🧺 SALE (7/7)':st.ports+'/7 ports');
+      return '<button class="btn" style="min-height:28px;font-size:10px;'+(lave||sale?'opacity:.55':'')+'" '+(lave||sale?'disabled':'onclick="postJSON(\'/api/vetements/planifier\',{sem_idx:'+dressSem+',id:\''+vid+'\'})"')+'>'+it.nom+' · '+tag+'</button>';
+    }).join('');
+    return '<h2>🚪 Dressing 4 Saisons ('+s.saison+' · '+v.cible_saison+' pièces)</h2>'+
+      '<p style="font-size:11px">Brevet annuel : <b>'+(v.bilan_brevet?.verdict||'Neutre')+'</b> ('+(v.bilan_brevet?.taux_propre??100)+'% propre)</p>'+
+      '<div class="row" style="margin:4px 0">'+tabsSem+'<button class="btn p" style="min-height:26px;font-size:11px" onclick="postJSON(\'/api/vetements/planifier\',{sem_idx:'+dressSem+',valider:true})">✅ Valider Sem. +'+(dressSem+1)+'</button></div>'+
+      '<div class="row">'+tenueHtml+'</div>'+
+      '<p style="font-size:11px;margin-top:4px">Garde-robe (clique pour ajouter à Sem. +'+(dressSem+1)+') :</p>'+
+      '<div class="row" style="max-height:130px;overflow-y:auto">'+stockHtml+'</div>';
+  },
+  buanderie:s=>{
+    const v=s.vetements||{catalogue:{},garde_robe:{},tambour:[],poids_tambour:0};
+    const cat=v.catalogue||{}, gr=v.garde_robe||{}, tamb=v.tambour||[];
+    const lessive=(s.inventaire||{}).lessive||0;
+    const enCours=Object.entries(gr).filter(([,st])=>(st.en_lavage||0)>0);
+    const candidats=Object.entries(gr).filter(([,st])=>(st.en_lavage||0)===0&&(st.sale||st.ports>0));
+    return '<h2>🧺 Buanderie · Tambour '+(v.poids_tambour||0).toFixed(2)+' / 7.00 kg</h2>'+
+      '<p>Lessive : <b>'+lessive+'</b> · Cycle : <b>7 jours (1 semaine)</b></p>'+
+      (enCours.length?'<p style="font-size:11px;color:#38bdf8">🌀 En cours : '+enCours.map(([vid,st])=>(cat[vid]?.nom||vid)+' ('+st.en_lavage+'j)').join(', ')+'</p>':'')+
+      '<div class="row" style="max-height:140px;overflow-y:auto">'+
+        (candidats.length?candidats.map(([vid,st])=>{
+          const it=cat[vid]; const sel=tamb.includes(vid);
+          return '<button class="btn '+(sel?'p':'')+'" style="min-height:28px;font-size:10px" onclick="postJSON(\'/api/vetements/tambour\',{id:\''+vid+'\'})">'+(sel?'✅ ':'')+it.nom+' ('+it.poids+'kg · '+st.ports+'/7)</button>';
+        }).join(''):'<span style="font-size:12px">Aucun linge sale ou porté à charger.</span>')+
+      '</div>'+
+      '<div class="row"><button class="btn p" onclick="postJSON(\'/api/vetements/laver\')">🫧 Lancer cycle 7 jours (1 lessive)</button></div>';
+  },
+  shop:s=>{
+    const shop=s.shop||{}, inv=s.inventaire||{};
+    const v=s.vetements||{catalogue:{},garde_robe:{}}, cat=v.catalogue||{}, gr=v.garde_robe||{};
+    const head='<h2>🛒 Petit Shop & Boutique Mode</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p>'+
+      '<div class="row" style="margin:4px 0">'+
+        '<button class="btn '+(shopTab==='food'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="shopTab=\'food\';renderPanel()">🍎 Courses & Hygiène</button>'+
+        '<button class="btn '+(shopTab==='vet'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="shopTab=\'vet\';renderPanel()">👕 Boutique Vêtements</button>'+
+      '</div>';
+    if(shopTab==='food'){
+      return head+'<div class="row" style="max-height:200px;overflow-y:auto">'+Object.entries(shop).map(([k,it])=>'<button class="btn" style="min-height:32px;font-size:11px" onclick="buyShop(\''+k+'\')">'+it.nom+' · '+it.prix+'$ (×'+(inv[k]||0)+')</button>').join('')+'</div>';
+    }
+    const cats=['C','B','A'].map(c=>'<button class="btn '+(shopCat===c?'p':'')+'" style="min-height:26px;font-size:11px" onclick="shopCat=\''+c+'\';renderPanel()">Catégorie '+c+'</button>').join('');
+    const liste=Object.values(cat).filter(it=>it.categorie===shopCat);
+    return head+'<div class="row" style="margin-bottom:4px">'+cats+'</div>'+
+      '<div class="row" style="max-height:175px;overflow-y:auto">'+liste.map(it=>{
+        const deja=Boolean(gr[it.id]);
+        return '<button class="btn" style="min-height:28px;font-size:10px;'+(deja?'opacity:.5':'')+'" '+(deja?'disabled':'onclick="postJSON(\'/api/vetements/acheter\',{id:\''+it.id+'\'})"')+'>'+it.nom+' · '+it.poids+'kg · '+(deja?'✅ Acquis':it.prix+'$')+'</button>';
+      }).join('')+'</div>';
+  },
+  
   __tab_agenda:s=>{
     const ag=s.agenda||{blocs:[],palette:[],total:0,cible:16};
     const cd=s.sim_semaine_cooldown||0;
