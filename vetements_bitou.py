@@ -199,6 +199,8 @@ def acheter_vetement(bitou, vid):
     bitou.solde_usd = round(float(bitou.solde_usd) - prix, 2)
     p.s["argent"] = float(bitou.solde_usd)
     p.garde_robe[vid] = {"ports": 0, "sale": False, "en_lavage": 0}
+    bitou.vie.dernier_message = f"🛍️ Acheté : {item['nom']} ({prix:.0f} $)"
+    return {"ok": True}
 
 def calcul_bonus_brevet_annuel(p):
     init_vetements(p)
