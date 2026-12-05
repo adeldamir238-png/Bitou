@@ -31,6 +31,8 @@ def enregistrer_api(app, get_bitou):
     import inventaire_bitou
     import equilibre_bitou
     import time
+    import vetements_bitou
+
 
     
     from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
@@ -60,7 +62,10 @@ def enregistrer_api(app, get_bitou):
         equilibre_bitou.cloture_jour_caracteres(vie.p)
         if vie.p.jour % 7 == 0:
             sport_bitou.cloture_semaine_sport(vie.p)
-        
+        msg_vet = vetements_bitou.cloture_jour_vetements(vie.p, vie.saison, vie.p.jour)
+        if msg_vet:
+            vie.dernier_message = msg_vet
+            
         
                     
         vie._cloturer_journee()
@@ -144,6 +149,17 @@ def enregistrer_api(app, get_bitou):
                 
                 
             },
+            "vetements": {
+                "catalogue": vetements_bitou.CATALOGUE_VETEMENTS,
+                "garde_robe": p.garde_robe,
+                "tenue": p.tenue_portee,
+                "planning": p.planning_tenues,
+                "tambour": p.tambour_selection,
+                "poids_tambour": vetements_bitou.poids_tambour(p),
+                "cible_saison": vetements_bitou.CIBLE_PIECES_SAISON.get(vie.saison, 5),
+                "bilan_brevet": bilan_vet,
+            },
+            
                         
             "shop": boutique_bitou.PRODUITS_SHOP,
             "inventaire": dict(p.inventaire),
@@ -174,7 +190,8 @@ def enregistrer_api(app, get_bitou):
             return jsonify({"erreur": str(e)}), 400
         
         if cle == "sport":
-            sport_bitou.init_sport(bitou.vie.p)
+            sport_bitou.init_sport(bitou.vie.p)    bilan_vet = vetements_bitou.calcul_bonus_brevet_annuel(p)
+            
             bitou.vie.p.sport_objectif_h = min(4, bitou.vie.p.sport_objectif_h + 2)
         elif cle == "match_amis":
             sport_bitou.init_sport(bitou.vie.p)
@@ -336,6 +353,39 @@ def enregistrer_api(app, get_bitou):
         p._sim_semaine_unlock_ts = time.time() + COOLDOWN_SIM_SEC
         bitou.vie.dernier_message = f"⏩ Semaine simulée ({jours} jours) ! Prochaine simulation rapide dans 3h15."
         return jsonify(etat())
+
+    @app.route("/api/vetements/acheter", methods=["POST"], endpoint="api3d_vet_acheter")
+    def api3d_vet_acheter():
+        res = vetements_bitou.acheter_vetement(get_bitou(), corps().get("id", ""))
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/equiper", methods=["POST"], endpoint="api3d_vet_equiper")
+    def api3d_vet_equiper():
+        res = vetements_bitou.equiper_vetement(get_bitou(), corps().get("id", ""))
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/planifier", methods=["POST"], endpoint="api3d_vet_planifier")
+    def api3d_vet_planifier():
+        d = corps()
+        res = vetements_bitou.planifier_semaine_tenue(
+            get_bitou(),
+            int(d.get("sem_idx", 0)),
+            vid=d.get("id"),
+            slot_retirer=d.get("slot_retirer"),
+            valider=bool(d.get("valider", False)),
+        )
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/tambour", methods=["POST"], endpoint="api3d_vet_tambour")
+    def api3d_vet_tambour():
+        res = vetements_bitou.toggle_tambour(get_bitou(), corps().get("id", ""))
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/vetements/laver", methods=["POST"], endpoint="api3d_vet_laver")
+    def api3d_vet_laver():
+        res = vetements_bitou.lancer_machine_laver(get_bitou())
+        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+        
 
 
 
