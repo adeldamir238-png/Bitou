@@ -478,9 +478,9 @@ function refresh(){
   }
   
 fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
+setInterval(()=>{ ... }, 5000);
+}
 
-setInterval(()=>{if(state&&state.sim_semaine_cooldown>0){state.sim_semaine_cooldown--;if(open==='__tab_agenda')renderPanel();}},1000);
-  
 </script>
 </body>
 </html>
