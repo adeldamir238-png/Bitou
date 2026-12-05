@@ -419,13 +419,4 @@ def enregistrer_api(app, get_bitou):
         res = vetements_bitou.toggle_tambour(get_bitou(), corps().get("id", ""))
         return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
 
-    @app.route("/api/vetements/laver", methods=["POST"], endpoint="api3d_vet_laver")
-    def api3d_vet_laver():
-        res = vetements_bitou.lancer_machine_laver(get_bitou())
-        return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
-        
-        
-
-
-
-        
+    
