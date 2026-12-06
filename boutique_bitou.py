@@ -10,8 +10,9 @@ PRODUITS_SHOP = {
 
     # --- RAYON BOISSONS & APÉRO ---
     "boisson_energisante": {"nom": "⚡ Boisson Énergisante", "rayon": "Boissons & Apéro", "prix": 3.5, "effets": {}},
-    "soda": {"nom": "🥤 Boisson Soda", "rayon": "Boissons & Apéro", "prix": 2.0, "effets": {"plaisir": 7, "energie": 5, "sante": -2}},
-    "jus_fruits": {"nom": "🧃 Jus Orange / Pomme", "rayon": "Boissons & Apéro", "prix": 3.0, "effets": {"energie": 8, "immunite": 4, "sante": 2}},
+    "soda": {"nom": "🥤 Boisson Soda", "rayon": "Boissons & Apéro", "prix": 2.0, "effets": {"soif": -20, "plaisir": 7, "energie": 5, "sante": -2}},
+    "eau": {"nom": "💧 Eau", "rayon": "Boissons & Apéro", "prix": 0.5, "effets": {"soif": -35, "sante": 1}},
+    "jus_fruits": {"nom": "🧃 Jus Orange / Pomme", "rayon": "Boissons & Apéro", "prix": 3.0, "effets": {"soif": -30, "energie": 8, "immunite": 4, "sante": 2}},
     "chips": {"nom": "🥔 Chips", "rayon": "Boissons & Apéro", "prix": 2.5, "effets": {"faim": -8, "plaisir": 7, "popularite": 1, "sante": -2}},
     "cacahuetes": {"nom": "🥜 Cacahuètes", "rayon": "Boissons & Apéro", "prix": 3.0, "effets": {"faim": -10, "energie": 6, "popularite": 1}},
     "pistaches": {"nom": "🟢 Pistaches", "rayon": "Boissons & Apéro", "prix": 4.5, "effets": {"faim": -10, "energie": 8, "plaisir": 6, "popularite": 2}},
