@@ -10,6 +10,7 @@ JOURS = 7
 STATS = {
     "sante": (0, 100, 80, "Corps"), "energie": (0, 100, 80, "Corps"),
     "hygiene": (0, 100, 70, "Corps"), "faim": (0, 100, 20, "Corps"),
+    "soif": (0, 100, 20, "Corps"),
     "immunite": (0, 100, 60, "Corps"), "forme": (0, 100, 40, "Corps"),
     "sommeil": (0, 100, 70, "Corps"),
     "mental": (0, 100, 70, "Mental"), "stress": (0, 100, 20, "Mental"),
