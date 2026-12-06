@@ -273,6 +273,20 @@ def act_manger_sain(p):
   p.change("immunite", 1.5, "Repas equilibre"); p.change("energie", 6, "Repas")
   p.change("forme", 0.3, "Repas equilibre")
   return "Tu manges equilibre."
+    
+def act_consommer(p, item_id):
+    prod = PRODUITS_SHOP.get(item_id)
+    if not prod:
+        return "Produit inconnu."
+    if p.inv.get(item_id, 0) <= 0:
+        return "Tu n'en as plus."
+    effets = prod.get("effets", {})
+    if not effets:
+        return "Ce produit ne se consomme pas directement."
+    p.inv[item_id] -= 1
+    for stat, val in effets.items():
+        p.change(stat, val, prod["nom"])
+    return "Tu consommes : " + prod["nom"]
 
 def act_fast_food(p):
   p.depenser(2, "fast-food")
