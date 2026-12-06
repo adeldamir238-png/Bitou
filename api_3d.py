@@ -94,7 +94,7 @@ def enregistrer_api(app, get_bitou):
         if getattr(p, "_sem_objets", None) != sem:
             p._sem_objets, p._objets_utilises, p.bonus_etude = sem, {}, 0.0
         cles = ("sante", "energie", "immunite", "forme", "sommeil",
-                "mental", "stress", "hygiene", "faim", "dettes",
+                "mental", "stress", "hygiene", "faim", "soif", "dettes",
                 "creativite", "popularite","harmonie")
         inventaire_bitou.init_inventaire(p)
         sport_bitou.init_sport(p)
