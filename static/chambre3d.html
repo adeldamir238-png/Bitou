@@ -475,7 +475,7 @@ if(shopTab==='food'){
     }).join('')+'</div>';
   }
     const cats=['C','B','A'].map(c=>'<button class="btn '+(shopCat===c?'p':'')+'" style="min-height:26px;font-size:11px" onclick="shopCat=\''+c+'\';renderPanel()">Catégorie '+c+'</button>').join('');
-    const cat=v.catalogue||{}, gr=v.garde_robe||{};
+    
     const liste=Object.values(cat).filter(it=>(it.categorie||it.cat)===shopCat);
     
     return head+'<div class="row" style="margin-bottom:4px">'+cats+'</div>'+
