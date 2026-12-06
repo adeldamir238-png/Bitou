@@ -467,7 +467,7 @@ if(shopTab==='food'){
   return head+'<div class="row" style="max-height:200px;overflow-y:auto">'+
     Object.entries(shop).map(([k,it])=>{
       const n=inv[k]||0;
-      const peutManger=n>0 && it.effets && Object.keys(it.effets).length>0;
+      const peutManger=n>0;
       return '<div style="display:flex;gap:4px;margin:2px">'+
         '<button class="btn" style="min-height:32px;font-size:11px" onclick="buyShop(\''+k+'\')">'+it.nom+' · '+it.prix+'$ (×'+n+')</button>'+
         (peutManger?'<button class="btn p" style="min-height:32px;font-size:11px" onclick="postJSON(\'/api/shop/consommer\',{id:\''+k+'\'})">Manger</button>':'')+
