@@ -367,7 +367,11 @@ const PANELS={
     return '<h2>🧊 Frigo & Provisions</h2><p>Faim : <b>'+s.stats.faim+'%</b> · Énergie : <b>'+s.stats.energie+'%</b></p><div class="row">'+(alim.length?alim.map(([k,q])=>'<button class="btn" style="min-height:34px;font-size:12px" onclick="consoProd(\''+k+'\',\'maison\')">'+(shop[k]?.nom||k)+' (×'+q+')</button>').join(''):'<span style="font-size:12px;color:var(--mut)">Frigo vide ! Passe au Petit Shop du Quartier.</span>')+'</div>';
   },
   cuisiniere:s=>'<h2>🍳 Cuisinière</h2><p>Prépare un vrai plat chaud avec tes ingrédients du Shop (Légumes, Viandes, Poulet ou Farine + Épices/Sauces).</p><div class="row"><button class="btn p" onclick="postJSON(\'/api/inventaire/cuisiner\')">👨‍🍳 Cuisiner un plat maison</button></div>',
-  table_repas:s=>'<h2>☕ Coin Petit-Déj</h2><p>Énergie : <b>'+s.stats.energie+'%</b> · Cash : <b>'+s.cash.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="buyShop(\'pain\')">🥖 Pain frais (1.50$)</button><button class="btn" onclick="buyShop(\'jus_fruits\')">🧃 Jus de fruits (3$)</button></div>',
+  table_repas:s=>{
+  const inv=s.inventaire||{};
+  const b=(k,nom)=>'<button class="btn '+((inv[k]||0)>0?'p':'')+'" onclick="consoProd(\''+k+'\')">'+nom+' (×'+(inv[k]||0)+')</button>';
+  return '<h2>☕ Coin Petit-Déj</h2><p>Énergie : <b>'+s.stats.energie+'%</b> · Cash : <b>'+s.cash.toFixed(2)+' $</b></p><div class="row">'+b('pain','🥖 Pain frais')+b('jus_fruits','🧃 Jus de fruits')+'</div><p style="font-size:12px">Stock vide ? Passe au Petit Shop.</p>';
+},
   
   evier:s=>{const inv=s.inventaire||{};return '<h2>🚰 Évier & Hygiène</h2><p>Hygiène : <b>'+s.stats.hygiene+'%</b> · Caries : <b>'+(s.caries||0)+'/10</b></p><p style="font-size:12px">Dentifrice '+(inv.dentifrice||0)+'/10 · Savon '+(inv.savon||0)+'/10 · Serviette '+(inv.serviettes||0)+'/10</p><div class="row"><button class="btn p" onclick="doHygiene(\'dents\')">🪥 Dents</button><button class="btn" onclick="doHygiene(\'douche\')">🚿 Douche</button></div>';},
   coin_sport:s=>'<h2>🏋️ Coin Sport</h2><p>Forme : <b>'+s.stats.forme+'%</b></p><div class="row"><button class="btn p" onclick="doAct(\'sport\')">🏃 Sport</button></div>',
