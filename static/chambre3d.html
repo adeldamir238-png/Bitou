@@ -539,7 +539,7 @@ window.doAct=action=>postJSON('/api/action',{action});
 window.useObj=objet=>postJSON('/api/chambre/objet',{objet});
 window.setPlace=place=>postJSON('/api/college/place',{place});
 window.buyShop=id=>postJSON('/api/shop/acheter',{id});
-window.consoProd=(id,contexte='maison')=>postJSON('/api/inventaire/consommer',{id,contexte});
+window.consoProd=(id,contexte='maison')=>postJSON('/api/shop/consommer',{id,contexte});
 window.doHygiene=type=>postJSON('/api/hygiene/soin',{type});
 window.doDentiste=()=>postJSON('/api/sante/dentiste');
 window.agAjouter=cle=>postJSON('/api/agenda/ajouter',{cle});
