@@ -463,10 +463,19 @@ const PANELS={
         '<button class="btn '+(shopTab==='food'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="setShopTab(\'food\')">🍎 Courses & Hygiène</button>'+
         '<button class="btn '+(shopTab==='vet'?'p':'')+'" style="min-height:28px;font-size:11px" onclick="setShopTab(\'vet\')">👕 Boutique Vêtements</button>'+
       '</div>';
-    if(shopTab==='food'){
-      return head+'<div class="row" style="max-height:200px;overflow-y:auto">'+Object.entries(shop).map(([k,it])=>'<button class="btn" style="min-height:32px;font-size:11px" onclick="buyShop(\''+k+'\')">'+it.nom+' · '+it.prix+'$ (×'+(inv[k]||0)+')</button>').join('')+'</div>';
-    }
+if(shopTab==='food'){
+  return head+'<div class="row" style="max-height:200px;overflow-y:auto">'+
+    Object.entries(shop).map(([k,it])=>{
+      const n=inv[k]||0;
+      const peutManger=n>0 && it.effets && Object.keys(it.effets).length>0;
+      return '<div style="display:flex;gap:4px;margin:2px">'+
+        '<button class="btn" style="min-height:32px;font-size:11px" onclick="buyShop(\''+k+'\')">'+it.nom+' · '+it.prix+'$ (×'+n+')</button>'+
+        (peutManger?'<button class="btn p" style="min-height:32px;font-size:11px" onclick="postJSON(\'/api/shop/consommer\',{id:\''+k+'\'})">Manger</button>':'')+
+        '</div>';
+    }).join('')+'</div>';
+  }
     const cats=['C','B','A'].map(c=>'<button class="btn '+(shopCat===c?'p':'')+'" style="min-height:26px;font-size:11px" onclick="shopCat=\''+c+'\';renderPanel()">Catégorie '+c+'</button>').join('');
+    const cat=v.catalogue||{}, gr=v.garde_robe||{};
     const liste=Object.values(cat).filter(it=>(it.categorie||it.cat)===shopCat);
     
     return head+'<div class="row" style="margin-bottom:4px">'+cats+'</div>'+
