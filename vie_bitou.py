@@ -419,6 +419,7 @@ def act(nom):
 
 REGLES = [
     R("faim", lambda p: haut(p.v("faim"), 70), "Tu as tres faim", sante=-3, energie=-8, mental=-2),
+    R("soif", lambda p: haut(p.v("soif"), 70), "Tu as tres soif", energie=-6, mental=-2, sante=-1.5),
     R("hygiene", lambda p: bas(p.v("hygiene"), 35), "Mauvaise hygiene", sante=-1.5, amis=-2, reputation=-1.5, confiance=-1.5, immunite=-1),
     R("immunite", lambda p: bas(p.v("immunite"), 35), "Defenses affaiblies", sante=-1),
     R("sommeil", lambda p: bas(p.v("sommeil"), 50), "Mauvaise nuit", energie=-6, mental=-2, immunite=-1, stress=2),
@@ -671,6 +672,7 @@ class MoteurVie:
     p.fixe("sommeil", clamp(sommeil), "Qualite de la nuit")
     p.change("energie", 0.55 * p.s["sommeil"] * (0.4 + 0.6 * v("sante") / 100), "Nuit de sommeil", brut=True)
     p.change("faim", 20, "Appetit", brut=True)
+    p.change("soif", 30, "Chaleur et activite", brut=True)
     p.change("hygiene", -10, "Journee", brut=True)
     p.change("forme", -0.4, "Deconditionnement", brut=True)
     p.change("ecrans", -0.6, "Recul ecrans", brut=True)
