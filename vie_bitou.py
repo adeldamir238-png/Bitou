@@ -810,7 +810,7 @@ class MoteurVie:
         self.articles_achetes.append(param)
         for stat, val in art.get("effets", {}).items():
             self.p.change(stat, val, art["nom"])
-        self.dernier_message = f"🛍 Achat effectué
+        self.dernier_message = f"🛍 Achat effectué : {art['nom']} !"
     elif action == "transmettre_dynastie":
       if self.p.jour >= 84 or bitou.niveau >= 10:
         cap = round(bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd, 2)
