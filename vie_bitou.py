@@ -403,6 +403,10 @@ ACTIONS = {
     "fast_food": act_fast_food, "travailler": act_travailler, "aider_famille": act_aider_famille,
     "jouer": act_jouer, "sortir": act_sortir, "lire": act_lire,
     "medecin": act_medecin, "creer": act_creer, "rembourser": act_rembourser,
+    "boulot_voisine": act_boulot_voisine,
+    "boulot_jardin": act_boulot_jardin,
+    "boulot_cours": act_boulot_cours,
+
 }
 
 # --- MOTEUR DE REGLES (38 cercles vicieux / vertueux) ---
