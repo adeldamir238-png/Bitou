@@ -74,13 +74,12 @@ ACTIONS_META = {
 }
 
 ARTICLES_SHOP = {
-    "montre_connectee": {"nom": "⌚ Montre Connectée Sport", "cout": 90, "bonus": "+15 Forme & +10 Santé", "cat": "Tech"},
-    "costume_trader": {"nom": "👔 Costume Sur-Mesure", "cout": 180, "bonus": "+15 Réputation & +15 Confiance", "cat": "Mode"},
-    "setup_pro": {"nom": "🖥️ Setup 3 Écrans OLED", "cout": 420, "bonus": "+15 Confort & +15 Intellect", "cat": "Tech"},
-    "guitare": {"nom": "🎸 Guitare Acoustique", "cout": 130, "bonus": "+20 Créativité & +15 Mental", "cat": "Passion"},
-    "velo_route": {"nom": "🚴 Vélo de Route Carbone", "cout": 290, "bonus": "+20 Forme & +15 Santé", "cat": "Passion"},
+    "montre_connectee": {"nom": "⌚ Montre Connectée Sport", "cout": 90, "bonus": "+15 Forme & +10 Santé", "cat": "Tech", "effets": {"forme": 15, "sante": 10}},
+    "costume_trader": {"nom": "👔 Costume Sur-Mesure", "cout": 180, "bonus": "+15 Réputation & +15 Confiance", "cat": "Mode", "effets": {"reputation": 15, "confiance": 15}},
+    "setup_pro": {"nom": "🖥 Setup 3 Écrans OLED", "cout": 420, "bonus": "+15 Confort & +15 Intellect", "cat": "Tech", "effets": {"confort": 15, "intellect": 15}},
+    "guitare": {"nom": "🎸 Guitare Acoustique", "cout": 130, "bonus": "+20 Créativité & +15 Mental", "cat": "Passion", "effets": {"creativite": 20, "mental": 15}},
+    "velo_route": {"nom": "🚴 Vélo de Route Carbone", "cout": 290, "bonus": "+20 Forme & +15 Santé", "cat": "Passion", "effets": {"forme": 20, "sante": 15}},
 }
-
 
 def clamp(x, lo=0.0, hi=100.0):
   return max(lo, min(hi, x))
@@ -809,9 +808,9 @@ class MoteurVie:
       if param not in self.articles_achetes and self.p.v("argent") >= art["cout"]:
         self.p.depenser(art["cout"], art["nom"])
         self.articles_achetes.append(param)
-        self.p.change("confort", 10, art["nom"]); self.p.change("reputation", 8, art["nom"])
-        self.dernier_message = f"🛍️ Achat effectué : {art['nom']} !"
-
+        for stat, val in art.get("effets", {}).items():
+            self.p.change(stat, val, art["nom"])
+        self.dernier_message = f"🛍 Achat effectué
     elif action == "transmettre_dynastie":
       if self.p.jour >= 84 or bitou.niveau >= 10:
         cap = round(bitou.solde_usd + (bitou.solde_btc * bitou.prix_btc) + bitou.epargne_usd, 2)
@@ -893,14 +892,12 @@ class MoteurVie:
     return (
             
         
-        f"{dilemme_html}"
-        "<div class='card'>"
-        f"<h3>🗓️ Semainier • Jour {p.jour}/{JOURS} ({j_nom} • {sais})</h3>"
-        f"<div style='margin-bottom:8px;overflow-x:auto;white-space:nowrap;'>{jours_barre}</div>"
+
                 
         f"{dilemme_html}"
         "<div class='card'>"
         f"<h3>🗓️ Jour {p.jour}/{JOURS} • {j_nom} ({sais})</h3>"
+        f"<div style='margin-bottom:8px;overflow-x:auto;white-space:nowrap;'>{jours_barre}</div>"
         f"<p style='font-size:12px;color:#cbd5e1;margin:4px 0;'>Traits : {traits_str}</p>"
         f"<div style='margin:6px 0;'>{statuts_html}</div>"
         f"<div style='font-size:12px;margin:8px 0;padding:8px;background:#0f172a;border-radius:8px;border:1px solid #334155;'>"
