@@ -91,10 +91,10 @@ def enregistrer_api(app, get_bitou):
         bitou = get_bitou()
         vie = bitou.vie
         vie.verifier_nouveau_jour(bitou)  # resynchronise cash et BTC
-      if not hasattr(bitou, "soren"):
-          bitou.soren = SorenColoc()
-      bitou.soren.mettre_a_jour_survie(bitou)
-      bitou.soren.cycle_trading_soren(bitou)
+        if not hasattr(bitou, "soren"):
+            bitou.soren = SorenColoc()
+        bitou.soren.mettre_a_jour_survie(bitou)
+        bitou.soren.cycle_trading_soren(bitou)
 
         p = vie.p
         s = p.s
