@@ -118,7 +118,7 @@ class SorenColoc:
         if p.s["faim"] <= 5 or p.s["soif"] <= 5:
             p.s["sante"] = max(0.0, p.s.get("sante", 100.0) - 4.0)
             p.s["energie"] = max(0.0, p.s.get("energie", 80.0) - 6.0)
-                def cycle_trading_soren(self, bitou):
+     def cycle_trading_soren(self, bitou):
         prix = float(getattr(bitou, "prix_btc", 0.0))
         rsi = float(getattr(bitou, "rsi_btc", 50.0))
         if prix <= 0:
