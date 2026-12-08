@@ -346,7 +346,7 @@ def enregistrer_api(app, get_bitou):
                 p.change(k, v, prod.get("nom", cle), brut=True)
         bitou.vie.dernier_message = f"✅ Utilisé : {prod.get('nom', cle)} !"
         return jsonify(etat())
-            _coffre = {"echecs": 0, "bloque_jusqua": 0.0}
+            
 
     @app.route("/api/coffre", methods=["POST"], endpoint="api3d_coffre")
     def api3d_coffre():
