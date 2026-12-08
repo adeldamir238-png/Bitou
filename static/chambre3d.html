@@ -590,6 +590,13 @@ function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''
 function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
 async function postJSON(url,body={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(d.erreur){alert(d.erreur);return;}state=d;refresh();}
 window.doAct=action=>postJSON('/api/action',{action});
+window.sendSoren=async()=>{
+const champ=document.getElementById('sorenMsg');
+const message=champ?champ.value.trim():'';
+if(!message){alert('Écris un message à Soren.');return;}
+champ.value='';
+await postJSON('/api/soren/parler',{message});
+};  
 window.ouvrirCoffre=async()=>{
 const el=document.getElementById('coffreMsg'), champ=document.getElementById('coffreCode');
 const code=champ?champ.value:'';
