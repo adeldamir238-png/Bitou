@@ -29,6 +29,12 @@ class SorenColoc:
         self.recit_absence = [
             "Soren a emménagé avec 1 000 $ et ses livres de code."
         ]
+                self.appareil_en_panne = None
+        self.fiches_lecture = []
+        self.livres_lus = []
+        self.conscience_nutrition = 35.0
+        self.envie_bitou = "✨ Mon planning est top, je me sens prêt pour la semaine !"
+
 
     def log_recit(self, texte):
         heure = time.strftime("%H:%M")
@@ -118,6 +124,22 @@ class SorenColoc:
         if p.s["faim"] <= 5 or p.s["soif"] <= 5:
             p.s["sante"] = max(0.0, p.s.get("sante", 100.0) - 4.0)
             p.s["energie"] = max(0.0, p.s.get("energie", 80.0) - 6.0)
+        import random
+        if p.jour % 7 == 1 and not self.appareil_en_panne and random.random() < 0.02:
+            self.appareil_en_panne = random.choice(["Machine à laver", "Frigo"])
+            self.log_recit(f"⚠️ Panne rare (2%) : {self.appareil_en_panne} en panne !")
+
+        if getattr(bitou, "brevet", 45) < 55:
+            self.envie_bitou = "📚 J'ai besoin de réviser davantage pour le Brevet cette semaine !"
+        elif p.s.get("stress", 20) > 65 or p.s.get("mental", 70) < 45:
+            self.envie_bitou = "🎮 Je sature un peu... Mets-moi du repos ou un créneau console !"
+        elif p.s.get("forme", 50) < 55:
+            self.envie_bitou = "⚽ J'aimerais aller au sport pour me défouler et préparer le club !"
+        elif self.solde_usd - bitou.solde_usd > 120:
+            self.envie_bitou = "💼 Soren prend de l'avance ! Programme-moi quelques petits boulots."
+        else:
+            self.envie_bitou = "✨ Mon planning est top, je me sens prêt pour la semaine !"
+        
     def cycle_trading_soren(self, bitou):
         prix = float(getattr(bitou, "prix_btc", 0.0))
         rsi = float(getattr(bitou, "rsi_btc", 50.0))
@@ -212,6 +234,60 @@ class SorenColoc:
             self.derniere_pensee = "On révise le Brevet et le code ensemble, c'est carré."
             self.log_recit("📚 Session révisions & code en duo entre Bitou et Soren (+12 XP).")
             return True, "Révisions en duo terminées (+12 XP) !"
+                    elif action.startswith("lire_livre:"):
+            livres = {
+                "mecanique": ("Comment ça marche ?", "Poulies, engrenages et circuits : réparer l'électroménager.", "brevet", 3),
+                "physique": ("Une brève histoire du temps", "Gravité, énergie et probabilités de l'univers.", "brevet", 5),
+                "python": ("Apprendre à programmer avec Python", "Boucles, fonctions et automatisation de stratégies.", "complicite", 15),
+                "cyber": ("L'Art de la Supercherie", "Vérifier les sources et éviter les pièges financiers.", "sang_froid", 15),
+                "finance": ("Père Riche, Père Pauvre", "Distinguer les actifs qui rapportent des passifs qui coûtent.", "epargne", 20),
+                "invest": ("L'Investisseur Intelligent", "Acheter sur repli fort avec marge de sécurité.", "sang_froid", 12),
+                "brevet": ("Annales du Brevet Tout-en-un", "Méthodologie Maths, Français et Histoire-Géo.", "brevet", 8),
+                "nutrition": ("Bien manger et garder la forme", "Équilibre glucides/protéines et conscience alimentaire.", "nutrition", 25),
+            }
+            cle = action.split(":", 1)[1]
+            if cle not in livres:
+                return False, "Livre introuvable."
+            if cle in self.livres_lus:
+                return False, "Tu as déjà lu ce livre (fiche mémorisée à vie) !"
+            if p.s.get("energie", 80.0) < 15:
+                return False, "Trop fatigué pour lire (énergie < 15%)."
+            titre, fiche, bonus_type, val = livres[cle]
+            p.s["energie"] = max(0.0, p.s.get("energie", 80.0) - 10.0)
+            self.livres_lus.append(cle)
+            self.fiches_lecture.append({"theme": cle, "titre": titre, "lecon": fiche})
+            if bonus_type == "brevet":
+                bitou.brevet = min(100, getattr(bitou, "brevet", 45) + val)
+            elif bonus_type == "complicite":
+                self.complicite = min(100.0, self.complicite + val)
+            elif bonus_type == "sang_froid":
+                self.sang_froid = min(100.0, self.sang_froid + val)
+            elif bonus_type == "epargne":
+                bitou.epargne_usd = round(getattr(bitou, "epargne_usd", 0.0) + val, 2)
+            elif bonus_type == "nutrition":
+                self.conscience_nutrition = min(100.0, self.conscience_nutrition + val)
+                p.s["forme"] = min(100.0, p.s.get("forme", 50.0) + 10.0)
+            bitou.xp += 10
+            self.log_recit(f"📖 Livre lu : « {titre} » (fiche ajoutée au carnet).")
+            return True, f"Livre « {titre} » terminé ! Fiche mémorisée à vie."
+
+        elif action == "reparer_appareil":
+            if not self.appareil_en_panne:
+                return False, "Aucun appareil en panne."
+            app_nom = self.appareil_en_panne
+            if "mecanique" in self.livres_lus:
+                self.appareil_en_panne = None
+                bitou.xp += 15
+                self.complicite = min(100.0, self.complicite + 8.0)
+                self.log_recit(f"🔧 Bitou a réparé {app_nom} gratuitement grâce à son livre de mécanique !")
+                return True, f"{app_nom} réparé gratuitement (+15 XP) !"
+            elif bitou.solde_usd >= 35.0:
+                bitou.solde_usd = round(bitou.solde_usd - 35.0, 2)
+                self.appareil_en_panne = None
+                self.log_recit(f"🛠️ Réparateur payé (-35 $) pour {app_nom}.")
+                return True, f"{app_nom} réparé par un technicien (-35 $)."
+            return False, "Lis le livre de mécanique ou économise 35 $ !"
+        
 
         return False, "Action inconnue."
 
