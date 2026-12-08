@@ -52,7 +52,14 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:
 <button id="prevRoom" class="nav-arrow" title="Pièce précédente">◀</button>
 <button id="nextRoom" class="nav-arrow" title="Pièce suivante">▶</button>
 <div id="panel"></div>
+  <div id="recitBox" style="position:fixed;left:8px;right:8px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-height:84px;overflow-y:auto;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:11px;z-index:11;box-shadow:0 4px 14px rgba(0,0,0,.15)">
+  <b style="color:var(--ac);display:block;margin-bottom:2px">📜 Journal de colocation (pendant ton absence) :</b>
+  <div id="recitList" style="color:var(--mut)">Chargement du récit...</div>
+</div>
+
 <nav id="bottomNav">
+
+  
   <button class="nb act" id="nav-3d" onclick="switchTab('3d')"><span>🏠</span>Monde 3D</button>
   <button class="nb" id="nav-agenda" onclick="switchTab('agenda')"><span>📅</span>Agenda</button>
   <button class="nb" id="nav-stats" onclick="switchTab('stats')"><span>📊</span>Caractères</button>
@@ -118,12 +125,26 @@ function buildShell(floorCol,wall1,wall2,rugCol,texType='wood',floorAlt='#000000
   box(8,.15,.24,'#ffffff33',0,.08,-3.92,world);
   box(.24,.15,8,'#ffffff33',-3.92,.08,0,world);
   if(rugCol) box(3.4,.03,2.3,rugCol,0,.02,1.1,world);
-  bit=new THREE.Group(); bit.position.set(0,0,1.2); world.add(bit);
-  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.3,.35,1,12),mat('#ff8a3d'));cyl.position.y=.55;cyl.castShadow=true;bit.add(cyl);
-  ball(.3,'#ff9d57',0,1.3,0,bit);
-  [-.15,.15].forEach(p=>{const e=new THREE.Mesh(new THREE.ConeGeometry(.1,.25,4),mat('#ff8a3d'));e.position.set(p,1.65,0);bit.add(e)});
-  ball(.04,'#14203a',-.1,1.35,.27,bit); ball(.04,'#14203a',.1,1.35,.27,bit);
+function creerBonhomme(cHaut, cPantalon, lunettes){
+  const g = new THREE.Group();
+  box(.22,.42,.22,cPantalon,-.14,.21,0,g);
+  box(.22,.42,.22,cPantalon,.14,.21,0,g);
+  box(.54,.58,.32,cHaut,0,.71,0,g);
+  box(.16,.48,.18,cHaut,-.36,.72,0,g);
+  box(.16,.48,.18,cHaut,.36,.72,0,g);
+  ball(.24,'#fcd34d',0,1.26,0,g);
+  ball(.035,'#14203a',-.08,1.29,.22,g);
+  ball(.035,'#14203a',.08,1.29,.22,g);
+  if(lunettes){ box(.32,.07,.05,'#1e293b',0,1.29,.23,g); }
+  return g;
 }
+bit = creerBonhomme('#f97316','#1e3a8a',false);
+bit.position.set(-0.45,0,1.2);
+world.add(bit);
+const sorenGrp = grp('soren',0.45,0,1.2,[0.45,1.9,3.4],[0.45,1.1,1.2],1.8);
+sorenGrp.add(creerBonhomme('#10b981','#0f172a',true));
+window.sorenMesh = sorenGrp;
+      
 
 const ROOMS=[
   {
@@ -353,6 +374,21 @@ function fmtCD(sec){
 
 const PANELS={
   trading:s=>'<h2>💻 Bureau Trading</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · BTC : <b>'+s.btc.toFixed(5)+'</b></p><div class="row"><a class="btn p" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">Terminal Trading</a></div>',
+  soren: s=>{
+  const so = s.soren||{};
+  return '<h2>🧑‍💻 '+ (so.nom||'Soren') +' (Colocataire)</h2>'+
+    '<p>Caractère : <b>'+ (so.caractere||'Studieux') +'</b> · Habits propres : <b>'+ (so.proprete_habits??100) +'%</b></p>'+
+    '<p>Capital Soren : <b>'+ (so.solde_usd??1000).toFixed(2) +' $</b> · BTC : <b>'+ (so.solde_btc??0).toFixed(5) +'</b>'+ (so.fauche?' <span style="color:#ef4444">(Fauché - Mode reconstruction)</span>':'') +'</p>'+
+    '<p>Confiance : <b>'+ (so.confiance??60) +'%</b> · Complicité : <b>'+ (so.complicite??55) +'%</b> · Dette Bitou : <b>'+ (so.dette_bitou??0) +' $</b></p>'+
+    '<p style="font-style:italic">« '+ (so.pensee||'') +' »</p>'+
+    '<div class="row">'+
+    '<button class="btn p" onclick="postJSON(\'/api/soren/action\',{action:\'reviser_duo\'})">📚 Réviser & Coder (+12 XP)</button>'+
+    '<button class="btn" onclick="postJSON(\'/api/soren/action\',{action:\'service_soren\'})">🤝 Rendre service / Lessive</button>'+
+    '<button class="btn" onclick="postJSON(\'/api/soren/action\',{action:\'emprunter_soren\'})">💸 Emprunter 50$</button>'+
+    ((so.dette_bitou||0)>0?'<button class="btn p" onclick="postJSON(\'/api/soren/action\',{action:\'rembourser_soren\'})">✅ Rembourser</button>':'')+
+    '</div>';
+},
+  
   vie:s=>PANELS.__tab_agenda(s),
   finance:s=>'<h2>🐷 Tirelire & Épargne</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · Épargne : <b>'+s.epargne.toFixed(2)+' $</b></p><div class="row"><a class="btn p" href="/dashboard?tab=shopping" style="display:inline-flex;align-items:center;text-decoration:none">Boutique Équipements</a></div>',
   
@@ -545,6 +581,7 @@ window.setShopTab=setShopTab;
 function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''))(state);$('#panel').innerHTML=html+'<div class="row"><button class="btn" onclick="closePanel()">Fermer</button></div>';}
   
 
+  
 
 function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
 async function postJSON(url,body={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(d.erreur){alert(d.erreur);return;}state=d;refresh();}
@@ -576,6 +613,10 @@ function refresh(){
   $('#vMe').textContent=(st.mental??0)+'%'; $('#bMe').style.width=(st.mental??0)+'%';
   $('#vPo').textContent=(st.popularite??40)+'%'; $('#bPo').style.width=(st.popularite??40)+'%';
   $('#vBr').textContent=state.brevet??45; $('#bBr').style.width=Math.min(100,state.brevet??45)+'%';
+  const recits = state.soren?.recit || [];
+  const rEl = document.getElementById('recitList');
+  if(rEl && recits.length){ rEl.innerHTML = recits.slice(0,5).map(l=>'<div>'+l+'</div>').join(''); }
+
   updateLampVisual(); if(open)renderPanel();
   }
   window.postJSON=async(u,b={})=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok){alert(d.erreur||'Erreur');return;}state=d;refresh();};
