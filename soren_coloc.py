@@ -29,7 +29,7 @@ class SorenColoc:
         self.recit_absence = [
             "Soren a emménagé avec 1 000 $ et ses livres de code."
         ]
-                self.appareil_en_panne = None
+        self.appareil_en_panne = None
         self.fiches_lecture = []
         self.livres_lus = []
         self.conscience_nutrition = 35.0
