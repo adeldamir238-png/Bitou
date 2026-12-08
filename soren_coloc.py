@@ -234,7 +234,7 @@ class SorenColoc:
             self.derniere_pensee = "On révise le Brevet et le code ensemble, c'est carré."
             self.log_recit("📚 Session révisions & code en duo entre Bitou et Soren (+12 XP).")
             return True, "Révisions en duo terminées (+12 XP) !"
-                    elif action.startswith("lire_livre:"):
+        elif action.startswith("lire_livre:"):
             livres = {
                 "mecanique": ("Comment ça marche ?", "Poulies, engrenages et circuits : réparer l'électroménager.", "brevet", 3),
                 "physique": ("Une brève histoire du temps", "Gravité, énergie et probabilités de l'univers.", "brevet", 5),
