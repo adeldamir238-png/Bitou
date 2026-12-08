@@ -310,14 +310,16 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                             self.vie.importer_dict(blob["vie_data"])
                         if "ado_data" in blob:
                             self.ado.importer_dict(blob["ado_data"])
-                        if "agenda_data" in blob:
+                        
                         
                     
-                            self.agenda.importer_dict(blob["agenda_data"])
+                            
                         self.epargne_usd = float(blob.get("epargne_usd", 0.0))
                         self.dette_usd = float(blob.get("dette_usd", 0.0))
                         self.biens_acquis = blob.get("biens_acquis", [])
                         self.livres_acquis = blob.get("livres_acquis", [])
+                    if "agenda_data" in blob:
+                        self.agenda.importer_dict(blob["agenda_data"])
                     if "soren_data" in blob and blob["soren_data"]:
                         from soren_coloc import SorenColoc
                         if not hasattr(self, "soren"):
