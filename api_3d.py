@@ -38,7 +38,7 @@ def enregistrer_api(app, get_bitou):
     
     from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
                            jour_semaine, saison)
-
+    MIN_JOUR_SEC = 28 * 60  # un jour de jeu = 28 min réelles
     def jour_courant(vie):
         """Le jour à planifier (celui qui n’a pas encore été joué)."""
         p = vie.p
@@ -228,12 +228,17 @@ def enregistrer_api(app, get_bitou):
 
     @app.route("/api/agenda/jouer", methods=["POST"], endpoint="api3d_ag_jouer")
     def api3d_ag_jouer():
-        try:
-            jouer_jour(get_bitou())
-        except Exception as e:
-            return jsonify({"erreur": f"Erreur dimanche : {e}"}), 400
-        return jsonify(etat())
-            
+    bitou = get_bitou()
+    p = bitou.vie.p
+    reste = int(getattr(p, "_jour_fin_ts", 0.0) - time.time())
+    if reste > 0:
+        return jsonify({"erreur": f"Journée en cours : encore {reste // 60} min {reste % 60:02d} s."}), 400
+    try:
+        jouer_jour(bitou)
+    except Exception as e:
+        return jsonify({"erreur": f"Erreur dimanche : {e}"}), 400
+    p._jour_fin_ts = time.time() + MIN_JOUR_SEC
+    return jsonify(etat())
 
     @app.route("/api/action", methods=["POST"], endpoint="api3d_action")
     def api3d_action():
@@ -344,6 +349,7 @@ def enregistrer_api(app, get_bitou):
         
     @app.route("/api/agenda/simuler_semaine", methods=["POST"], endpoint="api3d_ag_sim_semaine")
     def api3d_ag_sim_semaine():
+        return jsonify({"erreur": "Simulation désactivée."}), 400
         bitou = get_bitou()
         p = bitou.vie.p
         restant = sim_semaine_restant(p)
