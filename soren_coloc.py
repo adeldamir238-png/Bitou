@@ -235,5 +235,5 @@ class SorenColoc:
             "recit": self.recit_absence,
         }
       
-  }
+  
               
