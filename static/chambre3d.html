@@ -467,7 +467,7 @@ const PANELS={
     const shop=s.shop||{}, rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
     return '<h2>🛒 Petit Shop</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p>'+rayons.map(r=>'<b style="display:block;margin-top:6px;font-size:12px">'+r+'</b><div class="row" style="margin:3px 0">'+Object.entries(shop).filter(([,v])=>v.rayon===r).map(([id,v])=>'<button class="btn" style="min-height:32px;font-size:11px;padding:0 8px" onclick="buyShop(\''+id+'\')">'+v.nom+' ('+v.prix+'$)</button>').join('')+'</div>').join('');
   },
-  banque:s=>'<h2>🏦 Banque</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · Épargne : <b>'+s.epargne.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="ouvrirCoffre()">🔐 Ouvrir le coffre</button></div><div id="coffreMsg" style="font-size:13px;margin-top:6px"></div>',
+  banque:s=>'<h2>🏦 Banque</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · Épargne : <b>'+s.epargne.toFixed(2)+' $</b></p><input id="coffreCode" type="password" placeholder="Code du coffre" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);box-sizing:border-box;-webkit-user-select:text;user-select:text"><div class="row"><button class="btn p" onclick="ouvrirCoffre()">🔐 Ouvrir le coffre</button></div><div id="coffreMsg" style="font-size:13px;margin-top:6px"></div>',
   dressing:s=>{
     const v=s.vetements||{catalogue:{},garde_robe:{},tenue:{},planning:[],cible_saison:5,bilan_brevet:{}};
     const cat=v.catalogue||{}, gr=v.garde_robe||{}, plans=v.planning||[];
@@ -591,11 +591,16 @@ function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state
 async function postJSON(url,body={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(d.erreur){alert(d.erreur);return;}state=d;refresh();}
 window.doAct=action=>postJSON('/api/action',{action});
 window.ouvrirCoffre=async()=>{
-const code=prompt('Code du coffre :'); if(!code)return;
+const el=document.getElementById('coffreMsg'), champ=document.getElementById('coffreCode');
+const code=champ?champ.value:'';
+if(!code){if(el)el.textContent='Entre le code.';return;}
+if(el)el.textContent='Vérification…';
+try{
 const r=await fetch('/api/coffre',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
-const d=await r.json(); const el=document.getElementById('coffreMsg');
-if(el) el.textContent=d.erreur?('❌ '+d.erreur):('🔓 Réserve : '+d.reserve.toLocaleString('fr-FR')+' $');
-};  
+const d=await r.json();
+if(el)el.textContent=d.erreur?('❌ '+d.erreur):('🔓 Réserve : '+d.reserve.toLocaleString('fr-FR')+' $');
+}catch(e){if(el)el.textContent='❌ Erreur réseau : '+e;}
+};
 window.useObj=objet=>postJSON('/api/chambre/objet',{objet});
 window.setPlace=place=>postJSON('/api/college/place',{place});
 window.buyShop=id=>postJSON('/api/shop/acheter',{id});
