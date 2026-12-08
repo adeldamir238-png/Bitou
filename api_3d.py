@@ -438,6 +438,19 @@ def enregistrer_api(app, get_bitou):
         if not ok:
             return jsonify({"erreur": msg}), 400
         return jsonify(etat())
+
+    @app.route("/api/soren/parler", methods=["POST"], endpoint="api3d_soren_parler")
+    def api3d_soren_parler():
+        bitou = get_bitou()
+        if not hasattr(bitou, "soren"):
+            bitou.soren = SorenColoc()
+        msg = corps().get("message", "").strip()
+        if not msg:
+            return jsonify({"erreur": "Écris un message à Soren."}), 400
+        bitou.soren.parler_a_soren(bitou, msg)
+        bitou.sauvegarder_memoire()
+        return jsonify(etat())
+        
       
 
     
