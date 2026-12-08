@@ -251,6 +251,14 @@ const ROOMS=[
       g=grp('boutique',-3.4,0,-0.2,[-1.0,2.1,-.2],[-3.4,1.2,-.2],2.2);
       box(.45,2.0,2.4,'#334155',0,1.0,0,g);
       [.4,.95,1.5].forEach(y=>['#ef4444','#3b82f6','#10b981','#f59e0b'].forEach((c,j)=>box(.3,.22,.35,c,.12,y,-.75+j*.5,g)));
+      g=grp('banque',2.8,0,-2.9,[2.8,2.6,.4],[2.8,1.4,-2.9],3.4);
+      box(1.9,3.0,1.7,'#e2e8f0',0,1.5,0,g);
+      box(2.1,.2,1.9,'#475569',0,3.1,0,g);
+      box(1.4,.4,.06,'#fbbf24',0,2.6,.88,g);
+      [-.75,-.25].forEach(x=>box(.14,2.2,.14,'#f8fafc',x,1.1,.9,g));
+      const porte=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.08,24),mat('#94a3b8',{metalness:.6}));
+      porte.rotation.x=Math.PI/2; porte.position.set(.45,.9,.9); g.add(porte);
+      ball(.07,'#fbbf24',.45,.9,.96,g);
     }
   }
 ];
@@ -419,6 +427,7 @@ const PANELS={
     const shop=s.shop||{}, rayons=['Boulangerie & Sucré','Boissons & Apéro','Frais & Cuisine','Hygiène & Maison'];
     return '<h2>🛒 Petit Shop</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b></p>'+rayons.map(r=>'<b style="display:block;margin-top:6px;font-size:12px">'+r+'</b><div class="row" style="margin:3px 0">'+Object.entries(shop).filter(([,v])=>v.rayon===r).map(([id,v])=>'<button class="btn" style="min-height:32px;font-size:11px;padding:0 8px" onclick="buyShop(\''+id+'\')">'+v.nom+' ('+v.prix+'$)</button>').join('')+'</div>').join('');
   },
+  banque:s=>'<h2>🏦 Banque</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · Épargne : <b>'+s.epargne.toFixed(2)+' $</b></p><div class="row"><button class="btn p" onclick="ouvrirCoffre()">🔐 Ouvrir le coffre</button></div><div id="coffreMsg" style="font-size:13px;margin-top:6px"></div>',
   dressing:s=>{
     const v=s.vetements||{catalogue:{},garde_robe:{},tenue:{},planning:[],cible_saison:5,bilan_brevet:{}};
     const cat=v.catalogue||{}, gr=v.garde_robe||{}, plans=v.planning||[];
@@ -540,6 +549,12 @@ function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''
 function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
 async function postJSON(url,body={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(d.erreur){alert(d.erreur);return;}state=d;refresh();}
 window.doAct=action=>postJSON('/api/action',{action});
+window.ouvrirCoffre=async()=>{
+const code=prompt('Code du coffre :'); if(!code)return;
+const r=await fetch('/api/coffre',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+const d=await r.json(); const el=document.getElementById('coffreMsg');
+if(el) el.textContent=d.erreur?('❌ '+d.erreur):('🔓 Réserve : '+d.reserve.toLocaleString('fr-FR')+' $');
+};  
 window.useObj=objet=>postJSON('/api/chambre/objet',{objet});
 window.setPlace=place=>postJSON('/api/college/place',{place});
 window.buyShop=id=>postJSON('/api/shop/acheter',{id});
