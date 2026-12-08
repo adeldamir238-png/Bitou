@@ -18,9 +18,13 @@ def enregistrer_api(app, get_bitou):
     
     import os, urllib.request
     os.makedirs("static", exist_ok=True)
+    from soren_coloc import SorenColoc
     if not os.path.exists("static/three.min.js"):
         try:
-            u = "https://unp" + "://kg.com"
+            u = "https://unpkg.com" + "/three@0.128.0/build/three.min.js"
+            
+            
+
             urllib.request.urlretrieve(u, "static/three.min.js")
         except Exception as e:
             print("Warning Three.js:", e)
@@ -86,7 +90,12 @@ def enregistrer_api(app, get_bitou):
     def etat():
         bitou = get_bitou()
         vie = bitou.vie
-        vie.verifier_nouveau_jour(bitou)          # resynchronise cash et BTC
+        vie.verifier_nouveau_jour(bitou)# resynchronise cash et BTC
+      if not hasattr(bitou, "soren"):
+          bitou.soren = SorenColoc()
+      bitou.soren.mettre_a_jour_survie(bitou)
+      bitou.soren.cycle_trading_soren(bitou)
+
         p = vie.p
         s = p.s
         jour = jour_courant(vie)
@@ -170,6 +179,8 @@ def enregistrer_api(app, get_bitou):
             "shop": boutique_bitou.PRODUITS_SHOP,
             "inventaire": dict(p.inventaire),
             "caries": int(getattr(p, "caries", 0)),
+            "soren": bitou.soren.exporter_dict(),
+            
         }
         
         
@@ -416,5 +427,17 @@ def enregistrer_api(app, get_bitou):
     def api3d_vet_laver():
         res = vetements_bitou.lancer_machine_laver(get_bitou())
         return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
+
+    @app.route("/api/soren/action", methods=["POST"], endpoint="api3d_soren_action")
+    def api3d_soren_action():
+        bitou = get_bitou()
+        if not hasattr(bitou, "soren"):
+            bitou.soren = SorenColoc()
+        act = corps().get("action", "")
+        ok, msg = bitou.soren.action_interaction(bitou, act)
+        if not ok:
+            return jsonify({"erreur": msg}), 400
+        return jsonify(etat())
+      
 
     
