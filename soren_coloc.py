@@ -48,7 +48,7 @@ class SorenColoc:
         if self.confiance < 40:
             return "Réservé & Prudent"
         return "Studieux & Stratège"
-          def mettre_a_jour_survie(self, bitou):
+    def mettre_a_jour_survie(self, bitou):
         maintenant = time.time()
         ecoule = maintenant - self.dernier_tick_survie
         if ecoule < 120:
