@@ -383,7 +383,9 @@ const PANELS={
     '<p>Capital Soren : <b>'+ (so.solde_usd??1000).toFixed(2) +' $</b> · BTC : <b>'+ (so.solde_btc??0).toFixed(5) +'</b>'+ (so.fauche?' <span style="color:#ef4444">(Fauché - Mode reconstruction)</span>':'') +'</p>'+
     '<p>Confiance : <b>'+ (so.confiance??60) +'%</b> · Complicité : <b>'+ (so.complicite??55) +'%</b> · Dette Bitou : <b>'+ (so.dette_bitou??0) +' $</b></p>'+
     '<p style="font-style:italic">« '+ (so.pensee||'') +' »</p>'+
-    '<div class="row">'+
+        '<div style="display:flex;gap:5px;margin:6px 0"><input id="sorenMsg" placeholder="Parler à Soren..." style="flex:1;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx)">'+
+    '<button class="btn p" onclick="sendSoren()">💬</button></div><div class="row">'+
+  
     '<button class="btn p" onclick="postJSON(\'/api/soren/action\',{action:\'reviser_duo\'})">📚 Réviser & Coder (+12 XP)</button>'+
     '<button class="btn" onclick="postJSON(\'/api/soren/action\',{action:\'service_soren\'})">🤝 Rendre service / Lessive</button>'+
     '<button class="btn" onclick="postJSON(\'/api/soren/action\',{action:\'emprunter_soren\'})">💸 Emprunter 50$</button>'+
@@ -398,7 +400,7 @@ const PANELS={
     const v=s.veille||{}, ep=v.epreuve_brevet;
     const hist=(v.historique||[]).map(h=>'<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--line)"><b>['+h.cat+']</b> '+h.texte+'</div>').join('');
     let epHtml=ep?'<div style="margin:8px 0;padding:8px;border:2px solid #f59e0b;border-radius:10px"><b>🎓 BREVET Q'+ep.numero+'/5 (+'+ep.score+')</b><p>'+ep.question+'</p><div class="row">'+ep.choix.map((c,i)=>'<button class="btn p" onclick="ansBrevet('+i+')">'+c+'</button>').join('')+'</div></div>':'';
-    return '<h2>📚 Bibliothèque & Veille</h2><p><b>'+(v.theme||'Brevet')+'</b> · Score : <b>'+s.brevet+'/100</b> · Recherches : <b>'+(v.pts_recherche||0)+'/5 pts</b></p>'+epHtml+'<textarea id="vRechTxt" rows="2" style="width:100%;margin:5px 0;border-radius:8px;padding:6px;border:1px solid var(--line);background:var(--bg);color:var(--tx)" placeholder="Ex : Maths = Pythagore c\'est..."></textarea><div class="row"><button class="btn p" onclick="sendVeille(\'/api/veille/recherche\',\'vRechTxt\')">📤 Envoyer</button><button class="btn" onclick="openGoogle()">🌐 Google</button><a class="btn" href="/dashboard?tab=carrieres" style="display:inline-flex;align-items:center;text-decoration:none">17 Carrières</a></div>'+hist;
+    return '<h2>📚 Bibliothèque & Veille</h2><p><b>'+(v.theme||'Brevet')+'</b> · Score : <b>'+s.brevet+'/100</b> · Recherches : <b>'+(v.pts_recherche||0)+'/5 pts</b></p>'+epHtml+'<textarea id="vRechTxt" rows="2" style="width:100%;margin:5px 0;border-radius:8px;padding:6px;border:1px solid var(--line);background:var(--bg);color:var(--tx)" placeholder="Ex : Maths = Pythagore c\'est..."></textarea><div class="row"><button class="btn p" onclick="sendVeille(\'/api/veille/recherche\',\'vRechTxt\')">📤 Envoyer</button><button class="btn" onclick="openGoogle()">🌐 Google</button><a class="btn" href="/dashboard?tab=carrieres" style="display:inline-flex;align-items:center;text-decoration:none">17 Carrières</a></div>+renderBiblio(s)+hist;
   },
   boule:s=>'<h2>🔴 Boule Anti-Stress</h2><p>Stress : <b>'+s.stats.stress+'%</b> (-10% stress, 1/sem)</p><div class="row"><button class="btn p" onclick="useObj(\'boule\')">🤏 Presser</button></div>',
   lampe:s=>'<h2>💡 Lampe de Bureau</h2><p>Bonus étude +5% (1/sem)</p><div class="row"><button class="btn p" onclick="useObj(\'lampe\')">🔌 Allumer</button></div>',
@@ -605,7 +607,7 @@ window.agRetirer=index=>postJSON('/api/agenda/retirer',{index});
 window.agJouer=()=>postJSON('/api/agenda/jouer');
 window.ansBrevet=choix=>postJSON('/api/veille/brevet',{choix});
 window.sendVeille=(url,id)=>{const el=document.getElementById(id);if(el&&el.value.trim())postJSON(url,{texte:el.value});};
-
+function renderBiblio(s)
 function refresh(){
   if(!state)return;
   $('#sub').textContent='Niv. '+state.niveau+' · '+state.age+' ans · Jour '+state.jour+' ('+state.jour_nom+')';
