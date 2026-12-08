@@ -613,7 +613,7 @@ enregistrer_api(app, lambda: bitou)
 def boucle_autonome():
     while True:
         bitou.executer_cycle_si_pret()
-        time.sleep(60)
+        time.sleep(600)
 
 
 threading.Thread(target=boucle_autonome, daemon=True).start()
