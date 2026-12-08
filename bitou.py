@@ -91,7 +91,7 @@ def demander_ia(prompt, json_mode=False):
     payload = {"contents": [{"parts": [{"text": prompt}]}]}
     if json_mode:
         payload["generationConfig"] = {"responseMimeType": "application/json"}
-    for mod in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+    for mod in ["gemini-3.5-flash-lite", "gemini-2.0-flash"]:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={GEMINI_API_KEY}"
         try:
             r = requests.post(url, json=payload, timeout=15)
@@ -311,11 +311,19 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                         if "ado_data" in blob:
                             self.ado.importer_dict(blob["ado_data"])
                         if "agenda_data" in blob:
+                        
+                    
                             self.agenda.importer_dict(blob["agenda_data"])
                         self.epargne_usd = float(blob.get("epargne_usd", 0.0))
                         self.dette_usd = float(blob.get("dette_usd", 0.0))
                         self.biens_acquis = blob.get("biens_acquis", [])
                         self.livres_acquis = blob.get("livres_acquis", [])
+                    if "soren_data" in blob and blob["soren_data"]:
+                        from soren_coloc import SorenColoc
+                        if not hasattr(self, "soren"):
+                            self.soren = SorenColoc()
+                        self.soren.importer_dict(blob["soren_data"])
+
                         self.bible_regles = blob.get("bible_regles", [])
                         self.personnalite = int(blob.get("personnalite", 0))
                         self.connaissances = int(blob.get("connaissances", 10))
@@ -330,6 +338,8 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             pass
 
     def sauvegarder_memoire(self):
+            
+
         if not SUPABASE_URL or not SUPABASE_KEY:
             return
         try:
@@ -348,6 +358,8 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                 "archetype": self.archetype,
                 "ouverture_active": self.ouverture_active,
                 "ouvertures_debloquees": self.ouvertures_debloquees,
+                "soren_data": self.soren.exporter_dict() if hasattr(self, "soren") else {},
+                
             }, ensure_ascii=False)
             requests.post(
                 f"{SUPABASE_URL}/rest/v1/etat_bitou",
@@ -386,6 +398,8 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             var_24h = ((self.prix_btc - prix_24h) / prix_24h) * 100
             tendance = "HAUSSIÈRE" if self.prix_btc > sma20 else "BAISSIÈRE"
             extras = []
+            
+                            
             if self.skills["technique"]["niv"] >= 1:
                 extras.append(f"Boll:[{sma20 - 2*std20:,.0f}-{sma20 + 2*std20:,.0f}]")
             if self.skills["macro"]["niv"] >= 1:
