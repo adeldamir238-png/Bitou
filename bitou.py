@@ -318,13 +318,13 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                         self.dette_usd = float(blob.get("dette_usd", 0.0))
                         self.biens_acquis = blob.get("biens_acquis", [])
                         self.livres_acquis = blob.get("livres_acquis", [])
-                    if "agenda_data" in blob:
-                        self.agenda.importer_dict(blob["agenda_data"])
-                    if "soren_data" in blob and blob["soren_data"]:
-                        from soren_coloc import SorenColoc
-                        if not hasattr(self, "soren"):
-                            self.soren = SorenColoc()
-                        self.soren.importer_dict(blob["soren_data"])
+                        if "agenda_data" in blob:
+                            self.agenda.importer_dict(blob["agenda_data"])
+                        if "soren_data" in blob and blob["soren_data"]:
+                            from soren_coloc import SorenColoc
+                            if not hasattr(self, "soren"):
+                                self.soren = SorenColoc()
+                            self.soren.importer_dict(blob["soren_data"])
 
                         self.bible_regles = blob.get("bible_regles", [])
                         self.personnalite = int(blob.get("personnalite", 0))
