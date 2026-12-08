@@ -134,7 +134,7 @@ class Bitou:
         self.ouvertures_debloquees = ["carokann"]
         self.epargne_usd = 0.0
         self.dette_usd = 0.0
-        self.reserve_banque = 50000.0
+        self.reserve_banque = 500000.0
         self.biens_acquis = []
         self.livres_acquis = []
         self.chronique_vie = ["Chapitre 0 (14 ans) : Bitou démarre son aventure avec 1 000 $."]
