@@ -346,6 +346,25 @@ def enregistrer_api(app, get_bitou):
                 p.change(k, v, prod.get("nom", cle), brut=True)
         bitou.vie.dernier_message = f"✅ Utilisé : {prod.get('nom', cle)} !"
         return jsonify(etat())
+            _coffre = {"echecs": 0, "bloque_jusqua": 0.0}
+
+    @app.route("/api/coffre", methods=["POST"], endpoint="api3d_coffre")
+    def api3d_coffre():
+        import os, hmac
+        attendu = os.environ.get("CODE_COFFRE", "")
+        maintenant = time.time()
+        if maintenant < _coffre["bloque_jusqua"]:
+            reste = int(_coffre["bloque_jusqua"] - maintenant)
+            return jsonify({"erreur": f"Coffre bloqué : encore {reste // 60} min {reste % 60:02d} s."}), 429
+        saisi = str(corps().get("code", ""))
+        if not attendu or not hmac.compare_digest(saisi.encode(), attendu.encode()):
+            _coffre["echecs"] += 1
+            if _coffre["echecs"] >= 5:
+                _coffre["echecs"] = 0
+                _coffre["bloque_jusqua"] = maintenant + 300
+            return jsonify({"erreur": "Code incorrect."}), 403
+        _coffre["echecs"] = 0
+        return jsonify({"reserve": round(float(get_bitou().reserve_banque), 2)})
         
     @app.route("/api/agenda/simuler_semaine", methods=["POST"], endpoint="api3d_ag_sim_semaine")
     def api3d_ag_sim_semaine():
