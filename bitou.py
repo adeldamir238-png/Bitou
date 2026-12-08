@@ -130,8 +130,9 @@ class Bitou:
         self.ado = MoteurAdo()
         self.agenda = GestionnaireAgenda()
 
-        self.ouverture_active = "carokann"
-        self.ouvertures_debloquees = ["carokann"]
+        self.ouverture_active = "londres"
+        self.ouvertures_debloquees = ["carokann", "londres"]
+        
         self.epargne_usd = 0.0
         self.dette_usd = 0.0
         self.reserve_banque = 500000.0
@@ -466,7 +467,13 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             self.sante = max(5, self.sante - malus_sante)
             self.derniere_action = f"💥 CLÔTURE {pos['type']} EN PERTE ({pnl:.2f} $)"
             return False
-
+        elif action == "manger" and self.solde_usd >= 15.0:
+            self.solde_usd -= 15.0
+            self.satiete = min(100, self.satiete + 45)
+            self.sante = min(100, self.sante + 5)
+            self.derniere_action = "🍔 REPAS ACHETÉ (-15 $ | +45% Énergie)"
+            return True
+                
         self.derniere_action = "Attente (Observation)"
         self.satiete = max(0, self.satiete - (2 if self.position_levier else 1))
         if self.satiete == 0:
@@ -548,7 +555,7 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             f"STRATÉGIE ÉCHECS ({strat['nom']}) : {strat['style']} "
             f"MARCHÉ : {info_marche}. SCOLARITÉ : {cursus['etape']} ({cursus['moyenne']}/20). "
             f"RÈGLE : {self.regles_apprises}. Portefeuille : {self.solde_usd:.2f}$ cash, {self.solde_btc:.6f} BTC. {info_lev}.{bloc_mentor} "
-            "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase sérieuse), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier), 'nouvelle_regle' (règle courte ou ''), et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
+            "Réponds en JSON valide avec 4 clés : 'pensee' (1 phrase sérieuse), 'action' (acheter, vendre, attendre, ouvrir_long, ouvrir_short, fermer_levier, manger), 'nouvelle_regle' (règle courte ou ''), et 'verdict_mentor' ('VRAI', 'FAUX' ou 'AUCUN')."
         )
         txt = demander_ia(prompt, json_mode=True)
         if not txt:
