@@ -985,6 +985,7 @@ def accueil():
             f"<span style='font-size:11px;color:#94a3b8;'>Efficacité : {int(bitou.vie.p.efficacite()*100)}% • Moral : {bitou.vie.p.s['mental']:.0f}%</span>"
             f"</div></div>"
             + bitou.agenda.generer_html_agenda(bitou, int(request.args.get("j_ag", 0)))
+            + bitou.vie.generer_html_vie(bitou)
         ),
         html_carrieres=generer_html_carrieres(bitou, bitou.vie.carriere),
         html_caractere=bitou.vie.generer_html_caractere(bitou),
