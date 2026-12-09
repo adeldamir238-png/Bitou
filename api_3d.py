@@ -470,9 +470,12 @@ def enregistrer_api(app, get_bitou):
         if len(recents) >= 30:
             return jsonify({"erreur": "Soren est fatigué de parler, reviens dans un moment."}), 429
         bitou._soren_msgs = recents + [maintenant]
-        bitou.soren.pensee = repondre_soren(msg[:200])
+        rep = repondre_soren(msg[:200])
+        bitou.soren.pensee = rep
         bitou.sauvegarder_memoire()
-        return jsonify(etat())
+        d = etat()
+        d["soren_reponse"] = rep
+        return jsonify(d)
         
       
 
