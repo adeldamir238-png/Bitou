@@ -536,7 +536,7 @@ def enregistrer_api(app, get_bitou):
         if "?" in m:
             return "Bonne question… laisse-moi y réfléchir un peu."
         return "Hmm, je vois. Raconte-moi, tu en es où ?"
-            import json, os, urllib.request
+    import json, os, urllib.request
     NOM_CLE_GROQ = "GROQ_API_KEY"
     MODELE_GROQ = "openai/gpt-oss-20b"
 
