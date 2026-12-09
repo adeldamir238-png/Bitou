@@ -384,7 +384,7 @@ const PANELS={
     '<p>Confiance : <b>'+ (so.confiance??60) +'%</b> · Complicité : <b>'+ (so.complicite??55) +'%</b> · Dette Bitou : <b>'+ (so.dette_bitou??0) +' $</b></p>'+
     '<p style="font-style:italic">« '+ (so.pensee||'') +' »</p>'+
         '<div style="display:flex;gap:5px;margin:6px 0"><input id="sorenMsg" placeholder="Parler à Soren..." style="flex:1;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx)">'+
-    '<button class="btn p" onclick="sendSoren()">💬</button></div><div class="row">'+
+    '<button class="btn p" onclick="sendSoren()">💬</button></div><div id="sorenRep" style="font-size:13px;margin:4px 0"></div><div class="row">'+
   
     '<button class="btn p" onclick="postJSON(\'/api/soren/action\',{action:\'reviser_duo\'})">📚 Réviser & Coder (+12 XP)</button>'+
     '<button class="btn" onclick="postJSON(\'/api/soren/action\',{action:\'service_soren\'})">🤝 Rendre service / Lessive</button>'+
@@ -591,12 +591,17 @@ function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state
 async function postJSON(url,body={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(d.erreur){alert(d.erreur);return;}state=d;refresh();}
 window.doAct=action=>postJSON('/api/action',{action});
 window.sendSoren=async()=>{
-const champ=document.getElementById('sorenMsg');
+const champ=document.getElementById('sorenMsg'), rep=document.getElementById('sorenRep');
 const message=champ?champ.value.trim():'';
-if(!message){alert('Écris un message à Soren.');return;}
+if(!message){if(rep)rep.textContent='Écris un message à Soren.';return;}
 champ.value='';
-await postJSON('/api/soren/parler',{message});
-};  
+if(rep)rep.textContent='Soren réfléchit…';
+try{
+const r=await fetch('/api/soren/parler',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
+const d=await r.json();
+if(rep)rep.textContent=d.erreur?('❌ '+d.erreur):('🧑‍💻 « '+d.soren_reponse+' »');
+}catch(e){if(rep)rep.textContent='❌ Erreur : '+e;}
+};
 window.ouvrirCoffre=async()=>{
 const el=document.getElementById('coffreMsg'), champ=document.getElementById('coffreCode');
 const code=champ?champ.value:'';
