@@ -99,6 +99,26 @@ def demander_ia(prompt, json_mode=False):
                 return r.json()["candidates"][0]["content"]["parts"][0]["text"]
         except Exception:
             continue
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key:
+        try:
+            r = requests.post(
+                "https://groq.com" + "/openai/v1/chat/completions",
+                
+                headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "llama-3.1-8b-instant",
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.7,
+                    "max_tokens": 220,
+                },
+                timeout=12,
+            )
+            if r.status_code == 200:
+                return r.json()["choices"][0]["message"]["content"].strip()
+        except Exception as e:
+            print("Warning Groq:", e)
+            
     return None
 
 
