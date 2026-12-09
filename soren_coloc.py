@@ -34,6 +34,8 @@ class SorenColoc:
         self.livres_lus = []
         self.conscience_nutrition = 35.0
         self.envie_bitou = "✨ Mon planning est top, je me sens prêt pour la semaine !"
+        self.messages_en_attente = []
+        
 
 
     def log_recit(self, texte):
@@ -310,6 +312,29 @@ class SorenColoc:
             "position_3d": self.position_3d,
             "recit": self.recit_absence,
         }
+
+    def parler_a_soren(self, bitou, message):
+        self.messages_en_attente.append(message.strip())
+        self.messages_en_attente = self.messages_en_attente[-6:]
+        self.log_recit(f"📩 Message déposé pour Soren ({len(self.messages_en_attente)} en attente) : « {message} »")
+        return "Message noté ! Soren y répondra au prochain cycle (10 min)."
+
+    def traiter_cycle_ia(self, bitou):
+        from bitou import demander_ia
+        questions = list(self.messages_en_attente)
+        q_txt = ("Messages du tuteur pour Soren : " + " | ".join(questions)) if questions else "Aucun message du tuteur, Soren fait un point spontané avec Bitou."
+        prompt = (
+            f"Tu es Soren, colocataire studieux, organisé, codeur et trader opportuniste (stratégie patiente long terme). "
+            f"Caractère: '{self.caractere_actuel()}', confiance: {self.confiance}%, capital Soren: {self.solde_usd}$ vs Bitou: {bitou.solde_usd}$. "
+            f"{q_txt} Réponds en 2 à 3 phrases naturelles et bienveillantes à toutes les questions."
+        )
+        rep = demander_ia(prompt)
+        if rep:
+            self.derniere_pensee = rep
+            self.messages_en_attente.clear()
+            self.confiance = min(100.0, self.confiance + (3.0 if questions else 0.5))
+            self.log_recit(f"🧑‍💻 Soren (cycle 10m) : « {rep} »")
+         
       
   
               
