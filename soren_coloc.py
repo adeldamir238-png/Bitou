@@ -317,10 +317,29 @@ class SorenColoc:
         }
 
     def parler_a_soren(self, bitou, message):
-        self.messages_en_attente.append(message.strip())
-        self.messages_en_attente = self.messages_en_attente[-6:]
-        self.log_recit(f"📩 Message déposé pour Soren ({len(self.messages_en_attente)} en attente) : « {message} »")
-        return "Message noté ! Soren y répondra au prochain cycle (10 min)."
+        from bitou import demander_ia
+        prompt = (
+            f"Tu es Soren, un jeune colocataire studieux, organisé, passionné d'informatique, de code et de trading patient long terme. "
+            f"Tu parles DIRECTEMENT au joueur (le tuteur/mentor de Bitou et de la colocation) qui vient de t'écrire : « {message} ». "
+            f"Ne parle pas à Bitou à la 3e personne comme s'il était là : adresse-toi directement à l'utilisateur ('tu' / 'vous') et réponds clairement à sa question en 2 à 3 phrases naturelles en français."
+        )
+        rep = demander_ia(prompt)
+        if not rep:
+            rep = "Bien reçu ! Je prends note de ton message et je continue à veiller sur nos révisions et nos investissements."
+        import json, re
+        m = re.search(r'\{.*\}', rep, re.DOTALL)
+        if m:
+            try:
+                data = json.loads(m.group(0))
+                rep = data.get("pensee") or data.get("reponse") or rep
+            except Exception:
+                pass
+        rep = rep.strip().strip('"')
+        self.derniere_pensee = rep
+        self.confiance = min(100.0, self.confiance + 2.0)
+        self.log_recit(f"🗣️ Toi → Soren : « {message} » | 🧑‍💻 Soren : « {rep} »")
+        return rep
+            
 
     def traiter_cycle_ia(self, bitou):
         from bitou import demander_ia
