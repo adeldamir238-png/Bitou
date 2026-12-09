@@ -339,6 +339,7 @@ class SorenColoc:
         self.confiance = min(100.0, self.confiance + 2.0)
         self.log_recit(f"🗣️ Toi → Soren : « {message} » | 🧑‍💻 Soren : « {rep} »")
         return rep
+        
             
 
     def traiter_cycle_ia(self, bitou):
