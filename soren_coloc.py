@@ -57,6 +57,9 @@ class SorenColoc:
             return "Réservé & Prudent"
         return "Studieux & Stratège"
     def mettre_a_jour_survie(self, bitou):
+        if getattr(self, "messages_en_attente", []):
+            self.traiter_cycle_ia(bitou)
+
         maintenant = time.time()
         ecoule = maintenant - self.dernier_tick_survie
         if ecoule < 120:
