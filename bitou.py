@@ -629,6 +629,10 @@ enregistrer_api(app, lambda: bitou)
 def boucle_autonome():
     while True:
         bitou.executer_cycle_si_pret()
+        if hasattr(bitou, "soren"):
+            bitou.soren.traiter_cycle_ia(bitou)
+            bitou.sauvegarder_memoire()
+                            
         time.sleep(600)
 
 
