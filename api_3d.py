@@ -439,15 +439,38 @@ def enregistrer_api(app, get_bitou):
             return jsonify({"erreur": msg}), 400
         return jsonify(etat())
 
+    def repondre_soren(msg):
+        import re
+        m = msg.lower()
+        mots = set(re.findall(r"\w+", m))
+        if mots & {"salut", "coucou", "bonjour", "hello", "cc", "hey"}:
+            return "Salut Bitou ! Je prépare le planning de la semaine."
+        if any(x in m for x in ("prêt", "pret", "argent", "emprunt", "dette")):
+            return "Je peux dépanner un peu, mais pense à me rembourser."
+        if any(x in m for x in ("révis", "revis", "code", "étud", "etud", "cours")):
+            return "Bonne idée, on révise ensemble ce soir ?"
+        if any(x in m for x in ("lessive", "linge", "ménage", "menage", "service")):
+            return "Merci, ça m'aiderait vraiment, la pile de linge devient énorme."
+        if "?" in m:
+            return "Bonne question… laisse-moi y réfléchir un peu."
+        return "Hmm, je vois. Raconte-moi, tu en es où ?"
+
     @app.route("/api/soren/parler", methods=["POST"], endpoint="api3d_soren_parler")
     def api3d_soren_parler():
         bitou = get_bitou()
         if not hasattr(bitou, "soren"):
             bitou.soren = SorenColoc()
-        msg = corps().get("message", "").strip()
+        msg = str(corps().get("message", "")).strip()
         if not msg:
             return jsonify({"erreur": "Écris un message à Soren."}), 400
-        bitou.soren.parler_a_soren(bitou, msg)
+        maintenant = time.time()
+        recents = [t for t in getattr(bitou, "_soren_msgs", []) if maintenant - t < 3600]
+        if recents and maintenant - recents[-1] < 3:
+            return jsonify({"erreur": "Doucement, Soren réfléchit…"}), 429
+        if len(recents) >= 30:
+            return jsonify({"erreur": "Soren est fatigué de parler, reviens dans un moment."}), 429
+        bitou._soren_msgs = recents + [maintenant]
+        bitou.soren.pensee = repondre_soren(msg[:200])
         bitou.sauvegarder_memoire()
         return jsonify(etat())
         
