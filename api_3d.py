@@ -603,12 +603,17 @@ def enregistrer_api(app, get_bitou):
         if len(recents) >= 30:
             return jsonify({"erreur": "Soren est fatigué de parler, reviens dans un moment."}), 429
         bitou._soren_msgs = recents + [maintenant]
+        msg = msg[:200]
         m = msg.lower().strip()
         commande = (m.startswith(("retiens", "apprends", "souviens", "oublie tout"))
                     or "que sais-tu" in m or "que retiens-tu" in m or "tu retiens quoi" in m)
-        rep = None if commande else reponse_ia_soren(bitou, msg[:200])
+        try:
+            rep = None if commande else reponse_ia_soren(bitou, msg)
+        except Exception as e:
+            print("Soren IA erreur :", repr(e))
+            rep = None
         if not rep:
-            rep = repondre_soren(bitou.soren, msg[:200])
+            rep = repondre_soren(bitou.soren, msg)
         bitou.soren.pensee = rep
         bitou.sauvegarder_memoire()
         d = etat()
