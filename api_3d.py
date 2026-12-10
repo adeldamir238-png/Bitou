@@ -622,6 +622,7 @@ def enregistrer_api(app, get_bitou):
 
     @app.route("/api/3d/scolaire", methods=["POST"])
     def api_scolaire():
+        try:
         if not hasattr(bitou, "scolaire"):
             from orientation_diplomes import ParcoursScolaire
             bitou.scolaire = ParcoursScolaire()
@@ -650,6 +651,9 @@ def enregistrer_api(app, get_bitou):
             "xp": getattr(bitou, "xp", 0),
         })
 
+    except Exception as e:
+            from flask import jsonify
+            return jsonify({"ok": False
  
 
         
