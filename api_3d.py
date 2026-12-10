@@ -454,6 +454,27 @@ def enregistrer_api(app, get_bitou):
                     bitou.sauvegarder_memoire()
                 return jsonify(etat())
                 
+    if act.startswith("lire_extra:"):
+        kid = act.split(":", 1)[1]
+        from livres_bitou import LIVRES_EXTRA
+        lv = LIVRES_EXTRA.get(kid)
+        if not lv:
+            return jsonify({"erreur": "Livre introuvable"}), 400
+        if not hasattr(bitou.soren, "livres_lus"):
+            bitou.soren.livres_lus = []
+        if kid not in bitou.soren.livres_lus:
+            bitou.soren.livres_lus.append(kid)
+        if not hasattr(bitou.soren, "fiches"):
+            bitou.soren.fiches = []
+        bitou.soren.fiches.insert(0, {"titre": lv["nom"], "lecon": lv["regle"]})
+        bitou.soren.fiches = bitou.soren.fiches[:15]
+        bitou.xp += 8
+        if hasattr(bitou.soren, "log_recit"):
+            bitou.soren.log_recit(f"📖 Lecture : {lv['nom']} (+8 XP)")
+        if hasattr(bitou, "sauvegarder_memoire"):
+            bitou.sauvegarder_memoire()
+        return jsonify(etat())
+
         ok, msg = bitou.soren.action_interaction(bitou, act)
         if not ok:
             return jsonify({"erreur": msg}), 400
