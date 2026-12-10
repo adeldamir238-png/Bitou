@@ -676,14 +676,23 @@ fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 
 <script>
 async function actionScolaire(payload) {
-  const res = await fetch('/api/3d/scolaire', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  if (data.scolaire) afficherPortailScolaire(data.scolaire, data.message);
-}
+  try {
+    const res = await fetch('/api/3d/scolaire', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      document.getElementById('scolaire-contenu').innerHTML = `<div style="color:#f87171;">Erreur serveur (${res.status}) — vérifie que api_3d.py est bien enregistré et que Render a fini son déploiement.</div>`;
+      return;
+    }
+    const data = await res.json();
+    if (data.scolaire) afficherPortailScolaire(data.scolaire, data.message);
+  } catch (e) {
+    document.getElementById('scolaire-contenu').innerHTML = `<div style="color:#f87171;">Erreur réseau : ${e}</div>`;
+  }
+  
+  
 
 function ouvrirPortailScolaire() {
   document.getElementById('modal-scolaire').style.display = 'flex';
