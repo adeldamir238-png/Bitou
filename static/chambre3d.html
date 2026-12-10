@@ -697,10 +697,12 @@ async function actionScolaire(payload) {
     document.getElementById('scolaire-contenu').innerHTML = `<div style="color:#f87171;">Erreur réseau : ${e}</div>`;
   }
 }
-
+function ouvrirPortailScolaire() {
+  document.getElementById('modal-scolaire').style.display = 'flex';
   actionScolaire({action: 'refresh'});
-}
-
+  }
+  
+  
 function afficherPortailScolaire(sc, msg = '') {
   const box = document.getElementById('scolaire-contenu');
   let html = msg ? `<div style="background:#0f172a;padding:8px 12px;border-radius:8px;margin-bottom:10px;color:#38bdf8;font-size:0.9rem;">${msg}</div>` : '';
