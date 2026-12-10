@@ -154,3 +154,5 @@ LIVRES_EXTRA = {
         "regle": "Lire des données dans l'ordre où elles sont rangées en mémoire est bien plus rapide que sauter d'un endroit à l'autre : le cache charge les voisines d'avance."},
     "low_assembleur": {"nom": "⚙️ Programmation bas niveau VI : le langage d'assemblage", "cout": 115,
         "regle": "Le processeur ne comprend que des instructions très simples, comme copier, additionner ou sauter : le compilateur traduit chaque ligne de ton code en plusieurs d'entre elles."},
+}
+
