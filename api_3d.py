@@ -183,6 +183,8 @@ def enregistrer_api(app, get_bitou):
             
             
             "soren": bitou.soren.exporter_dict(),
+            "boissons": (bitou.boissons if hasattr(bitou, "boissons") else setattr(bitou, "boissons", __import__("boissons_chaudes").BarBoissons()) or bitou.boissons).exporter_dict(),
+            
             
         }
         
@@ -686,4 +688,26 @@ def enregistrer_api(app, get_bitou):
         if ok and hasattr(b, "sauvegarder_memoire"):
             b.sauvegarder_memoire()
         return jsonify({"ok": ok, "message": msg, "scolaire": b.scolaire.exporter_dict()})
+    @app.route("/api/3d/boisson", methods=["POST"])
+    def api3d_boisson():
+        b = get_bitou()
+        if not hasattr(b, "boissons"):
+            from boissons_chaudes import BarBoissons
+            b.boissons = BarBoissons()
+        d = request.get_json(silent=True) or {}
+        act, bid = d.get("action"), d.get("id")
+        if act == "acheter":
+            ok, msg = b.boissons.acheter(b, bid)
+        elif act == "boire":
+            ok, msg = b.boissons.boire_bitou(b, bid)
+        elif act == "offrir":
+            ok, msg = b.boissons.offrir_soren(b, bid)
+        else:
+            ok, msg = False, "Action inconnue"
+        if not ok:
+            return jsonify({"erreur": msg}), 400
+        if hasattr(b, "sauvegarder_memoire"):
+            b.sauvegarder_memoire()
+        return jsonify(etat())
+
         
