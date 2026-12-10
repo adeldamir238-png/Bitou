@@ -179,7 +179,8 @@ def enregistrer_api(app, get_bitou):
             "shop": boutique_bitou.PRODUITS_SHOP,
             "inventaire": dict(p.inventaire),
             "caries": int(getattr(p, "caries", 0)),
-            "livres_extra": __import__("livres_bitou").LIVRES_EXTRA,
+            "livres_extra": getattr(__import__("livres_bitou"), "LIVRES_EXTRA", {}) if __import__("importlib.util").util.find_spec("livres_bitou") else {},
+            
             
             "soren": bitou.soren.exporter_dict(),
             
