@@ -8,6 +8,8 @@ from scene_3d import generer_html_scene_3d
 from ado_moteur import MoteurAdo, JOURS_PROTECTION
 from agenda_ui import GestionnaireAgenda
 from carrieres_bitou import generer_html_carrieres
+from orientation_diplomes import ParcoursScolaire
+
 
 
 app = Flask(__name__)
@@ -170,6 +172,8 @@ class Bitou:
         self.journal_actions = []
         self.courbe_capital = [1000.0]
         self.info_mentor = ""
+        self.scolaire = ParcoursScolaire()
+        
         self.bilan_mentor = "Aucune info envoyée pour le moment."
         self.skills = {k: {"niv": 0, "xp": 0} for k in THEMES_ETUDE}
         self.dernier_tick = 0.0
