@@ -675,6 +675,7 @@ fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 </div>
 
 <script>
+
 async function actionScolaire(payload) {
   try {
     const res = await fetch('/api/3d/scolaire', {
@@ -687,15 +688,16 @@ async function actionScolaire(payload) {
       return;
     }
     const data = await res.json();
-    if (data.scolaire) afficherPortailScolaire(data.scolaire, data.message);
+    if (data.scolaire) {
+      afficherPortailScolaire(data.scolaire, data.message);
     } else {
+      document.getElementById('scolaire-contenu').innerHTML = `<div style="color:#fbbf24;">${data.message || 'Erreur serveur'}</div>`;
+    }
   } catch (e) {
     document.getElementById('scolaire-contenu').innerHTML = `<div style="color:#f87171;">Erreur réseau : ${e}</div>`;
   }
 }
 
-function ouvrirPortailScolaire() {
-  document.getElementById('modal-scolaire').style.display = 'flex';
   actionScolaire({action: 'refresh'});
 }
 
