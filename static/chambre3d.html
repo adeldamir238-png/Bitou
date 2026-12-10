@@ -660,6 +660,104 @@ fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 
 }
 </script>
+<button class="hud-btn" onclick="ouvrirPortailScolaire()" style="background:#2563eb;color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;">
+  🎓 Diplômes & Lycée
+</button>
+<div id="modal-scolaire" style="display:none;position:fixed;inset:0;background:rgba(10,15,30,0.85);z-index:9999;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;color:#f8fafc;">
+  <div style="background:#1e293b;border:2px solid #3b82f6;border-radius:18px;max-width:520px;width:100%;padding:20px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;font-size:1.2rem;">🎓 Parcours Scolaire & Orientation</h2>
+      <button onclick="document.getElementById('modal-scolaire').style.display='none'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:bold;">✕</button>
+    </div>
+    <div id="scolaire-contenu">Chargement...</div>
+  </div>
+</div>
+
+<script>
+async function actionScolaire(payload) {
+  const res = await fetch('/api/3d/scolaire', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (data.scolaire) afficherPortailScolaire(data.scolaire, data.message);
+}
+
+function ouvrirPortailScolaire() {
+  document.getElementById('modal-scolaire').style.display = 'flex';
+  actionScolaire({action: 'refresh'});
+}
+
+function afficherPortailScolaire(sc, msg = '') {
+  const box = document.getElementById('scolaire-contenu');
+  let html = msg ? `<div style="background:#0f172a;padding:8px 12px;border-radius:8px;margin-bottom:10px;color:#38bdf8;font-size:0.9rem;">${msg}</div>` : '';
+
+  // 1. Cérémonie de remise de diplôme
+  if (sc.ceremonie) {
+    html += `
+      <div style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;padding:16px;border-radius:14px;text-align:center;margin-bottom:14px;">
+        <div style="font-size:2rem;">🎉🎓🏆</div>
+        <h3 style="margin:6px 0;">CÉRÉMONIE OFFICIELLE</h3>
+        <p style="margin:4px 0;font-weight:bold;">${sc.ceremonie.diplome}</p>
+        <p style="margin:4px 0;">Note : <b>${sc.ceremonie.note}/20</b> — Mention <b>${sc.ceremonie.mention}</b></p>
+        <p style="margin:6px 0;">Bourse au mérite : <b>+${sc.ceremonie.prime} $</b></p>
+        <button onclick="actionScolaire({action:'fermer_ceremonie'})" style="margin-top:8px;background:#0f172a;color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:bold;">Recevoir mon diplôme</button>
+      </div>`;
+  }
+
+  // 2. Épreuve en cours (Brevet ou Bac)
+  if (sc.examen) {
+    const ex = sc.examen;
+    html += `
+      <div style="background:#0f172a;padding:14px;border-radius:12px;border:1px solid #3b82f6;">
+        <div style="font-size:0.8rem;color:#94a3b8;">Épreuve du ${ex.type.toUpperCase()} — Question ${ex.num}/${ex.total} (${ex.matiere})</div>
+        <p style="font-size:1.05rem;font-weight:bold;margin:10px 0;">${ex.q}</p>
+        ${ex.choix.map((c, i) => `<button onclick="actionScolaire({action:'answer_exam', choix:${i}})" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:8px;cursor:pointer;">${c}</button>`).join('')}
+      </div>`;
+    box.innerHTML = html;
+    return;
+  }
+
+  // 3. Statut actuel & Boutons d'action
+  html += `<div style="background:#0f172a;padding:12px;border-radius:10px;margin-bottom:12px;">
+    <div>📍 <b>Niveau :</b> ${sc.filiere_nom}</div>
+    <div>📜 <b>Brevet :</b> ${sc.brevet_obtenu ? `Obtenu (${sc.brevet_note}/20 - ${sc.brevet_mention})` : 'Non obtenu'}</div>
+    <div>🎓 <b>Baccalauréat :</b> ${sc.bac_obtenu ? `Obtenu (${sc.bac_note}/20 - ${sc.bac_mention})` : 'Non obtenu'}</div>
+  </div>`;
+
+  if (!sc.brevet_obtenu) {
+    html += `<button onclick="actionScolaire({action:'start_exam', type:'brevet'})" style="width:100%;padding:12px;background:#10b981;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin-bottom:12px;">✍️ Passer l'épreuve du Brevet</button>`;
+  } else if (sc.niveau_etude === 'College') {
+    html += `<h4 style="margin:8px 0;">📮 Choisis ton orientation (Vœux Lycée) :</h4>`;
+    for (const [fid, f] of Object.entries(sc.filieres)) {
+      html += `<div style="background:#0f172a;padding:10px;border-radius:10px;margin-bottom:8px;border:1px solid #334155;">
+        <div style="font-weight:bold;">${f.nom}</div>
+        <div style="font-size:0.8rem;color:#94a3b8;">Seuil dossier : ${f.min} pts • Débouchés : ${f.debouches.join(', ')}</div>
+        <button onclick="actionScolaire({action:'postuler', filiere_id:'${fid}'})" style="margin-top:6px;background:#3b82f6;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;">Envoyer mon dossier</button>
+      </div>`;
+    }
+  } else if (sc.niveau_etude === 'Lycee' && !sc.bac_obtenu) {
+    html += `<button onclick="actionScolaire({action:'start_exam', type:'bac'})" style="width:100%;padding:12px;background:#8b5cf6;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin-bottom:12px;">✍️ Passer l'épreuve du Baccalauréat</button>`;
+  }
+
+  // 4. Boîte aux lettres (Admissions & Refus)
+  if (sc.lettres && sc.lettres.length) {
+    html += `<h4 style="margin:12px 0 6px;">✉️ Courriers officiels reçus :</h4>`;
+    sc.lettres.forEach(l => {
+      const col = l.statut === 'ADMIS' ? '#10b981' : '#ef4444';
+      html += `<div style="background:#0f172a;border-left:4px solid ${col};padding:10px;border-radius:8px;margin-bottom:8px;">
+        <div style="font-weight:bold;color:${col};">${l.titre}</div>
+        <div style="font-size:0.85rem;margin-top:4px;color:#cbd5e1;">${l.texte}</div>
+      </div>`;
+    });
+  }
+  box.innerHTML = html;
+}
+</script>
+
+  
+  
 </body>
 </html>
 
