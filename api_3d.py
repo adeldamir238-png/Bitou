@@ -466,15 +466,15 @@ def enregistrer_api(app, get_bitou):
             if kid not in bitou.soren.livres_lus:
                 bitou.soren.livres_lus.append(kid)
             if not hasattr(bitou.soren, "fiches"):
-            bitou.soren.fiches = []
-        bitou.soren.fiches.insert(0, {"titre": lv["nom"], "lecon": lv["regle"]})
-        bitou.soren.fiches = bitou.soren.fiches[:15]
-        bitou.xp += 8
-        if hasattr(bitou.soren, "log_recit"):
-            bitou.soren.log_recit(f"📖 Lecture : {lv['nom']} (+8 XP)")
-        if hasattr(bitou, "sauvegarder_memoire"):
-            bitou.sauvegarder_memoire()
-        return jsonify(etat())
+                bitou.soren.fiches = []
+            bitou.soren.fiches.insert(0, {"titre": lv["nom"], "lecon": lv["regle"]})
+            bitou.soren.fiches = bitou.soren.fiches[:15]
+            bitou.xp += 8
+            if hasattr(bitou.soren, "log_recit"):
+                bitou.soren.log_recit(f"📖 Lecture : {lv['nom']} (+8 XP)")
+            if hasattr(bitou, "sauvegarder_memoire"):
+                bitou.sauvegarder_memoire()
+            return jsonify(etat())
    
 
         ok, msg = bitou.soren.action_interaction(bitou, act)
