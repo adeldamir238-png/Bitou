@@ -691,6 +691,13 @@ async function actionScolaire(payload) {
   } catch (e) {
     document.getElementById('scolaire-contenu').innerHTML = `<div style="color:#f87171;">Erreur réseau : ${e}</div>`;
   }
+}
+  
+    const data = await res.json();
+    if (data.scolaire) afficherPortailScolaire(data.scolaire, data.message);
+  } catch (e) {
+    document.getElementById('scolaire-contenu').innerHTML = `<div style="color:#f87171;">Erreur réseau : ${e}</div>`;
+  }
   
   
 
