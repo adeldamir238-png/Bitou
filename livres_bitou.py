@@ -35,7 +35,7 @@ LIVRES_EXTRA = {
         "regle": "Surconfiance, aversion aux pertes, effet de série : repère tes biais avant qu'ils ne décident à ta place."},
     "proba_diversif": {"nom": "🧺 Diversifier", "cout": 70,
         "regle": "Répartir son capital sur des actifs qui ne bougent pas ensemble réduit les chocs : deux actifs très corrélés ne diversifient presque rien."},
-}
+
     "maths_proportions": {"nom": "➗ Proportions et pourcentages", "cout": 40,
         "regle": "Une hausse de 20 % suivie d'une baisse de 20 % ne ramène pas au départ : on perd 4 %, car les pourcentages portent sur des bases différentes."},
     "maths_probas": {"nom": "🎯 Probabilités pour débutants", "cout": 45,
