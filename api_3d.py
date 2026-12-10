@@ -179,6 +179,8 @@ def enregistrer_api(app, get_bitou):
             "shop": boutique_bitou.PRODUITS_SHOP,
             "inventaire": dict(p.inventaire),
             "caries": int(getattr(p, "caries", 0)),
+            "livres_extra": __import__("livres_bitou").LIVRES_EXTRA,
+            
             "soren": bitou.soren.exporter_dict(),
             
         }
@@ -434,6 +436,23 @@ def enregistrer_api(app, get_bitou):
         if not hasattr(bitou, "soren"):
             bitou.soren = SorenColoc()
         act = corps().get("action", "")
+        if act.startswith("lire_livre:"):
+            lid = act.split(":", 1)[1]
+            from livres_bitou import LIVRES_EXTRA
+            if lid in LIVRES_EXTRA:
+                lv = LIVRES_EXTRA[lid]
+                if not hasattr(bitou.soren, "livres_lus"):
+                    bitou.soren.livres_lus = []
+                if lid not in bitou.soren.livres_lus:
+                    bitou.soren.livres_lus.append(lid)
+                if not hasattr(bitou.soren, "fiches"):
+                    bitou.soren.fiches = []
+                bitou.soren.fiches.append({"titre": lv["nom"], "lecon": lv["regle"]})
+                bitou.xp += 10
+                if hasattr(bitou, "sauvegarder_memoire"):
+                    bitou.sauvegarder_memoire()
+                return jsonify(etat())
+                
         ok, msg = bitou.soren.action_interaction(bitou, act)
         if not ok:
             return jsonify({"erreur": msg}), 400
