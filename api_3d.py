@@ -620,38 +620,27 @@ def enregistrer_api(app, get_bitou):
         d["soren_reponse"] = rep
         return jsonify(d)
 
-    @app.route("/api/3d/scolaire", methods=["POST"])
-    def api_scolaire():
-        try:
-            from flask import request, jsonify
-            if not hasattr(bitou, "scolaire"):
-                from orientation_diplomes import ParcoursScolaire
-                bitou.scolaire = ParcoursScolaire()
-            data = request.get_json(silent=True) or {}
-            action = data.get("action")
-            if action == "start_exam":
-                ok, msg = bitou.scolaire.demarrer_examen(data.get("type", "brevet"))
-            elif action == "answer_exam":
-                ok, msg = bitou.scolaire.repondre_examen(bitou, data.get("choix", 0))
-            elif action == "postuler":
-                ok, msg = bitou.scolaire.postuler_lycee(bitou, data.get("filiere_id", ""))
-            elif action == "fermer_ceremonie":
-                bitou.scolaire.ceremonie_a_afficher = None
-                ok, msg = True, "Cérémonie terminée."
-            elif action == "refresh":
-                ok, msg = True, ""
-            else:
-                ok, msg = False, "Action inconnue"
-            if ok and hasattr(bitou, "sauvegarder_memoire"):
-                bitou.sauvegarder_memoire()
-            return jsonify({
-                "ok": ok,
-                "message": msg,
-                "scolaire": bitou.scolaire.exporter_dict(),
-                "solde_usd": getattr(bitou, "solde_usd", 0),
-                "xp": getattr(bitou, "xp", 0),
-            })
-        except Exception as e:
-            from flask import jsonify
-            return jsonify({"ok": False, "message": f"Erreur Python : {e}"}), 200
-            
+    @app.route("/api/3d/scolaire", methods=["POST"], endpoint="api3d_scolaire")
+    def api3d_scolaire():
+        b = get_bitou()
+        if not hasattr(b, "scolaire"):
+            from orientation_diplomes import ParcoursScolaire
+            b.scolaire = ParcoursScolaire()
+        b.brevet = round(b.vie.score_brevet() + getattr(b.vie.p, "brevet_bonus", 0.0), 1)
+        d = corps()
+        act = d.get("action")
+        if act == "start_exam":
+            ok, msg = b.scolaire.demarrer_examen(d.get("type", "brevet"))
+        elif act == "answer_exam":
+            ok, msg = b.scolaire.repondre_examen(b, d.get("choix", 0))
+        elif act == "postuler":
+            ok, msg = b.scolaire.postuler_lycee(b, d.get("filiere_id", ""))
+        elif act == "fermer_ceremonie":
+            b.scolaire.ceremonie_a_afficher = None
+            ok, msg = True, "Cérémonie terminée."
+        else:
+            ok, msg = True, ""
+        if ok and hasattr(b, "sauvegarder_memoire"):
+            b.sauvegarder_memoire()
+        return jsonify({"ok": ok, "message": msg, "scolaire": b.scolaire.exporter_dict()})
+        
