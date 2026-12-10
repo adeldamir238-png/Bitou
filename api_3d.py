@@ -620,7 +620,7 @@ def enregistrer_api(app, get_bitou):
         d["soren_reponse"] = rep
         return jsonify(d)
 
-    @api_3d.route("/api/3d/scolaire", methods=["POST"])
+    @app.route("/api/3d/scolaire", methods=["POST"])
     def api_scolaire():
         if not hasattr(bitou, "scolaire"):
             from orientation_diplomes import ParcoursScolaire
