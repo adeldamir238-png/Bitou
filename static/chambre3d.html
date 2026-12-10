@@ -660,9 +660,10 @@ fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 
 }
 </script>
-<button class="hud-btn" onclick="ouvrirPortailScolaire()" style="background:#2563eb;color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;">
-  🎓 Diplômes & Lycée
+<button onclick="ouvrirPortailScolaire()" style="position:fixed;top:145px;right:12px;z-index:9999;background:#2563eb;color:#fff;border:2px solid #93c5fd;padding:7px 11px;border-radius:12px;font-size:0.82rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);">
+  🎓 Diplômes
 </button>
+  
 <div id="modal-scolaire" style="display:none;position:fixed;inset:0;background:rgba(10,15,30,0.85);z-index:9999;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;color:#f8fafc;">
   <div style="background:#1e293b;border:2px solid #3b82f6;border-radius:18px;max-width:520px;width:100%;padding:20px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
