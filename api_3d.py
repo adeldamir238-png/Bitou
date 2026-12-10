@@ -620,35 +620,35 @@ def enregistrer_api(app, get_bitou):
         d["soren_reponse"] = rep
         return jsonify(d)
 
-   @api_3d.route("/api/3d/scolaire", methods=["POST"])
-   def api_scolaire():
-       if not hasattr(bitou, "scolaire"):
-           from orientation_diplomes import ParcoursScolaire
-           bitou.scolaire = ParcoursScolaire()
-       data = request.get_json(silent=True) or {}
-       action = data.get("action")
-       if action == "start_exam":
-           ok, msg = bitou.scolaire.demarrer_examen(data.get("type", "brevet"))
-       elif action == "answer_exam":
-           ok, msg = bitou.scolaire.repondre_examen(bitou, data.get("choix", 0))
-       elif action == "postuler":
-           ok, msg = bitou.scolaire.postuler_lycee(bitou, data.get("filiere_id", ""))
-       elif action == "fermer_ceremonie":
-           bitou.scolaire.ceremonie_a_afficher = None
-           ok, msg = True, "Cérémonie terminée."
-       elif action == "refresh":
-           ok, msg = True, ""
-       else:
-           ok, msg = False, "Action inconnue"
-       if ok and hasattr(bitou, "sauvegarder_memoire"):
-           bitou.sauvegarder_memoire()
-       return jsonify({
-           "ok": ok,
-           "message": msg,
-           "scolaire": bitou.scolaire.exporter_dict(),
-           "solde_usd": getattr(bitou, "solde_usd", 0),
-           "xp": getattr(bitou, "xp", 0),
-       })
+    @api_3d.route("/api/3d/scolaire", methods=["POST"])
+    def api_scolaire():
+        if not hasattr(bitou, "scolaire"):
+            from orientation_diplomes import ParcoursScolaire
+            bitou.scolaire = ParcoursScolaire()
+        data = request.get_json(silent=True) or {}
+        action = data.get("action")
+        if action == "start_exam":
+            ok, msg = bitou.scolaire.demarrer_examen(data.get("type", "brevet"))
+        elif action == "answer_exam":
+            ok, msg = bitou.scolaire.repondre_examen(bitou, data.get("choix", 0))
+        elif action == "postuler":
+            ok, msg = bitou.scolaire.postuler_lycee(bitou, data.get("filiere_id", ""))
+        elif action == "fermer_ceremonie":
+            bitou.scolaire.ceremonie_a_afficher = None
+            ok, msg = True, "Cérémonie terminée."
+        elif action == "refresh":
+            ok, msg = True, ""
+        else:
+            ok, msg = False, "Action inconnue"
+        if ok and hasattr(bitou, "sauvegarder_memoire"):
+            bitou.sauvegarder_memoire()
+        return jsonify({
+            "ok": ok,
+            "message": msg,
+            "scolaire": bitou.scolaire.exporter_dict(),
+            "solde_usd": getattr(bitou, "solde_usd", 0),
+            "xp": getattr(bitou, "xp", 0),
+        })
 
  
 
