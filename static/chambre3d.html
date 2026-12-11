@@ -629,7 +629,8 @@ function renderBiblio(s){
 const so=s.soren||{}, lus=so.livres_lus||[], fiches=so.fiches||[];
 const base = [['mecanique','🔧 Mécanique'],['physique','⚛ Physique'],['python','🐍 Python'],['cyber','🛡 Cyber'],['finance','💰 Finance'],['invest','📈 Investir'],['brevet','🎓 Brevet'],['nutrition','🥗 Nutrition']];
 const extra = Object.entries(s.livres_extra || {}).map(([k, v]) => [k, v.nom, 'lire_extra:']);
-const cat = base.concat(extra);
+const cat = base.concat(extra);['kahneman','🧠 Système 1/2'],['yampolskiy','🤖 IA Yampolskiy'],['spinoza','🌿 Spinoza'],['nietzsche','⚡ Nietzsche'],['freud','🛋️ Freud'],['bem','🔮 Daryl Bem'],['intuition','💡 Intuition'],['memoire','🏛️ Mémoire']
+  
 let h = '<b style="display:block;margin-top:6px;font-size:12px">📖 Bibliothèque (' + cat.length + ' livres) :</b><div class="row" style="max-height:170px;overflow-y:auto">';
 h += cat.map(([k, n, p]) => '<button class="btn ' + (lus.includes(k) ? '' : 'p') + '" style="min-height:28px;font-size:11px;padding:0 7px" onclick="postJSON(\'/api/soren/action\',{action:\'' + (p || 'lire_livre:') + k + '\'})">' + n + (lus.includes(k) ? ' ✅' : '') + '</button>').join('');
 
