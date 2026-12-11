@@ -12,7 +12,7 @@ class SorenColoc:
         self.confiance = 60.0
         self.complicite = 55.0
         self.sang_froid = 75.0
-        self.solde_usd = 1000.0
+        self.solde_usd = 4000.0
         self.solde_btc = 0.0
         self.prix_achat_btc = 0.0
         self.fauche = False
@@ -150,6 +150,20 @@ class SorenColoc:
         rsi = float(getattr(bitou, "rsi_btc", 50.0))
         if prix <= 0:
             return
+        jour_jeu = getattr(bitou.vie.p, "jour", 1)
+        if getattr(self, "_dernier_jour_trade_soren", 0) != jour_jeu and self.solde_usd >= 100.0:
+            self._dernier_jour_trade_soren = jour_jeu
+            lev = 10 if self.sang_froid >= 80 else 5
+            mise = round(self.solde_usd * 0.15, 2)
+            sens = "LONG" if rsi < 52 else "SHORT"
+            variation = ((prix - getattr(self, "_dernier_prix_soren", prix)) / prix) * (1 if sens == "LONG" else -1)
+            self._dernier_prix_soren = prix
+            pnl = round(max(-mise * 0.25, min(mise * 0.40, mise * variation * lev)), 2)
+            self.solde_usd = round(self.solde_usd + pnl, 2)
+            self.sang_froid = min(100.0, self.sang_froid + 1.5)
+            self.derniere_pensee = f"Trade quotidien {sens} x{lev} ({pnl:+.2f} $) : j'affine mes modèles !"
+            self.log_recit(f"⚡ Soren trade du jour ({sens} x{lev}, mise {mise:.0f} $) : {pnl:+.2f} $.")
+         
         if self.fauche:
             self.solde_usd = round(self.solde_usd + 12.0, 2)
             self.faveurs_soren += 1
