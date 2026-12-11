@@ -694,7 +694,8 @@ def enregistrer_api(app, get_bitou):
         return jsonify(etat())
     @app.route("/api/livres/acheter", methods=["POST"], endpoint="api3d_livres_acheter")
     def api3d_livres_acheter():
-        LIVRES_EXTRA = getattr(__import__("bitou"), "LIVRES_EXTRA", getattr(bitou := get_bitou(), "LIVRES_EXTRA", {}))
+        bitou = get_bitou()
+        LIVRES_EXTRA = getattr(__import__("bitou"), "LIVRES_EXTRA", getattr(bitou, "LIVRES_EXTRA", {}))
         if not LIVRES_EXTRA:
             try:
                 from livres_bitou import LIVRES_EXTRA
@@ -718,6 +719,7 @@ def enregistrer_api(app, get_bitou):
         bitou.xp += 10
         bitou.sauvegarder_memoire()
         return jsonify(etat())
+        
                        
         
         
