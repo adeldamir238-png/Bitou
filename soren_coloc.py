@@ -326,6 +326,11 @@ class SorenColoc:
             "pensee": self.derniere_pensee,
             "position_3d": self.position_3d,
             "recit": self.recit_absence,
+            "livres_lus": self.livres_lus,
+            "fiches": self.fiches_lecture,
+            "panne": self.appareil_en_panne,
+            "envie_bitou": self.envie_bitou,
+            
         }
 
     def parler_a_soren(self, bitou, message):
@@ -369,6 +374,16 @@ class SorenColoc:
             self.messages_en_attente.clear()
             self.confiance = min(100.0, self.confiance + (3.0 if questions else 0.5))
             self.log_recit(f"🧑‍💻 Soren (cycle 10m) : « {rep} »")
+
+    def importer_dict(self, d):
+        if not isinstance(d, dict):
+            return
+        for k in ["confiance", "complicite", "sang_froid", "solde_usd", "solde_btc", "fauche",
+                  "dette_bitou_vers_soren", "faveurs_soren", "proprete_habits", "livres_lus",
+                  "fiches_lecture", "appareil_en_panne", "conscience_nutrition", "recit_absence"]:
+            if k in d:
+                setattr(self, k, d[k])
+             
          
       
   
