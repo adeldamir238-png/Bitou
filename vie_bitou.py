@@ -300,7 +300,7 @@ def act_consommer(p, item_id):
 def act_fast_food(p):
   p.depenser(2, "fast-food")
   p.change("faim", -60, "Repas"); p.change("plaisir", 3, "Fast-food")
-  p.change("estomac", 40, "Fast-food"); p.change("equil_sucre_gras", 25, "Fast-food"). 
+  p.change("estomac", 40, "Fast-food"); p.change("equil_sucre_gras", 25, "Fast-food")
   p.change("equil_fruits_legumes", -10, "Fast-food")   
   p.change("sante", -1, "Fast-food"); p.change("immunite", -0.5, "Fast-food")
   p.change("forme", -0.4, "Fast-food")
