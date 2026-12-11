@@ -635,22 +635,23 @@ function renderBiblio(s){
     ['kahneman','🧠 Système 1/2'],['yampolskiy','🤖 IA Yampolskiy'],['spinoza','🌿 Spinoza'],['nietzsche','⚡ Nietzsche'],
     ['freud','🛋️ Freud'],['bem','🔮 Daryl Bem'],['intuition','💡 Intuition'],['memoire','🏛️ Mémoire']
   ];
-  let h='<b style="display:block;margin-top:6px;font-size:12px">📖 Bibliothèque Gratuite (16 livres) :</b><div class="row">';
+  let h='<b style="display:block;margin-top:6px;font-size:12px">📖 Bibliothèque — Essentiels (16 livres gratuits) :</b><div class="row">';
   h+=cat.map(([k,n])=>'<button class="btn '+(lus.includes(k)?'':'p')+'" style="min-height:28px;font-size:11px;padding:0 7px" onclick="postJSON(\'/api/soren/action\',{action:\'lire_livre:'+k+'\'})">'+n+(lus.includes(k)?' ✅':'')+'</button>').join('');
   h+='</div>';
   if(so.panne) h+='<div class="row"><button class="btn p" onclick="postJSON(\'/api/soren/action\',{action:\'reparer_appareil\'})">🔧 Réparer '+so.panne+'</button></div>';
   if(fiches.length) h+='<div style="font-size:11px;margin-top:4px;color:var(--mut)"><b>🗂️ Fiches mémorisées :</b> '+fiches.map(f=>f.titre+' ('+f.lecon+')').join(' · ')+'</div>';
   const keys=Object.keys(extra);
   if(keys.length){
-    h+='<b style="display:block;margin-top:8px;font-size:12px">📚 Librairie Avancée ('+acquis.length+'/'+keys.length+' acquis) :</b><div style="max-height:150px;overflow-y:auto;margin-top:4px">';
+    h+='<b style="display:block;margin-top:8px;font-size:12px">📚 Collection Complète ('+acquis.length+'/'+keys.length+' lus gratuitement) :</b><div style="max-height:150px;overflow-y:auto;margin-top:4px">';
     h+=keys.map(k=>{
       const it=extra[k], ok=acquis.includes(k);
-      return '<div style="font-size:11px;padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px"><span><b>'+it.nom+'</b>'+(ok?'<br><i style="color:var(--ac)">'+it.regle+'</i>':'')+'</span>'+(ok?'<span>✅</span>':'<button class="btn" style="min-height:26px;font-size:10px;padding:0 7px;white-space:nowrap" onclick="postJSON(\'/api/livres/acheter\',{id:\''+k+'\'})">'+it.cout+'$</button>')+'</div>';
+      return '<div style="font-size:11px;padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px"><span><b>'+it.nom+'</b>'+(ok?'<br><i style="color:var(--ac)">'+it.regle+'</i>':'')+'</span>'+(ok?'<span>✅</span>':'<button class="btn p" style="min-height:26px;font-size:10px;padding:0 7px;white-space:nowrap" onclick="postJSON(\'/api/livres/acheter\',{id:\''+k+'\'})">📖 Lire</button>')+'</div>';
     }).join('');
     h+='</div>';
   }
   return h;
 }
+  
   
   
   
