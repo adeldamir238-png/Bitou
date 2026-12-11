@@ -249,6 +249,15 @@ class SorenColoc:
                 "invest": ("L'Investisseur Intelligent", "Acheter sur repli fort avec marge de sécurité.", "sang_froid", 12),
                 "brevet": ("Annales du Brevet Tout-en-un", "Méthodologie Maths, Français et Histoire-Géo.", "brevet", 8),
                 "nutrition": ("Bien manger et garder la forme", "Équilibre glucides/protéines et conscience alimentaire.", "nutrition", 25),
+                "kahneman": ("Système 1 / Système 2 (Kahneman)", "Freiner l'impulsion rapide (S1) par l'analyse lente (S2).", "sang_froid", 15),
+                "yampolskiy": ("Sécurité & Contrôle de l'IA (Yampolskiy)", "Alignement, imprévisibilité et garde-fous des agents IA.", "complicite", 15),
+                "spinoza": ("L'Éthique (Spinoza)", "Maîtriser ses affects par la raison et cultiver la joie active.", "mental", 15),
+                "nietzsche": ("Ainsi parlait Zarathoustra (Nietzsche)", "Dépasser les épreuves et affirmer sa propre volonté.", "mental", 15),
+                "freud": ("L'Interprétation du rêve (Freud)", "Décoder l'inconscient et les mécanismes psychiques.", "brevet", 4),
+                "bem": ("Feeling the Future (Daryl Bem)", "Protocole expérimental, intuition et esprit critique.", "sang_froid", 8),
+                "intuition": ("L'Intelligence de l'intuition", "Décider vite grâce aux heuristiques et à l'expérience.", "sang_froid", 10),
+                "memoire": ("L'Art de la Mémoire (Palais Mental)", "Associations visuelles et répétition espacée.", "brevet", 6),
+                
             }
             cle = action.split(":", 1)[1]
             if cle not in livres:
