@@ -28,6 +28,12 @@ STATS = {
     
     "argent": (0, 9999, 10, "Argent"), "dettes": (0, 9999, 0, "Argent"),
     "confort": (0, 100, 50, "Cadre de vie"), "ecrans": (0, 100, 30, "Cadre de vie"),
+    "estomac": (0, 100, 30, "Corps"),
+    "besoin_wc": (0, 100, 10, "Corps"),
+    "equil_sucre_gras": (0, 100, 30, "Equilibre"),
+    "equil_fruits_legumes": (0, 100, 60, "Equilibre"),
+    "equil_proteines": (0, 100, 60, "Equilibre"),
+    "equil_eau": (0, 100, 60, "Equilibre"),
 }
 
 STATUTS = ["malade", "blesse", "burnout", "deprime", "harcele"]
@@ -271,6 +277,8 @@ def act_se_laver(p):
 def act_manger_sain(p):
   p.depenser(3, "repas equilibre")
   p.change("faim", -55, "Repas"); p.change("sante", 1.5, "Repas equilibre")
+  p.change("estomac", 25, "Repas"); p.change("equil_fruits_legumes", 25, "Repas équilibré")
+  p.change("equil_proteines", 20, "Repas équilibré"); p.change("equil_sucre_gras", -5, "Repas équilibré")   
   p.change("immunite", 1.5, "Repas equilibre"); p.change("energie", 6, "Repas")
   p.change("forme", 0.3, "Repas equilibre")
   return "Tu manges equilibre."
@@ -292,6 +300,8 @@ def act_consommer(p, item_id):
 def act_fast_food(p):
   p.depenser(2, "fast-food")
   p.change("faim", -60, "Repas"); p.change("plaisir", 3, "Fast-food")
+  p.change("estomac", 40, "Fast-food"); p.change("equil_sucre_gras", 25, "Fast-food"). 
+  p.change("equil_fruits_legumes", -10, "Fast-food")   
   p.change("sante", -1, "Fast-food"); p.change("immunite", -0.5, "Fast-food")
   p.change("forme", -0.4, "Fast-food")
   return "Tu manges un fast-food."
@@ -464,6 +474,12 @@ REGLES = [
     R("social_comp", lambda p: haut(p.v("social"), 20), "Aisance sociale", amis=0.5, reputation=0.3),
     R("physique_comp", lambda p: haut(p.v("physique"), 20), "Physique solide", forme=0.4, confiance=0.3),
     R("manuel_comp", lambda p: haut(p.v("manuel"), 20), "Habile de tes mains", argent=0.5),
+    R("estomac_plein", lambda p: haut(p.v("estomac"), 75), "Estomac trop plein", sante=-2, energie=-4, mental=-1, plaisir=-1),
+    R("besoin_wc", lambda p: haut(p.v("besoin_wc"), 70), "Envie pressante", stress=2, mental=-1.5, motivation=-1),
+    R("carence_sucre_gras", lambda p: haut(p.v("equil_sucre_gras"), 75), "Trop de sucre et de gras", immunite=-1, forme=-0.5, energie=-2),
+    R("carence_fruits", lambda p: bas(p.v("equil_fruits_legumes"), 30), "Carence en fruits et légumes", immunite=-2, energie=-2, sante=-0.8),
+    R("carence_proteines", lambda p: bas(p.v("equil_proteines"), 30), "Manque de protéines", forme=-1, energie=-3),
+    R("carence_eau", lambda p: bas(p.v("equil_eau"), 30), "Manque d'eau", energie=-3, mental=-1, sante=-0.8),
 ]
 
 
@@ -475,7 +491,7 @@ def appliquer_regles(p):
       actives.append((r.id, f))
       lot.extend((stat, d * f * (BONUS if d > 0 else 1.0), r.cause) for stat, d in r.effets.items())
   p.change_lot(lot)
-  return actives
+
 
 
 # --- EVENEMENTS ALEATOIRES ---
@@ -676,6 +692,10 @@ class MoteurVie:
     p.fixe("sommeil", clamp(sommeil), "Qualite de la nuit")
     p.change("energie", 0.55 * p.s["sommeil"] * (0.4 + 0.6 * v("sante") / 100), "Nuit de sommeil", brut=True)
     p.change("faim", 20, "Appetit", brut=True)
+    p.change("estomac", -12, "Digestion", brut=True)
+    p.change("besoin_wc", 6, "Digestion", brut=True)
+    for k in ("equil_sucre_gras", "equil_fruits_legumes", "equil_proteines", "equil_eau"):
+        p.change(k, -8, "Équilibre", brut=True)
     p.change("soif", 30, "Chaleur et activite", brut=True)
     p.change("hygiene", -10, "Journee", brut=True)
     p.change("forme", -0.4, "Deconditionnement", brut=True)
