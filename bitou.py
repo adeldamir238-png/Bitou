@@ -980,7 +980,11 @@ def route_agenda_offre(offre):
     else:
         bitou.agenda.dernier_bilan = "⚠️ Cash insuffisant pour cette option."
     return redirect("/#tab-vie")
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
+@app.route("/")
+def racine_3d():
+    
 @app.route("/")
 def racine_3d():
     bitou.vie.verifier_nouveau_jour(bitou)
