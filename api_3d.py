@@ -718,7 +718,28 @@ def enregistrer_api(app, get_bitou):
         bitou.sauvegarder_memoire()
         return jsonify(etat())
 
-        
+    @app.route("/api/bitou/parler", methods=["POST"], endpoint="api3d_bitou_parler")
+    def api3d_bitou_parler():
+        b = get_bitou()
+        txt = str(corps().get("message", "")).strip()[:200]
+        if not txt:
+            return jsonify({"erreur": "Écris un mot à Bitou."}), 400
+        sys_msg = (
+            f"Tu es Bitou (Niv.{b.niveau}, {b.vie.p.age} ans, archétype {b.archetype}). "
+            f"Le joueur te parle : « {txt} ». Réponds-lui directement en 2 phrases simples."
+        )
+        rep = appeler_groq(sys_msg, [{"role": "user", "content": txt}])
+        if not rep:
+            from bitou import demander_ia
+            rep = demander_ia(sys_msg) or "Bien reçu ! Je reste motivé sur mes révisions et mes trades."
+        b.pensee = rep
+        if hasattr(b, "soren"):
+            b.soren.log_recit(f"🗣️ Toi → Bitou : « {txt} » | 🧡 Bitou : « {rep} »")
+        b.sauvegarder_memoire()
+        d = etat()
+        d["bitou_reponse"] = rep
+        return jsonify(d)
+            
                        
         
         
