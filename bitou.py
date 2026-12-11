@@ -982,8 +982,8 @@ def route_agenda_offre(offre):
     return redirect("/#tab-vie")
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
-@app.route("/")
-def racine_3d():
+
+
     
 @app.route("/")
 def racine_3d():
