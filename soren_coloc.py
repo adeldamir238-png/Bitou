@@ -281,6 +281,9 @@ class SorenColoc:
             elif bonus_type == "nutrition":
                 self.conscience_nutrition = min(100.0, self.conscience_nutrition + val)
                 p.s["forme"] = min(100.0, p.s.get("forme", 50.0) + 10.0)
+            elif bonus_type == "mental":
+             p.s["mental"] = min(100.0, p.s.get("mental", 70.0) + val)
+                                 
             bitou.xp += 10
             self.log_recit(f"📖 Livre lu : « {titre} » (fiche ajoutée au carnet).")
             return True, f"Livre « {titre} » terminé ! Fiche mémorisée à vie."
