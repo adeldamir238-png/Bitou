@@ -637,7 +637,8 @@ function renderBiblio(s){
     ['kahneman','🧠 Système 1/2'],['yampolskiy','🤖 IA Yampolskiy'],['spinoza','🌿 Spinoza'],['nietzsche','⚡ Nietzsche'],
     ['freud','🛋️ Freud'],['bem','🔮 Daryl Bem'],['intuition','💡 Intuition'],['memoire','🏛️ Mémoire']
   ];
-  let h='<b style="display:block;margin-top:6px;font-size:12px">📖 Bibliothèque — Essentiels (16 livres gratuits) :</b><div class="row">';
+  let h=(so.recit&&so.recit.length?'<div style="background:#10b98122;border:1px solid #10b981;padding:5px 8px;border-radius:8px;font-size:11px;margin:4px 0">📜 '+so.recit[0]+'</div>':'')+'<b style="display:block;margin-top:6px;font-size:12px">📖 Bibliothèque — Essentiels (16 livres gratuits) :</b><div class="row">';
+  
   if(so.recit&&so.recit.length) h='<div style="background:#10b98122;border:1px solid #10b981;padding:5px 8px;border-radius:8px;font-size:11px;margin:4px 0">'+so.recit[0]+'</div>'+h;
 
   h+=cat.map(([k,n])=>'<button class="btn '+(lus.includes(k)?'':'p')+'" style="min-height:28px;font-size:11px;padding:0 7px" onclick="postJSON(\'/api/soren/action\',{action:\'lire_livre:'+k+'\'})">'+n+(lus.includes(k)?' ✅':'')+'</button>').join('');
