@@ -645,7 +645,8 @@ function renderBiblio(s){
     h+='<b style="display:block;margin-top:8px;font-size:12px">📚 Collection Complète ('+acquis.length+'/'+keys.length+' lus gratuitement) :</b><div style="max-height:150px;overflow-y:auto;margin-top:4px">';
     h+=keys.map(k=>{
       const it=extra[k], ok=acquis.includes(k);
-      return '<div style="font-size:11px;padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px"><span><b>'+it.nom+'</b>'+(ok?'<br><i style="color:var(--ac)">'+it.regle+'</i>':'')+'</span>'+(ok?'<span>✅</span>':'<button class="btn p" style="min-height:26px;font-size:10px;padding:0 7px;white-space:nowrap" onclick="lireExtra(this.dataset.id)" data-id="'+k+'">📖 Lire</button>
+      return `<div style="font-size:11px;padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px"><span><b>${it.nom}</b>${ok?'<br><i style="color:var(--ac)">'+it.regle+'</i>':''}</span>${ok?'<span>✅</span>':'<button class="btn p" style="min-height:26px;font-size:10px;padding:0 7px;white-space:nowrap" onclick="lireExtra(this.dataset.id)" data-id="'+k+'">📖 Lire</button>'}</div>`;
+      
                                                                                                                                                                                                                                                                 
       
     }).join('');
