@@ -363,13 +363,13 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                     self.regles_apprises = str(raw_regles)
         except Exception:
             pass
-      if self.solde_usd <= 1000.0 and self.solde_btc == 0:
-          self.solde_usd = 4000.0
-      if not hasattr(self, "soren"):
-          from soren_coloc import SorenColoc
-          self.soren = SorenColoc()
-      if self.soren.solde_usd <= 1000.0 and self.soren.solde_btc == 0:
-          self.soren.solde_usd = 4000.0
+        if self.solde_usd <= 1000.0 and self.solde_btc == 0:
+            self.solde_usd = 4000.0
+        if not hasattr(self, "soren"):
+            from soren_coloc import SorenColoc
+            self.soren = SorenColoc()
+        if self.soren.solde_usd <= 1000.0 and self.soren.solde_btc == 0:
+            self.soren.solde_usd = 4000.0
          
     def sauvegarder_memoire(self):
             
