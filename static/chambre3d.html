@@ -625,7 +625,8 @@ window.agRetirer=index=>postJSON('/api/agenda/retirer',{index});
 window.agJouer=()=>postJSON('/api/agenda/jouer');
 window.ansBrevet=choix=>postJSON('/api/veille/brevet',{choix});
 window.sendVeille=(url,id)=>{const el=document.getElementById(id);if(el&&el.value.trim())postJSON(url,{texte:el.value});};
-
+window.lireExtra=id=>postJSON('/api/3d/lire_livre',{id});
+  
 function renderBiblio(s){
   const so=s.soren||{}, lus=so.livres_lus||[], fiches=so.fiches||[];
   const extra=s.livres_extra||{}, acquis=s.livres_acquis||[];
