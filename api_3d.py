@@ -453,7 +453,7 @@ def enregistrer_api(app, get_bitou):
                     return jsonify({"erreur": "Livre déjà lu (fiche mémorisée) !"}), 400
                 bitou.livres_acquis.append(lid)
                 if hasattr(bitou, "regles_apprises"):
-                bitou.regles_apprises.append(lv["regle"])
+                    bitou.regles_apprises.append(lv["regle"])
                 bitou.soren.fiches_lecture.append({"theme": lid, "titre": lv["nom"], "lecon": lv["regle"]})
                 bitou.soren.log_recit(f"📖 Livre lu gratuitement : « {lv['nom']} » (+10 XP).")
                 bitou.xp += 10
