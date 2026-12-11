@@ -304,7 +304,8 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
         return True
 
     def levier_max(self):
-        return 10 if self.niveau >= 15 else (5 if self.niveau >= 7 else 2)
+        return 10 if self.niveau >= 5 else 5
+         
 
     def charger_memoire(self):
         if not SUPABASE_URL or not SUPABASE_KEY:
@@ -362,7 +363,14 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                     self.regles_apprises = str(raw_regles)
         except Exception:
             pass
-
+     if self.solde_usd <= 1000.0 and self.solde_btc == 0:
+         self.solde_usd = 4000.0
+     if not hasattr(self, "soren"):
+         from soren_coloc import SorenColoc
+         self.soren = SorenColoc()
+     if self.soren.solde_usd <= 1000.0 and self.soren.solde_btc == 0:
+         self.soren.solde_usd = 4000.0
+         
     def sauvegarder_memoire(self):
             
 
@@ -642,6 +650,19 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                 try:
                     self.dernier_tick = maintenant
                     self.reflechir(self.lire_marche())
+             jour_jeu = getattr(self.vie.p, "jour", 1)
+             if getattr(self, "_dernier_jour_trade", 0) != jour_jeu and self.prix_btc > 0:
+                 self._dernier_jour_trade = jour_jeu
+                 if self.position_levier:
+                     self.executer_ordre("fermer_levier")
+                 elif self.solde_usd >= 50.0:
+                     sens = "ouvrir_long" if self.rsi_btc < 52 else "ouvrir_short"
+                     self.executer_ordre(sens)
+                 sk = "technique" if jour_jeu % 2 == 1 else "risque"
+                 self.skills[sk]["xp"] += 15
+                 self.xp += 10
+                 self.enregistrer_lecon(f"Jour {jour_jeu} : trade levier x{self.levier_max()} (RSI {self.rsi_btc:.0f}) -> +15 XP {sk}.")
+                 
                 finally:
                     self.verrou.release()
 bitou = Bitou()
