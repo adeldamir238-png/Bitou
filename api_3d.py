@@ -712,5 +712,26 @@ def enregistrer_api(app, get_bitou):
         if hasattr(b, "sauvegarder_memoire"):
             b.sauvegarder_memoire()
         return jsonify(etat())
-
+    @app.route("/api/livres/acheter", methods=["POST"], endpoint="api3d_livres_acheter")
+    def api3d_livres_acheter():
+        from livres_bitou import LIVRES_EXTRA
+        bitou = get_bitou()
+        lid = str(corps().get("id", "")).strip()
+        if lid not in LIVRES_EXTRA:
+            return jsonify({"erreur": "Livre introuvable."}), 400
+        if not hasattr(bitou, "livres_acquis"):
+            bitou.livres_acquis = []
+        if lid in bitou.livres_acquis:
+            return jsonify({"erreur": "Livre déjà acquis !"}), 400
+        info = LIVRES_EXTRA[lid]
+        if bitou.solde_usd < info["cout"]:
+            return jsonify({"erreur": f"Pas assez de cash ({info['cout']}$ requis)."}), 400
+        bitou.solde_usd = round(bitou.solde_usd - info["cout"], 2)
+        bitou.livres_acquis.append(lid)
+        if hasattr(bitou, "regles_apprises"):
+            bitou.regles_apprises.append(info["regle"])
+        bitou.xp += 15
+        bitou.sauvegarder_memoire()
+        return jsonify(etat())
+        
         
