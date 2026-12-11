@@ -693,16 +693,12 @@ def enregistrer_api(app, get_bitou):
         if hasattr(b, "sauvegarder_memoire"):
             b.sauvegarder_memoire()
         return jsonify(etat())
-    @app.route("/api/3d/lire_livre", methods=["POST"], endpoint="api3d_lire_livre")
+    
         
+    @app.route("/api/3d/lire_livre", methods=["POST"], endpoint="api3d_lire_livre")
     def api3d_livres_acheter():
         bitou = get_bitou()
-        LIVRES_EXTRA = getattr(__import__("bitou"), "LIVRES_EXTRA", getattr(bitou, "LIVRES_EXTRA", {}))
-        if not LIVRES_EXTRA:
-            try:
-                from livres_bitou import LIVRES_EXTRA
-            except Exception:
-                LIVRES_EXTRA = {}
+        from livres_bitou import LIVRES_EXTRA
         if not hasattr(bitou, "soren"):
             bitou.soren = SorenColoc()
         lid = str(corps().get("id", "")).strip()
@@ -710,19 +706,18 @@ def enregistrer_api(app, get_bitou):
             return jsonify({"erreur": "Livre introuvable."}), 400
         if not hasattr(bitou, "livres_acquis"):
             bitou.livres_acquis = []
-        if lid in bitou.livres_acquis:
-            return jsonify({"erreur": "Tu as déjà lu ce livre (fiche mémorisée) !"}), 400
         info = LIVRES_EXTRA[lid]
-        if hasattr(bitou, "enregistrer_lecon"):
-            bitou.enregistrer_lecon(f"Livre [{info['nom']}] : {info['regle']}")
-
-                    
-            bitou.regles_apprises.append(info["regle"])
-        bitou.soren.fiches_lecture.append({"theme": lid, "titre": info["nom"], "lecon": info["regle"]})
-        bitou.soren.log_recit(f"📖 Livre lu gratuitement : « {info['nom']} » (fiche enregistrée).")
-        bitou.xp += 10
+        nouveau = lid not in bitou.livres_acquis
+        if nouveau:
+            bitou.livres_acquis.append(lid)
+            if hasattr(bitou, "enregistrer_lecon"):
+                bitou.enregistrer_lecon(f"Livre [{info['nom']}] : {info['regle']}")
+            bitou.soren.fiches_lecture.append({"theme": lid, "titre": info["nom"], "lecon": info["regle"]})
+            bitou.xp += 10
+        bitou.soren.log_recit(f"📖 {'Livre lu' if nouveau else 'Relecture'} : « {info['nom']} ».")
         bitou.sauvegarder_memoire()
         return jsonify(etat())
+
         
                        
         
