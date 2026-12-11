@@ -715,24 +715,30 @@ def enregistrer_api(app, get_bitou):
         return jsonify(etat())
     @app.route("/api/livres/acheter", methods=["POST"], endpoint="api3d_livres_acheter")
     def api3d_livres_acheter():
-        from livres_bitou import LIVRES_EXTRA
-        bitou = get_bitou()
+        LIVRES_EXTRA = getattr(__import__("bitou"), "LIVRES_EXTRA", getattr(bitou := get_bitou(), "LIVRES_EXTRA", {}))
+        if not LIVRES_EXTRA:
+            try:
+                from livres_bitou import LIVRES_EXTRA
+            except Exception:
+                LIVRES_EXTRA = {}
+        if not hasattr(bitou, "soren"):
+            bitou.soren = SorenColoc()
         lid = str(corps().get("id", "")).strip()
         if lid not in LIVRES_EXTRA:
             return jsonify({"erreur": "Livre introuvable."}), 400
         if not hasattr(bitou, "livres_acquis"):
             bitou.livres_acquis = []
         if lid in bitou.livres_acquis:
-            return jsonify({"erreur": "Livre déjà acquis !"}), 400
+            return jsonify({"erreur": "Tu as déjà lu ce livre (fiche mémorisée) !"}), 400
         info = LIVRES_EXTRA[lid]
-        if bitou.solde_usd < info["cout"]:
-            return jsonify({"erreur": f"Pas assez de cash ({info['cout']}$ requis)."}), 400
-        bitou.solde_usd = round(bitou.solde_usd - info["cout"], 2)
         bitou.livres_acquis.append(lid)
         if hasattr(bitou, "regles_apprises"):
             bitou.regles_apprises.append(info["regle"])
-        bitou.xp += 15
+        bitou.soren.fiches_lecture.append({"theme": lid, "titre": info["nom"], "lecon": info["regle"]})
+        bitou.soren.log_recit(f"📖 Livre lu gratuitement : « {info['nom']} » (fiche enregistrée).")
+        bitou.xp += 10
         bitou.sauvegarder_memoire()
         return jsonify(etat())
+                       
         
         
