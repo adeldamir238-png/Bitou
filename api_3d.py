@@ -436,57 +436,36 @@ def enregistrer_api(app, get_bitou):
     def api3d_vet_laver():
         res = vetements_bitou.lancer_machine_laver(get_bitou())
         return (jsonify(res), 400) if "erreur" in res else jsonify(etat())
-
     @app.route("/api/soren/action", methods=["POST"], endpoint="api3d_soren_action")
     def api3d_soren_action():
         bitou = get_bitou()
         if not hasattr(bitou, "soren"):
             bitou.soren = SorenColoc()
         act = corps().get("action", "")
-        if act.startswith("lire_livre:"):
+        if act.startswith(("lire_livre:", "lire_extra:")):
             lid = act.split(":", 1)[1]
             from livres_bitou import LIVRES_EXTRA
             if lid in LIVRES_EXTRA:
                 lv = LIVRES_EXTRA[lid]
-                if not hasattr(bitou.soren, "livres_lus"):
-                    bitou.soren.livres_lus = []
-                if lid not in bitou.soren.livres_lus:
-                    bitou.soren.livres_lus.append(lid)
-                if not hasattr(bitou.soren, "fiches"):
-                    bitou.soren.fiches = []
-                bitou.soren.fiches.append({"titre": lv["nom"], "lecon": lv["regle"]})
+                if not hasattr(bitou, "livres_acquis"):
+                    bitou.livres_acquis = []
+                if lid in bitou.livres_acquis:
+                    return jsonify({"erreur": "Livre déjà lu (fiche mémorisée) !"}), 400
+                bitou.livres_acquis.append(lid)
+                if hasattr(bitou, "regles_apprises"):
+                    bitou.regles_apprises.append(lv["regle"])
+                bitou.soren.fiches_lecture.append({"theme": lid, "titre": lv["nom"], "lecon": lv["regle"]})
+                bitou.soren.log_recit(f"📖 Livre lu gratuitement : « {lv['nom']} » (+10 XP).")
                 bitou.xp += 10
-                if hasattr(bitou, "sauvegarder_memoire"):
-                    bitou.sauvegarder_memoire()
-                return jsonify(etat())
-                
-        if act.startswith("lire_extra:"):
-                   
-            kid = act.split(":", 1)[1]
-            from livres_bitou import LIVRES_EXTRA
-            lv = LIVRES_EXTRA.get(kid)
-            if not lv:
-                return jsonify({"erreur": "Livre introuvable"}), 400
-            if not hasattr(bitou.soren, "livres_lus"):
-                bitou.soren.livres_lus = []
-            if kid not in bitou.soren.livres_lus:
-                bitou.soren.livres_lus.append(kid)
-            if not hasattr(bitou.soren, "fiches"):
-                bitou.soren.fiches = []
-            bitou.soren.fiches.insert(0, {"titre": lv["nom"], "lecon": lv["regle"]})
-            bitou.soren.fiches = bitou.soren.fiches[:15]
-            bitou.xp += 8
-            if hasattr(bitou.soren, "log_recit"):
-                bitou.soren.log_recit(f"📖 Lecture : {lv['nom']} (+8 XP)")
-            if hasattr(bitou, "sauvegarder_memoire"):
                 bitou.sauvegarder_memoire()
-            return jsonify(etat())
-   
+                return jsonify(etat())
 
         ok, msg = bitou.soren.action_interaction(bitou, act)
         if not ok:
             return jsonify({"erreur": msg}), 400
+        bitou.sauvegarder_memoire()
         return jsonify(etat())
+        
 
     def repondre_soren(msg):
         import re
