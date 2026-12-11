@@ -631,6 +631,8 @@ function renderBiblio(s){
   const so=s.soren||{}, lus=so.livres_lus||[], fiches=so.fiches||[];
   const extra=s.livres_extra||{}, acquis=s.livres_acquis||[];
   const cat=[
+  if(so.recit&&so.recit.length) h='<div style="background:#10b98122;border:1px solid #10b981;padding:5px 8px;border-radius:8px;font-size:11px;margin:4px 0">'+so.recit[0]+'</div>'+h;
+  
     ['mecanique','🔧 Mécanique'],['physique','⚛️ Physique'],['python','🐍 Python'],['cyber','🛡️ Cyber'],
     ['finance','💰 Finance'],['invest','📈 Investir'],['brevet','🎓 Brevet'],['nutrition','🥗 Nutrition'],
     ['kahneman','🧠 Système 1/2'],['yampolskiy','🤖 IA Yampolskiy'],['spinoza','🌿 Spinoza'],['nietzsche','⚡ Nietzsche'],
