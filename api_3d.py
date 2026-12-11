@@ -141,7 +141,7 @@ def enregistrer_api(app, get_bitou):
             
             "statuts": [k for k, j in p.statuts.items() if j > 0],
             "brevet": round(vie.score_brevet() + getattr(p, "brevet_bonus", 0.0), 1),
-            "livres_extra": __import__("livres_bitou").LIVRES_EXTRA,
+            
             
             
             "livres_acquis": getattr(bitou, "livres_acquis", []),
