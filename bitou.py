@@ -650,18 +650,18 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                 try:
                     self.dernier_tick = maintenant
                     self.reflechir(self.lire_marche())
-             jour_jeu = getattr(self.vie.p, "jour", 1)
-             if getattr(self, "_dernier_jour_trade", 0) != jour_jeu and self.prix_btc > 0:
-                 self._dernier_jour_trade = jour_jeu
-                 if self.position_levier:
-                     self.executer_ordre("fermer_levier")
-                 elif self.solde_usd >= 50.0:
-                     sens = "ouvrir_long" if self.rsi_btc < 52 else "ouvrir_short"
-                     self.executer_ordre(sens)
-                 sk = "technique" if jour_jeu % 2 == 1 else "risque"
-                 self.skills[sk]["xp"] += 15
-                 self.xp += 10
-                 self.enregistrer_lecon(f"Jour {jour_jeu} : trade levier x{self.levier_max()} (RSI {self.rsi_btc:.0f}) -> +15 XP {sk}.")
+                    jour_jeu = getattr(self.vie.p, "jour", 1)
+                    if getattr(self, "_dernier_jour_trade", 0) != jour_jeu and self.prix_btc > 0:
+                        self._dernier_jour_trade = jour_jeu
+                        if self.position_levier:
+                            self.executer_ordre("fermer_levier")
+                        elif self.solde_usd >= 50.0:
+                            sens = "ouvrir_long" if self.rsi_btc < 52 else "ouvrir_short"
+                            self.executer_ordre(sens)
+                        sk = "technique" if jour_jeu % 2 == 1 else "risque"
+                        self.skills[sk]["xp"] += 15
+                        self.xp += 10
+                        self.enregistrer_lecon(f"Jour {jour_jeu} : trade levier x{self.levier_max()} (RSI {self.rsi_btc:.0f}) -> +15 XP {sk}.")
                  
                 finally:
                     self.verrou.release()
