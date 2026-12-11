@@ -141,7 +141,7 @@ class Bitou:
         self.niveau, self.xp, self.sante, self.satiete = 1, 0, 100, 80
         self.pensee = "Je m'éveille. La survie de tout ce système repose sur mes décisions."
         self.derniere_action = "Initialisation"
-        self.solde_usd, self.solde_btc, self.prix_moyen_achat = 1000.0, 0.0, 0.0
+        self.solde_usd, self.solde_btc, self.prix_moyen_achat = 4000.0, 0.0, 0.0
         self.position_levier = None
         self.prix_btc, self.rsi_btc, self.historique_prix, self.info_marche = 0.0, 50.0, [], "En attente..."
         self.regles_apprises = "Aucune règle apprise pour le moment. Observer avant d'agir."
@@ -160,7 +160,7 @@ class Bitou:
         self.reserve_banque = 500000.0
         self.biens_acquis = []
         self.livres_acquis = []
-        self.chronique_vie = ["Chapitre 0 (14 ans) : Bitou démarre son aventure avec 1 000 $."]
+        self.chronique_vie = ["Chapitre 0 (14 ans) : Bitou démarre son aventure avec 4 000 $."]
         self.pari_actif = None
         self.archetype = "audacieux"
         self.derniere_analyse_pro = "Aucune analyse commandée pour le moment."
@@ -170,7 +170,7 @@ class Bitou:
         self.dernier_choix_histoire = "Bitou découvre la vie dans sa chambre d'ado."
         self.trades_gagnes, self.trades_totaux = 0, 0
         self.journal_actions = []
-        self.courbe_capital = [1000.0]
+        self.courbe_capital = [4000.0]
         self.info_mentor = ""
         self.scolaire = ParcoursScolaire()
         
