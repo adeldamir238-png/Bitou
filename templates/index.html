@@ -252,7 +252,8 @@
       <div class="card">
         <h3>🎓 Enseigner au Mentor IA ({{ bitou.mentor_compteur }}/20 aujourd'hui)</h3>
         <p style="font-size:12px;color:#94a3b8;margin-top:0;">Envoie une règle de trading, d'économie ou de gestion du risque.</p>
-        <form method="POST" action="/mentor">
+        <form method="POST" action="/mentor"><button type="button" onclick="fetch('/forcer_cycle', {method:'POST'}).then(function(){ location.reload(); })" style="background:#f59e0b;color:#000;border:none;padding:8px 12px;border-radius:12px;font-weight:bold;box-shadow:0 4px 10px rgba(0,0,0,0.2);">⚡ Cycle JEPA</button>
+          
           <input type="text" name="info_mentor" placeholder="Ex: Ne jamais acheter le Bitcoin quand le RSI dépasse 75..." required />
           <button type="submit" style="width:100%;">📤 Transmettre la Règle (+6 XP)</button>
         </form>
