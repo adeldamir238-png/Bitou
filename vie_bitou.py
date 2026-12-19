@@ -5,6 +5,9 @@ from collections import namedtuple
 from carrieres_bitou import CARRIERES, verifier_eligibilite, generer_html_carrieres
 from vases import circuler
 from boutique_bitou import PRODUITS_SHOP
+import torch
+from jepa_bitou import BitouJEPA, extraire_vecteur_etat
+
 
 JOURS = 7
 
@@ -125,6 +128,9 @@ class Perso:
         self.journal = []
         self.bonus_etude = 0.0        # Ex: +0.05 quand la lampe est allumée
         self.place_classe = "milieu"  # "devant", "milieu", ou "fond"
+        self.cerveau = BitouJEPA(nb_actions=18)
+        self.optimizer = torch.optim.Adam(self.cerveau.parameters(), lr=0.005)
+        
 
     def v(self, stat):
         return self.s[stat]
@@ -987,3 +993,34 @@ class MoteurVie:
         f"<h4>📜 Lignée</h4>{liste_anc}</div>"
     )
     
+# --- CERVEAU JEPA ---
+LISTE_ACTIONS = list(ACTIONS.keys())
+
+def agir_avec_jepa(p, exploration=0.15):
+    """Simule les actions dans l'espace latent JEPA et choisit la plus harmonieuse."""
+    etat_t = extraire_vecteur_etat(p)
+    nb_act = len(LISTE_ACTIONS)
+
+    if p.rng.random() < exploration:
+        idx_choisi = p.rng.randrange(nb_act)
+    else:
+        meilleur_score = -1.0
+        idx_choisi = 0
+        for i in range(nb_act):
+            action_vec = torch.zeros(nb_act)
+            action_vec[i] = 1.0
+            _, score = p.cerveau.simuler_action(etat_t, action_vec)
+            if score > meilleur_score:
+                meilleur_score = score
+                idx_choisi = i
+
+    nom_action = LISTE_ACTIONS[idx_choisi]
+    message = ACTIONS[nom_action](p)
+    circuler(p)
+
+    etat_t1 = extraire_vecteur_etat(p)
+    action_vec = torch.zeros(nb_act)
+    action_vec[idx_choisi] = 1.0
+    p.cerveau.apprendre_transition(etat_t, action_vec, etat_t1, p.optimizer)
+
+    return nom_action, message
