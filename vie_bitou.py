@@ -229,7 +229,7 @@ class Perso:
 
     def ajouter_statut(self, nom, jours):
         self.statuts[nom] = max(self.statuts.get(nom, 0), jours)
-     def act_recolter_bois(p):
+    def act_recolter_bois(p):
     if p.v("energie") < 15:
         return "Trop fatigué pour chercher des matériaux."
     p.materiaux_bruts += 1
