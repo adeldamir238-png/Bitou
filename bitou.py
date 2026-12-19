@@ -731,10 +731,6 @@ def ping():
     return "OK", 200
 
 
-@app.route("/forcer_cycle", methods=["POST"])
-def forcer_cycle():
-    bitou.executer_cycle_si_pret(force=True)
-    return redirect("/?tab=accueil")
 
 
 @app.route("/mentor", methods=["POST"])
