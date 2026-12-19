@@ -42,7 +42,8 @@ def enregistrer_api(app, get_bitou):
     
     from vie_bitou import (ACTIONS, ACTIONS_META, JOURS_NOMS, choix_auto,
                            jour_semaine, saison)
-    MIN_JOUR_SEC = 28 * 60  # un jour de jeu = 28 min réelles
+    MIN_JOUR_SEC = 10 * 60  # 1 jour de jeu = 10 min réelles
+
     def jour_courant(vie):
         """Le jour à planifier (celui qui n’a pas encore été joué)."""
         p = vie.p
