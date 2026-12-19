@@ -282,10 +282,20 @@ const ROOMS=[
       const porte=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.08,24),mat('#94a3b8',{metalness:.6}));
       porte.rotation.x=Math.PI/2; porte.position.set(.45,.9,.9); g.add(porte);
       ball(.07,'#fbbf24',.45,.9,.96,g);
+      const blocs = state?.blocs_abri || [];
+      blocs.forEach(b => {
+        const col = b.mat === 'pierre' ? '#94a3b8' : '#b45309';
+        const tex = b.mat === 'pierre' ? 'tile' : 'wood';
+        box(0.8, 0.8, 0.8, col, b.x, b.y + 0.4, b.z, world, { map: makeTex(tex, col, '#00000022') });
+      });
+      
     }
   }
 ];
 let roomIdx=0;
+  window.loadRoom = loadRoom;
+  window.getRoomIdx = () => roomIdx;
+  
 function loadRoom(idx){
   roomIdx=(idx+ROOMS.length)%ROOMS.length;
   while(world.children.length) world.remove(world.children[0]);
@@ -680,6 +690,9 @@ function refresh(){
   }
   window.postJSON=async(u,b={})=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok){alert(d.erreur||'Erreur');return;}state=d;refresh();};
   window.renderPanel=renderPanel;
+  window.refresh = refresh;
+  window.setState = s => { state = s; };
+  
   window.dressSem=0; window.shopTab='food'; window.shopCat='C';
   
   
@@ -691,6 +704,20 @@ fetch('/api/etat').then(r=>r.json()).then(d=>{state=d;loadRoom(0);refresh();});
 <button onclick="ouvrirPortailScolaire()" style="position:fixed;top:145px;right:12px;z-index:9999;background:#2563eb;color:#fff;border:2px solid #93c5fd;padding:7px 11px;border-radius:12px;font-size:0.82rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);">
   🎓 Diplômes
 </button>
+  <button onclick="lancerCycleJepa()" style="position:fixed;top:188px;right:12px;z-index:9999;background:#f59e0b;color:#0f172a;border:2px solid #fef08a;padding:7px 11px;border-radius:12px;font-size:0.82rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);">
+  ⚡ Cycle JEPA
+</button>
+<script>
+async function lancerCycleJepa() {
+  await fetch('/forcer_cycle', { method: 'POST' });
+  const r = await fetch('/api/etat');
+  const d = await r.json();
+  if (window.setState) window.setState(d);
+  if (window.loadRoom) window.loadRoom(window.getRoomIdx());
+  if (window.refresh) window.refresh();
+}
+</script>
+
   
 <div id="modal-scolaire" style="display:none;position:fixed;inset:0;background:rgba(10,15,30,0.85);z-index:9999;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;color:#f8fafc;">
   <div style="background:#1e293b;border:2px solid #3b82f6;border-radius:18px;max-width:520px;width:100%;padding:20px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
