@@ -128,6 +128,9 @@ class Perso:
         self.bonus_etude = 0.0        # Ex: +0.05 quand la lampe est allumée
         self.place_classe = "milieu"  # "devant", "milieu", ou "fond"
         self.cerveau = BitouJEPA(nb_actions=18)
+        self.materiaux_bruts = 2
+        self.blocs_abri = []  # Liste de dicts: {"x": x, "y": y, "z": z, "mat": "bois"}
+        
         
         
 
