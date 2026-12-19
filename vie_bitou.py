@@ -241,24 +241,41 @@ def act_poser_bloc_abri(p):
     if getattr(p, "materiaux_bruts", 0) <= 0:
         return "Aucun matériau brut en stock pour construire."
     p.materiaux_bruts -= 1
-    # Bitou choisit une position libre autour de son campement dans le quartier (x: -2 à 2, z: -2 à 2)
+
+    # Niveau de savoir technique acquis (via lecture de manuels + vases intellect/manuel)
+    savoir_tech = (p.v("intellect") + p.v("manuel")) / 2.0
+
     occupes = {(b["x"], b["y"], b["z"]) for b in p.blocs_abri}
     candidats = [(x, 0.0, z) for x in (-1.6, -0.8, 0.0, 0.8, 1.6) for z in (-1.6, -0.8, 0.0, 0.8, 1.6) if (x, 0.0, z) not in occupes]
+
     if candidats:
         x, y, z = p.rng.choice(candidats)
+        forme = "bloc"
     else:
-        # Si la base est pleine, il empile en hauteur (mur / toit)
         base = p.rng.choice(p.blocs_abri)
         x, y, z = base["x"], round(base["y"] + 0.8, 1), base["z"]
-    mat = p.rng.choice(["bois", "pierre"])
-    p.blocs_abri.append({"x": x, "y": y, "z": z, "mat": mat})
-    # Loi physique naturelle : chaque bloc posé améliore l'isolation et le confort
-    gain_confort = min(6.0, 2.0 + len(p.blocs_abri) * 0.2)
-    p.change("confort", gain_confort, "Abri façonné")
-    p.change("stress", -2.5, "Sentiment de sécurité")
-    p.change("manuel", 0.8, "Construction"); p.change("sens", 1.0, "Chez-soi")
-    p.change("energie", -12, "Construction")
-    return f"🧱 Bitou pose un bloc de {mat} en ({x}, {y}, {z}) !"
+        # Si Bitou a lu de la mécanique/physique (savoir_tech >= 18), il sait poser des poutres et des toits !
+        if savoir_tech >= 25 and y >= 1.6:
+            forme = "toit"
+        elif savoir_tech >= 18:
+            forme = "pilier"
+        else:
+            forme = "bloc"
+
+    mat = p.rng.choice(["bois", "pierre", "metal"]) if savoir_tech >= 30 else p.rng.choice(["bois", "pierre"])
+    p.blocs_abri.append({"x": x, "y": y, "z": z, "mat": mat, "forme": forme})
+
+    # Bonus de confort et économie d'énergie grâce à la maîtrise mécanique
+    bonus_ing = 1.5 if forme in ("pilier", "toit") else 1.0
+    gain_confort = min(8.0, (2.0 + len(p.blocs_abri) * 0.2) * bonus_ing)
+    cout_energie = 8 if savoir_tech >= 20 else 12
+
+    p.change("confort", gain_confort, f"Construction ({forme})")
+    p.change("stress", -2.5 * bonus_ing, "Abri solide")
+    p.change("manuel", 0.9, "Ingénierie"); p.change("sens", 1.2, "Bâtisseur")
+    p.change("energie", -cout_energie, "Construction")
+    return f"🏗 Bitou assemble un(e) {forme} en {mat} en ({x}, {y}, {z}) !"
+
    
 
 # --- ACTIONS ---
