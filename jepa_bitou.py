@@ -25,7 +25,7 @@ def _sigmoid(x):
     return 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, x))))
 
 class BitouJEPA:
-    def __init__(self, nb_stats=len(STATS_OBSERVEES), nb_actions=18, dim_latente=12, lr=0.02):
+    def __init__(self, nb_stats=len(STATS_OBSERVEES), nb_actions=20, dim_latente=12, lr=0.02):
         self.nb_stats = nb_stats
         self.nb_actions = nb_actions
         self.dim_latente = dim_latente
