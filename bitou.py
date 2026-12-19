@@ -671,14 +671,19 @@ from api_3d import enregistrer_api
 enregistrer_api(app, lambda: bitou)
 
 
+from vie_bitou import agir_avec_jepa
+
 def boucle_autonome():
     while True:
         bitou.executer_cycle_si_pret()
+        nom_act, msg_vie = agir_avec_jepa(bitou.vie.p)
+        bitou.journal_actions.insert(0, f"[JEPA] {msg_vie}")
+        bitou.journal_actions = bitou.journal_actions[:12]
         if hasattr(bitou, "soren"):
             bitou.soren.traiter_cycle_ia(bitou)
-            bitou.sauvegarder_memoire()
-                            
+        bitou.sauvegarder_memoire()
         time.sleep(600)
+        
 
 
 threading.Thread(target=boucle_autonome, daemon=True).start()
