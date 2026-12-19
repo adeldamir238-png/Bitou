@@ -189,6 +189,8 @@ def enregistrer_api(app, get_bitou):
             
             "soren": bitou.soren.exporter_dict(),
             "boissons": (bitou.boissons if hasattr(bitou, "boissons") else setattr(bitou, "boissons", __import__("boissons_chaudes").BarBoissons()) or bitou.boissons).exporter_dict(),
+            "blocs_abri": list(getattr(p, "blocs_abri", [])),
+            "materiaux_bruts": int(getattr(p, "materiaux_bruts", 0)),
             
             
         }
