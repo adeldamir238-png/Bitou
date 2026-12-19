@@ -716,6 +716,11 @@ def enregistrer_api(app, get_bitou):
                 bitou.enregistrer_lecon(f"Livre [{info['nom']}] : {info['regle']}")
             bitou.soren.fiches_lecture.append({"theme": lid, "titre": info["nom"], "lecon": info["regle"]})
             bitou.xp += 10
+        if lid in ("archi_haussmann", "archi_acier", "archi_bois"):
+            bitou.vie.p.change("manuel", 6.0, "Lecture Architecture")
+            bitou.vie.p.change("intellect", 5.0, "Lecture Architecture")
+            bitou.vie.p.style_archi = lid
+        
         bitou.soren.log_recit(f"📖 {'Livre lu' if nouveau else 'Relecture'} : « {info['nom']} ».")
         bitou.sauvegarder_memoire()
         return jsonify(etat())
