@@ -138,9 +138,10 @@ function creerBonhomme(cHaut, cPantalon, lunettes){
   if(lunettes){ box(.32,.07,.05,'#1e293b',0,1.29,.23,g); }
   return g;
 }
-bit = creerBonhomme('#f97316','#1e3a8a',false);
-bit.position.set(-0.45,0,1.2);
-world.add(bit);
+const bitGrp = grp('bitou', -0.45, 0, 1.2, [-0.45, 1.9, 3.4], [-0.45, 1.1, 1.2], 1.8);
+bit = creerBonhomme('#f97316','#1e3a8a', false);
+bitGrp.add(bit);
+  
 const sorenGrp = grp('soren',0.45,0,1.2,[0.45,1.9,3.4],[0.45,1.1,1.2],1.8);
 sorenGrp.add(creerBonhomme('#10b981','#0f172a',true));
 window.sorenMesh = sorenGrp;
@@ -394,6 +395,15 @@ function fmtCD(sec){
 
 const PANELS={
   trading:s=>'<h2>💻 Bureau Trading</h2><p>Cash : <b>'+s.cash.toFixed(2)+' $</b> · BTC : <b>'+s.btc.toFixed(5)+'</b></p><div class="row"><a class="btn p" href="/dashboard?tab=trading" style="display:inline-flex;align-items:center;text-decoration:none">Terminal Trading</a></div>',
+  bitou: s=>{
+    const nb = (s.blocs_abri || []).length;
+    return '<h2>🦊 Bitou</h2>' +
+      '<p>Blocs d\'abri posés : <b>' + nb + '</b> · Matériaux : <b>' + (s.materiaux_bruts ?? 0) + '</b></p>' +
+      '<div style="display:flex;gap:5px;margin:6px 0"><input id="bitouMsg" placeholder="Parler à Bitou..." style="flex:1;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx)">' +
+      '<button class="btn p" onclick="sendBitou()">💬</button></div>' +
+      '<div id="bitouRep" style="font-size:13px;margin:4px 0"></div>';
+  },
+
   soren: s=>{
   const so = s.soren||{};
   return '<h2>🧑‍💻 '+ (so.nom||'Soren') +' (Colocataire)</h2>'+
