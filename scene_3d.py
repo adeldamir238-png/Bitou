@@ -14,7 +14,10 @@ def generer_html_scene_3d(bitou=None):
       <button type="button" onclick="setLieuIso('quartier')" id="btn-quartier" style="background:#0f172a;color:#cbd5e1;border:1px solid #334155;padding:6px 9px;border-radius:8px;font-size:11px;">🌳 Quartier</button>
       <button type="button" onclick="setLieuIso('college')" id="btn-college" style="background:#0f172a;color:#cbd5e1;border:1px solid #334155;padding:6px 9px;border-radius:8px;font-size:11px;">🏫 Collège</button>
     </div>
-    <button type="button" onclick="document.getElementById('modal-pc-os').style.display='block'" style="background:#10b981;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:bold;">🖥️ PC OS</button>
+    <button type="button" onclick="document.getElementById('modal-pc-os').style.display='block'" style="background:#10b981;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:bold;">🖥️ PC OS</button><form action="/forcer_cycle" method="POST" style="display:inline-block;margin:6px 0;">
+  <button type="submit" style="background:#f59e0b;color:#000;border:none;padding:8px 14px;border-radius:10px;font-weight:bold;">⚡ Faire réfléchir Bitou (JEPA)</button>
+</form>
+
   </div>
 
   <canvas id="canvas-iso-3d" style="width:100%;height:100%;display:block;"></canvas>
