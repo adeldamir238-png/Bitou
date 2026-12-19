@@ -715,7 +715,15 @@ def manifest():
         "theme_color": "#090d16",
         "icons": [{"src": "/icon.png", "sizes": "192x192", "type": "image/png"}],
     }
-
+@app.route("/forcer_cycle", methods=["POST"])
+def forcer_cycle():
+    bitou.executer_cycle_si_pret(force=True)
+    nom_act, msg_vie = agir_avec_jepa(bitou.vie.p)
+    bitou.journal_actions.insert(0, f"[JEPA] {msg_vie}")
+    bitou.journal_actions = bitou.journal_actions[:12]
+    bitou.sauvegarder_memoire()
+    return redirect("/?tab=accueil")
+    
 
 @app.route("/ping")
 def ping():
