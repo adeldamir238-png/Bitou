@@ -1,14 +1,12 @@
-"""Cerveau JEPA léger pour Bitou.
+"""Cerveau JEPA léger pour Bitou (100% Python pur, ultra-léger pour Render).
 
 Apprend à prédire l'évolution des vases communicants dans un espace abstrait
 pour permettre à Bitou de simuler ses choix avant d'agir.
 """
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
+import math
+import random
 from vases import bon
 
-# Liste ordonnée des vases observés par le cerveau
 STATS_OBSERVEES = [
     "sante", "energie", "immunite", "forme", "hygiene", "stress",
     "sommeil", "faim", "physique", "mental", "plaisir", "confiance",
@@ -17,71 +15,91 @@ STATS_OBSERVEES = [
 ]
 
 def extraire_vecteur_etat(p):
-    """Convertit l'état des vases de p en tenseur normalisé [0.0, 1.0]."""
-    valeurs = [bon(p, s) / 100.0 if s in p.s else 0.5 for s in STATS_OBSERVEES]
-    return torch.tensor(valeurs, dtype=torch.float32)
+    """Convertit l'état des vases de p en liste normalisée [0.0, 1.0]."""
+    return [bon(p, s) / 100.0 if s in p.s else 0.5 for s in STATS_OBSERVEES]
 
-class BitouJEPA(nn.Module):
-    def __init__(self, nb_stats=len(STATS_OBSERVEES), nb_actions=10, dim_latente=16):
-        super().__init__()
-        # 1. Encodeur de contexte : compresse les 24 vases en 16 concepts abstraits
-        self.encodeur_contexte = nn.Sequential(
-            nn.Linear(nb_stats, 32),
-            nn.LayerNorm(32),
-            nn.GELU(),
-            nn.Linear(32, dim_latente)
-        )
-        # 2. Encodeur cible (EMA - mis à jour doucement pour éviter l'effondrement)
-        self.encodeur_cible = nn.Sequential(
-            nn.Linear(nb_stats, 32),
-            nn.LayerNorm(32),
-            nn.GELU(),
-            nn.Linear(32, dim_latente)
-        )
-        self.encodeur_cible.load_state_dict(self.encodeur_contexte.state_dict())
-        for param in self.encodeur_cible.parameters():
-            param.requires_grad = False
+def _tanh(x):
+    return math.tanh(max(-20.0, min(20.0, x)))
+
+def _sigmoid(x):
+    return 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, x))))
+
+class BitouJEPA:
+    def __init__(self, nb_stats=len(STATS_OBSERVEES), nb_actions=18, dim_latente=12, lr=0.02):
+        self.nb_stats = nb_stats
+        self.nb_actions = nb_actions
+        self.dim_latente = dim_latente
+        self.lr = lr
+        rng = random.Random(42)
+
+        # 1. Encodeur de contexte (compresse les 24 vases en 12 concepts abstraits)
+        self.w_ctx = [[rng.uniform(-0.2, 0.2) for _ in range(nb_stats)] for _ in range(dim_latente)]
+        self.b_ctx = [0.0] * dim_latente
+
+        # 2. Encodeur cible (EMA - copie lente pour éviter l'effondrement)
+        self.w_cib = [ligne[:] for ligne in self.w_ctx]
+        self.b_cib = self.b_ctx[:]
 
         # 3. Prédicteur : imagine le futur état latent selon l'action choisie
-        self.predicteur = nn.Sequential(
-            nn.Linear(dim_latente + nb_actions, 32),
-            nn.GELU(),
-            nn.Linear(32, dim_latente)
-        )
-        # 4. Décodeur d'équilibre (évalue si l'état latent est harmonieux ou en crise)
-        self.evaluateur_harmonie = nn.Linear(dim_latente, 1)
+        entree_pred = dim_latente + nb_actions
+        self.w_pred = [[rng.uniform(-0.2, 0.2) for _ in range(entree_pred)] for _ in range(dim_latente)]
+        self.b_pred = [0.0] * dim_latente
 
-    def simuler_action(self, etat_actuel, action_one_hot):
+        # 4. Évaluateur d'harmonie (estime l'équilibre global depuis l'espace latent)
+        self.w_val = [rng.uniform(-0.2, 0.2) for _ in range(dim_latente)]
+        self.b_val = 0.0
+
+    def _encoder(self, etat, w, b):
+        return [_tanh(sum(w[i][j] * etat[j] for j in range(self.nb_stats)) + b[i]) for i in range(self.dim_latente)]
+
+    def _predire(self, z, idx_action):
+        entree = z + [1.0 if k == idx_action else 0.0 for k in range(self.nb_actions)]
+        return [_tanh(sum(self.w_pred[i][j] * entree[j] for j in range(len(entree))) + self.b_pred[i]) for i in range(self.dim_latente)]
+
+    def simuler_action(self, etat_actuel, idx_action):
         """Permet à Bitou d'imaginer les conséquences d'une action sans la faire."""
-        with torch.no_grad():
-            z_t = self.encodeur_contexte(etat_actuel)
-            z_futur_predit = self.predicteur(torch.cat([z_t, action_one_hot], dim=-1))
-            score_harmonie = torch.sigmoid(self.evaluateur_harmonie(z_futur_predit))
-        return z_futur_predit, score_harmonie.item()
+        z_t = self._encoder(etat_actuel, self.w_ctx, self.b_ctx)
+        z_futur = self._predire(z_t, idx_action)
+        score = _sigmoid(sum(self.w_val[i] * z_futur[i] for i in range(self.dim_latente)) + self.b_val)
+        return z_futur, score
 
-    def apprendre_transition(self, etat_t, action_one_hot, etat_t1, optimizer, tau=0.99):
+    def apprendre_transition(self, etat_t, idx_action, etat_t1, tau=0.98):
         """Entraîne JEPA après une journée réelle (avant/après circuler)."""
-        z_t = self.encodeur_contexte(etat_t)
-        z_pred = self.predicteur(torch.cat([z_t, action_one_hot], dim=-1))
+        z_t = self._encoder(etat_t, self.w_ctx, self.b_ctx)
+        z_pred = self._predire(z_t, idx_action)
+        z_cible = self._encoder(etat_t1, self.w_cib, self.b_cib)
 
-        with torch.no_grad():
-            z_cible = self.encodeur_cible(etat_t1)
+        # Mise à jour du prédicteur et de l'encodeur de contexte
+        entree = z_t + [1.0 if k == idx_action else 0.0 for k in range(self.nb_actions)]
+        perte_totale = 0.0
+        for i in range(self.dim_latente):
+            err = z_cible[i] - z_pred[i]
+            perte_totale += err * err
+            grad = err * (1.0 - z_pred[i] ** 2) * self.lr
+            self.b_pred[i] += grad
+            for j in range(len(entree)):
+                self.w_pred[i][j] += grad * entree[j]
+            # Rétropropagation vers l'encodeur de contexte
+            grad_ctx = grad * (1.0 - z_t[i] ** 2) * 0.5
+            self.b_ctx[i] += grad_ctx
+            for j in range(self.nb_stats):
+                self.w_ctx[i][j] += grad_ctx * etat_t[j]
 
-        # Perte JEPA (distance dans l'espace abstrait) + régularisation variance (anti-effondrement)
-        perte_prediction = F.smooth_l1_loss(z_pred, z_cible)
-        
-        # Score réel d'harmonie (moyenne des vases équilibrés, pénalité si un vase < 15)
-        harmonie_reelle = etat_t1.mean() - 0.5 * torch.relu(0.15 - etat_t1).sum()
-        perte_valeur = F.mse_loss(torch.sigmoid(self.evaluateur_harmonie(z_t)), harmonie_reelle.clamp(0, 1))
+        # Mise à jour de l'évaluateur d'harmonie (anti-suicide inclus)
+        moyenne = sum(etat_t1) / len(etat_t1)
+        penalite_crise = sum(max(0.0, 0.15 - v) for v in etat_t1) * 0.5
+        harmonie_reelle = max(0.0, min(1.0, moyenne - penalite_crise))
 
-        perte_totale = perte_prediction + perte_valeur
-        optimizer.zero_grad()
-        perte_totale.backward()
-        optimizer.step()
+        val_pred = _sigmoid(sum(self.w_val[i] * z_t[i] for i in range(self.dim_latente)) + self.b_val)
+        err_val = (harmonie_reelle - val_pred) * self.lr
+        self.b_val += err_val
+        for i in range(self.dim_latente):
+            self.w_val[i] += err_val * z_t[i]
 
-        # Mise à jour EMA de l'encodeur cible
-        with torch.no_grad():
-            for p_ctx, p_cib in zip(self.encodeur_contexte.parameters(), self.encodeur_cible.parameters()):
-                p_cib.data.mul_(tau).add_(p_ctx.data, alpha=1.0 - tau)
+        # Mise à jour lente EMA de l'encodeur cible
+        for i in range(self.dim_latente):
+            self.b_cib[i] = tau * self.b_cib[i] + (1.0 - tau) * self.b_ctx[i]
+            for j in range(self.nb_stats):
+                self.w_cib[i][j] = tau * self.w_cib[i][j] + (1.0 - tau) * self.w_ctx[i][j]
 
-        return perte_totale.item()
+        return perte_totale / self.dim_latente
