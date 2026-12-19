@@ -154,5 +154,12 @@ LIVRES_EXTRA = {
         "regle": "Lire des données dans l'ordre où elles sont rangées en mémoire est bien plus rapide que sauter d'un endroit à l'autre : le cache charge les voisines d'avance."},
     "low_assembleur": {"nom": "⚙️ Programmation bas niveau VI : le langage d'assemblage", "cout": 115,
         "regle": "Le processeur ne comprend que des instructions très simples, comme copier, additionner ou sauter : le compilateur traduit chaque ligne de ton code en plusieurs d'entre elles."},
+    "archi_haussmann": {"nom": "🏛 Architecture I : Paris Haussmann (Pierre & Zinc)", "cout": 110,
+     "regle": "La pierre de taille porte les charges lourdes en compression, tandis que le toit mansardé en zinc protège de la pluie et optimise le volume sous combles."},
+    "archi_acier": {"nom": "🗼 Architecture II : Structures métalliques (Eiffel & Acier)", "cout": 120,
+     "regle": "En triangulant les poutrelles d'acier (treillis), on obtient une structure rigide, légère et capable de monter haut tout en résistant au vent."},
+    "archi_bois": {"nom": "🌲 Architecture III : Construire en bois (Herzog & Charpente)", "cout": 95,
+     "regle": "L'ossature bois et les assemblages tenon-mortaise créent une enveloppe légère, isolante et rapide à monter sans fondations massives."},
+
 }
 
