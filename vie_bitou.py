@@ -127,9 +127,11 @@ class Perso:
         self.journal = []
         self.bonus_etude = 0.0        # Ex: +0.05 quand la lampe est allumée
         self.place_classe = "milieu"  # "devant", "milieu", ou "fond"
-        self.cerveau = BitouJEPA(nb_actions=18)
+        self.cerveau = BitouJEPA(nb_actions=20)
         self.materiaux_bruts = 2
         self.blocs_abri = []  # Liste de dicts: {"x": x, "y": y, "z": z, "mat": "bois"}
+        
+        
         
         
         
@@ -227,6 +229,37 @@ class Perso:
 
     def ajouter_statut(self, nom, jours):
         self.statuts[nom] = max(self.statuts.get(nom, 0), jours)
+     def act_recolter_bois(p):
+    if p.v("energie") < 15:
+        return "Trop fatigué pour chercher des matériaux."
+    p.materiaux_bruts += 1
+    p.change("energie", -10, "Récolte matériaux")
+    p.change("manuel", 0.6, "Bricolage"); p.change("forme", 0.5, "Récolte")
+    return f"🪵 Tu ramasses du bois et des pierres (Stock : {p.materiaux_bruts})."
+
+def act_poser_bloc_abri(p):
+    if getattr(p, "materiaux_bruts", 0) <= 0:
+        return "Aucun matériau brut en stock pour construire."
+    p.materiaux_bruts -= 1
+    # Bitou choisit une position libre autour de son campement dans le quartier (x: -2 à 2, z: -2 à 2)
+    occupes = {(b["x"], b["y"], b["z"]) for b in p.blocs_abri}
+    candidats = [(x, 0.0, z) for x in (-1.6, -0.8, 0.0, 0.8, 1.6) for z in (-1.6, -0.8, 0.0, 0.8, 1.6) if (x, 0.0, z) not in occupes]
+    if candidats:
+        x, y, z = p.rng.choice(candidats)
+    else:
+        # Si la base est pleine, il empile en hauteur (mur / toit)
+        base = p.rng.choice(p.blocs_abri)
+        x, y, z = base["x"], round(base["y"] + 0.8, 1), base["z"]
+    mat = p.rng.choice(["bois", "pierre"])
+    p.blocs_abri.append({"x": x, "y": y, "z": z, "mat": mat})
+    # Loi physique naturelle : chaque bloc posé améliore l'isolation et le confort
+    gain_confort = min(6.0, 2.0 + len(p.blocs_abri) * 0.2)
+    p.change("confort", gain_confort, "Abri façonné")
+    p.change("stress", -2.5, "Sentiment de sécurité")
+    p.change("manuel", 0.8, "Construction"); p.change("sens", 1.0, "Chez-soi")
+    p.change("energie", -12, "Construction")
+    return f"🧱 Bitou pose un bloc de {mat} en ({x}, {y}, {z}) !"
+   
 
 # --- ACTIONS ---
 def act_etudier(p):
@@ -423,6 +456,9 @@ ACTIONS = {
     "boulot_voisine": act_boulot_voisine,
     "boulot_jardin": act_boulot_jardin,
     "boulot_cours": act_boulot_cours,
+    "recolter_bois": act_recolter_bois,
+    "poser_bloc_abri": act_poser_bloc_abri,
+    
 
 }
 
