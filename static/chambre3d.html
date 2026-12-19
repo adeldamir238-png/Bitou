@@ -619,6 +619,13 @@ function renderPanel(){if(!open||!state)return;const html=(PANELS[open]||(()=>''
 function updateLampVisual(){if(!window.bitouLamp||!state)return;const on=!!state.objets_chambre?.utilises?.lampe;window.bitouLamp.light.intensity=on?1.5:0;window.bitouLamp.mesh.material.emissiveIntensity=on?0.95:0;}
 async function postJSON(url,body={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(d.erreur){alert(d.erreur);return;}state=d;refresh();}
 window.doAct=action=>postJSON('/api/action',{action});
+window.sendBitou = async () => {
+  const inp = document.getElementById('bitouMsg'), out = document.getElementById('bitouRep');
+  const txt = inp?.value.trim(); if (!txt) return; inp.value = ''; out.textContent = 'Bitou réfléchit…';
+  const d = await (await fetch('/api/bitou/parler', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message: txt }) })).json();
+  out.textContent = d.erreur || ('🦊 « ' + d.bitou_reponse + ' »');
+};
+  
 window.sendSoren=async()=>{
 const champ=document.getElementById('sorenMsg'), rep=document.getElementById('sorenRep');
 const message=champ?champ.value.trim():'';
