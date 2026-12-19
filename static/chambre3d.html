@@ -283,11 +283,19 @@ const ROOMS=[
       porte.rotation.x=Math.PI/2; porte.position.set(.45,.9,.9); g.add(porte);
       ball(.07,'#fbbf24',.45,.9,.96,g);
       const blocs = state?.blocs_abri || [];
+            const blocs = state?.blocs_abri || [];
       blocs.forEach(b => {
-        const col = b.mat === 'pierre' ? '#94a3b8' : '#b45309';
+        const col = b.mat === 'metal' ? '#38bdf8' : (b.mat === 'pierre' ? '#94a3b8' : '#b45309');
         const tex = b.mat === 'pierre' ? 'tile' : 'wood';
-        box(0.8, 0.8, 0.8, col, b.x, b.y + 0.4, b.z, world, { map: makeTex(tex, col, '#00000022') });
+        if (b.forme === 'pilier') {
+          box(0.45, 0.9, 0.45, col, b.x, b.y + 0.45, b.z, world, { map: makeTex(tex, col, '#00000022') });
+        } else if (b.forme === 'toit') {
+          box(1.1, 0.35, 1.1, '#ef4444', b.x, b.y + 0.2, b.z, world, { map: makeTex('tile', '#ef4444', '#00000022') });
+        } else {
+          box(0.8, 0.8, 0.8, col, b.x, b.y + 0.4, b.z, world, { map: makeTex(tex, col, '#00000022') });
+        }
       });
+
       
     }
   }
