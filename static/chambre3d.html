@@ -403,6 +403,15 @@ const PANELS={
       '<button class="btn p" onclick="sendBitou()">💬</button></div>' +
       '<div id="bitouRep" style="font-size:13px;margin:4px 0"></div>';
   },
+    supercalc: s => {
+    const sc = s.supercalculateur || { stade: 1, intellect: 10, souvenirs: 0 };
+    return `<h2>🖥 Terminal Supercalculateur (Stade ${sc.stade}/3)</h2>` +
+      `<p>Intellect : <b>${sc.intellect}%</b> · Mémoire : <b>${sc.souvenirs} souvenirs</b></p>` +
+      `<textarea id="calcPrompt" rows="2" placeholder="Ex: Écris une fonction Python pour calculer les intérêts composés..." style="width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);box-sizing:border-box"></textarea>` +
+      `<div class="row"><button class="btn p" onclick="runSupercalc()">⚡ Exécuter & Générer</button></div>` +
+      `<div id="calcOut" style="font-size:12px;margin-top:6px"></div>`;
+  },
+
 
   soren: s=>{
   const so = s.soren||{};
@@ -625,6 +634,20 @@ window.sendBitou = async () => {
   const d = await (await fetch('/api/bitou/parler', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message: txt }) })).json();
   out.textContent = d.erreur || ('🦊 « ' + d.bitou_reponse + ' »');
 };
+window.runSupercalc = async () => {
+  const inp = document.getElementById('calcPrompt'), out = document.getElementById('calcOut');
+  const prompt = inp ? inp.value.trim() : '';
+  if (out) out.textContent = 'Compilation & calcul en cours...';
+  const d = await (await fetch('/api/3d/supercalculateur', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ prompt })
+  })).json();
+  if (d.demo_calc && out) {
+    const codeHtml = d.demo_calc.code ? `<pre style="background:#0f172a;color:#38bdf8;padding:8px;border-radius:8px;overflow-x:auto;font-size:11px;user-select:text">${d.demo_calc.code.replace(/</g,'&lt;')}</pre>` : '';
+    out.innerHTML = `✅ Benchmark : <b>${d.demo_calc.ms} ms</b> · Top JEPA : <b>${d.demo_calc.top3}</b>${codeHtml}`;
+  }
+  state = d; refresh();
+};
+
   
 window.sendSoren=async()=>{
 const champ=document.getElementById('sorenMsg'), rep=document.getElementById('sorenRep');
