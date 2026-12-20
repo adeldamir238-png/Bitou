@@ -666,7 +666,7 @@ window.runSupercalc = async () => {
     const codeHtml = d.demo_calc.code ? `<pre style="background:#0f172a;color:#38bdf8;padding:8px;border-radius:8px;overflow-x:auto;font-size:11px;user-select:text">${d.demo_calc.code.replace(/</g,'&lt;')}</pre>` : '';
     out.innerHTML = `✅ Benchmark : <b>${d.demo_calc.ms} ms</b> · Top JEPA : <b>${d.demo_calc.top3}</b>${codeHtml}`;
   }
-  state = d; refresh();
+  
 };
 
   
