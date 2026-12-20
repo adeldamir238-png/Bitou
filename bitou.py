@@ -476,7 +476,7 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             return {"prix": self.prix_btc, "rsi": self.rsi_btc, "var_24h": round(var_24h, 2), "tendance": tendance, "extras": [periode]}
 
         # Une fois les 7 ans terminés (2557 jours), il continue automatiquement ci-dessous sur Yahoo Finance en réel !
-        try:
+        
 
         try:
             hist = yf.Ticker("BTC-USD").history(period="2d", interval="15m")
