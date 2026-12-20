@@ -760,4 +760,51 @@ def enregistrer_api(app, get_bitou):
         d = etat()
         d["bitou_reponse"] = rep
         return jsonify(d)
+    @app.route("/api/3d/supercalculateur", methods=["POST"], endpoint="api3d_supercalc")
+    def api3d_supercalc():
+        b = get_bitou()
+        p = b.vie.p
+        demande = str(corps().get("prompt", "")).strip()[:400]
+        t0 = time.perf_counter()
 
+        # 1. Benchmark réel d'algorithmes (tri natif O(n log n) sur 10 000 éléments)
+        data_test = [p.rng.random() for _ in range(10000)]
+        data_test.sort()
+        ms_algo = round((time.perf_counter() - t0) * 1000, 2)
+
+        # 2. Simulation JEPA en direct des meilleures actions
+        from jepa_bitou import extraire_vecteur_etat
+        from vie_bitou import LISTE_ACTIONS
+        etat_t = extraire_vecteur_etat(p)
+        scores = [(nom, round(p.cerveau.simuler_action(etat_t, i)[1] * 100, 1)) for i, nom in enumerate(LISTE_ACTIONS)]
+        scores.sort(key=lambda x: x[1], reverse=True)
+        top3 = " · ".join(f"{n} ({s}%)" for n, s in scores[:3])
+
+        # 3. Génération de code ou solution technique si vous lui posez un problème
+        code_genere = ""
+        if demande:
+            sys_ing = (
+                f"Tu es Bitou, ingénieur informatique et mécanique (Intellect {p.v('intellect'):.0f}%). "
+                "Réponds de façon concise, claire et directement exploitable. "
+                "Si on te demande du code Python, donne uniquement le code propre et commenté sans bavardage."
+            )
+            code_genere = appeler_groq(sys_ing, [{"role": "user", "content": demande}]) or "# Aucune réponse du serveur IA."
+
+        p.change("intellect", 1.5, "Ingénierie Supercalculateur")
+        p.change("niveau", 0.8, "Ingénierie Informatique")
+        p.change("energie", -4, "Concentration intense")
+        b.xp += 15
+        if hasattr(b, "soren"):
+            b.soren.log_recit(f"🖥 Supercalculateur : {demande[:30] if demande else 'Benchmark'} ({ms_algo} ms)")
+        b.sauvegarder_memoire()
+
+        d = etat()
+        d["demo_calc"] = {
+            "ms": ms_algo,
+            "top3": top3,
+            "code": code_genere,
+        }
+        return jsonify(d)
+
+
+         
