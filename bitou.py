@@ -450,6 +450,34 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             pass
 
     def lire_marche(self):
+        
+        if not hasattr(self, "debut_simulation_btc"):
+            self.debut_simulation_btc = time.time()
+        prix_simu, periode = prix_btc_prorata(self.debut_simulation_btc)
+        self.periode_btc_actuelle = periode
+
+        if prix_simu is not None:
+            ancien_prix = getattr(self, "prix_btc", prix_simu) or prix_simu
+            self.prix_btc = prix_simu
+            self.historique_prix.append(self.prix_btc)
+            if len(self.historique_prix) > 100:
+                self.historique_prix.pop(0)
+            # Calcul RSI simplifié sur l'historique simulé pour que l'IA garde ses indicateurs
+            if len(self.historique_prix) >= 5:
+                diffs = [self.historique_prix[i] - self.historique_prix[i-1] for i in range(1, len(self.historique_prix))][-14:]
+                gains = sum(d for d in diffs if d > 0) / max(1, len(diffs))
+                pertes = sum(-d for d in diffs if d < 0) / max(1, len(diffs))
+                rs = gains / max(1e-6, pertes)
+                self.rsi_btc = round(100.0 - (100.0 / (1.0 + rs)), 1)
+            else:
+                self.rsi_btc = 50.0
+            var_24h = ((self.prix_btc - ancien_prix) / max(1.0, ancien_prix)) * 100.0
+            tendance = "HAUSSIÈRE" if var_24h >= 0 else "BAISSIÈRE"
+            return {"prix": self.prix_btc, "rsi": self.rsi_btc, "var_24h": round(var_24h, 2), "tendance": tendance, "extras": [periode]}
+
+        # Une fois les 7 ans terminés (2557 jours), il continue automatiquement ci-dessous sur Yahoo Finance en réel !
+        try:
+
         try:
             hist = yf.Ticker("BTC-USD").history(period="2d", interval="15m")
             closes = hist["Close"].dropna()
