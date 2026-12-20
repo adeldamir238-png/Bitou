@@ -726,37 +726,38 @@ def enregistrer_api(app, get_bitou):
         bitou.sauvegarder_memoire()
         return jsonify(etat())
 
-    @app.route("/api/bitou/parler", methods=["POST"], endpoint="api3d_bitou_parler")
-    def api3d_bitou_parler():
-    b = get_bitou()
-    txt = str(corps().get("message", "")).strip()[:200]
-    if not txt:
-        return jsonify({"erreur": "Écris un mot à Bitou."}), 400
+  @app.route("/api/bitou/parler", methods=["POST"], endpoint="api3d_bitou_parler")
+  def api3d_bitou_parler():
+      b = get_bitou()
+      txt = str(corps().get("message", "")).strip()[:200]
+      if not txt:
+          return jsonify({"erreur": "Écris un mot à Bitou."}), 400
 
-    p = b.vie.p
-    nb_blocs = len(getattr(p, "blocs_abri", []))
-    nb_souvenirs = len(getattr(p.cerveau, "memoire", [])) if hasattr(p, "cerveau") else 0
-    derniere_act = b.journal_actions[0] if getattr(b, "journal_actions", []) else "observation du système"
+      p = b.vie.p
+      nb_blocs = len(getattr(p, "blocs_abri", []))
+      nb_souvenirs = len(getattr(p.cerveau, "memoire", [])) if hasattr(p, "cerveau") else 0
+      derniere_act = b.journal_actions[0] if getattr(b, "journal_actions", []) else "observation du système"
 
-    sys_msg = (
-        f"Tu es Bitou ({p.age} ans, Niv.{b.niveau}). Ton ambition est de devenir un grand ingénieur "
-        f"(informatique ou mécanique) ou un grand commercial de haut niveau. "
-        f"Ton état réel : Intellect {p.v('intellect'):.0f}%, Social {p.v('social'):.0f}%, "
-        f"Manuel {p.v('manuel'):.0f}%, Énergie {p.v('energie'):.0f}%, Confort {p.v('confort'):.0f}%. "
-        f"Tu as {nb_souvenirs} souvenirs dans ta mémoire JEPA, {nb_blocs} blocs construits, "
-        f"et ta dernière action est : {derniere_act}. "
-        f"Le joueur te dit : « {txt} ». Réponds-lui avec lucidité, maturité et ambition en 2 phrases courtes, "
-        f"sans jamais parler de jeux vidéo ni d'aventures fictives."
-    )
+      sys_msg = (
+          f"Tu es Bitou ({p.age} ans, Niv.{b.niveau}). Ton ambition est de devenir un grand ingénieur "
+          f"(informatique ou mécanique) ou un grand commercial de haut niveau. "
+          f"Ton état réel : Intellect {p.v('intellect'):.0f}%, Social {p.v('social'):.0f}%, "
+          f"Manuel {p.v('manuel'):.0f}%, Énergie {p.v('energie'):.0f}%, Confort {p.v('confort'):.0f}%. "
+          f"Tu as {nb_souvenirs} souvenirs dans ta mémoire JEPA, {nb_blocs} blocs construits, "
+          f"et ta dernière action est : {derniere_act}. "
+          f"Le joueur te dit : « {txt} ». Réponds-lui avec lucidité, maturité et ambition en 2 phrases courtes, "
+          f"sans jamais parler de jeux vidéo ni d'aventures fictives."
+      )
 
-    rep = appeler_groq(sys_msg, [{"role": "user", "content": txt}])
-    if not rep:
-        from bitou import demander_ia
-        rep = demander_ia(sys_msg) or "Bien reçu ! Je consolide mes acquis en ingénierie et je garde le cap sur mes objectifs."
-    b.pense = rep
-    if hasattr(b, "soren"):
-        b.soren.log_recit(f"🗣 Toi → Bitou : « {txt} » | 🦊 Bitou : « {rep} »")
-    b.sauvegarder_memoire()
-    d = etat()
-    d["bitou_reponse"] = rep
-    return jsonify(d)
+      rep = appeler_groq(sys_msg, [{"role": "user", "content": txt}])
+      if not rep:
+          from bitou import demander_ia
+          rep = demander_ia(sys_msg) or "Bien reçu ! Je consolide mes acquis en ingénierie et je garde le cap sur mes objectifs."
+      b.pense = rep
+      if hasattr(b, "soren"):
+          b.soren.log_recit(f"🗣 Toi → Bitou : « {txt} » | 🦊 Bitou : « {rep} »")
+      b.sauvegarder_memoire()
+      d = etat()
+      d["bitou_reponse"] = rep
+      return jsonify(d)
+
