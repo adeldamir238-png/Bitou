@@ -655,6 +655,8 @@ window.sendBitou = async () => {
   const d = await (await fetch('/api/bitou/parler', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message: txt }) })).json();
   out.textContent = d.erreur || ('🦊 « ' + d.bitou_reponse + ' »');
 };
+window.dernierCodeBitou = "";
+
 window.runSupercalc = async () => {
   const inp = document.getElementById('calcPrompt'), out = document.getElementById('calcOut');
   const prompt = inp ? inp.value.trim() : '';
@@ -663,11 +665,30 @@ window.runSupercalc = async () => {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ prompt })
   })).json();
   if (d.demo_calc && out) {
-    const codeHtml = d.demo_calc.code ? `<pre style="background:#0f172a;color:#38bdf8;padding:8px;border-radius:8px;overflow-x:auto;font-size:11px;user-select:text">${d.demo_calc.code.replace(/</g,'&lt;')}</pre>` : '';
-    out.innerHTML = `✅ Benchmark : <b>${d.demo_calc.ms} ms</b> · Top JEPA : <b>${d.demo_calc.top3}</b>${codeHtml}`;
+    window.dernierCodeBitou = d.demo_calc.code || "";
+    const codeHtml = window.dernierCodeBitou
+      ? `<pre style="background:#0f172a;color:#38bdf8;padding:8px;border-radius:8px;overflow-x:auto;font-size:11px;user-select:text;white-space:pre-wrap;margin-top:6px">${window.dernierCodeBitou.replace(/</g,'&lt;')}</pre>` +
+        `<div class="row" style="margin-top:4px">` +
+        `<button class="btn" onclick="navigator.clipboard.writeText(window.dernierCodeBitou);this.textContent='✅ Copié !'">📋 Copier</button>` +
+        `<button class="btn p" onclick="testerSandbox()">▶ Exécuter (Bac à sable)</button>` +
+        `</div><div id="sandboxOut" style="margin-top:5px;font-size:11px;color:#4ade80"></div>`
+      : '';
+    out.innerHTML = `✅ Benchmark : <b>${d.demo_calc.ms} ms</b><br>🧠 Top JEPA : <b>${d.demo_calc.top3}</b>${codeHtml}`;
   }
-  
 };
+
+window.testerSandbox = async () => {
+  const sOut = document.getElementById('sandboxOut');
+  if (sOut) sOut.textContent = 'Exécution isolée sur le cluster...';
+  const r = await (await fetch('/api/3d/executer_sandbox', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ code: window.dernierCodeBitou })
+  })).json();
+  if (sOut) {
+    sOut.style.color = r.ok ? '#4ade80' : '#f87171';
+    sOut.textContent = r.sortie;
+  }
+};
+
 
   
 window.sendSoren=async()=>{
