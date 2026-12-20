@@ -845,7 +845,7 @@ def enregistrer_api(app, get_bitou):
             "print": print, "globals": globals, "locals": locals
         },
         "math": math, "statistics": statistics, "random": p.rng
-    }
+        }
 
         try:
             with contextlib.redirect_stdout(sortie_buf):
