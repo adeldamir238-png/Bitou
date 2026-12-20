@@ -824,11 +824,21 @@ def enregistrer_api(app, get_bitou):
         if code.startswith("```"):
             lignes = [l for l in code.splitlines() if not l.strip().startswith("```")]
             code = "\n".join(lignes)
-        def _import_sur(nom, *args, **kwargs):
-            autorises = {"math": math, "statistics": statistics, "random": p.rng}
-            if nom in autorises:
-                return autorises[nom]
-            raise ImportError(f"Module '{nom}' non autorisé")
+            class _TimeSur:
+        n = 0
+        def sleep(self, s):
+            self.n += 1
+            if self.n > 10:
+                raise RuntimeError("Arrêt automatique après 10 cycles (protection serveur)")
+        def time(self):
+            return time.time()
+
+    def _import_sur(nom, *args, **kwargs):
+        autorises = {"math": math, "statistics": statistics, "random": p.rng, "time": _TimeSur()}
+        if nom in autorises:
+            return autorises[nom]
+        raise ImportError(f"Module '{nom}' non autorisé")
+
 
         interdits = ("import os", "import sys", "subprocess", "open(", "eval(", "exec(", "__subclasses__", "__globals__")
         if any(m in code for m in interdits):
