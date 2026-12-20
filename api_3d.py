@@ -824,7 +824,7 @@ def enregistrer_api(app, get_bitou):
         if code.startswith("```"):
             lignes = [l for l in code.splitlines() if not l.strip().startswith("```")]
             code = "\n".join(lignes)
-            class _TimeSur:
+    class _TimeSur:
         n = 0
         def sleep(self, s):
             self.n += 1
