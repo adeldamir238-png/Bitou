@@ -200,6 +200,27 @@ const ROOMS=[
       updateLampVisual();
       g=grp('dressing',-2.0,0,-1.5,[1.4,2.3,1.0],[-2.0,1.1,-1.5],2.2);
       box(1.1,2.1,.7,'#78350f',0,1.05,0,g); box(.04,1.9,.04,'#fbbf24',0,1.05,.36,g);
+            // --- SUPERCALCULATEUR ÉVOLUTIF AU CENTRE ---
+      const stade = state?.supercalculateur?.stade || 1;
+      const scGrp = grp('supercalc', 0, 0, -0.6, [0, 2.2, 2.6], [0, 1.2, -0.6], 2.5);
+      // Tour centrale (Stade 1+)
+      box(0.9, 1.8, 0.7, '#0f172a', 0, 0.9, 0, scGrp, { metalness: 0.6, roughness: 0.3 });
+      box(0.75, 0.12, 0.04, '#10b981', 0, 1.4, 0.36, scGrp, { emissive: '#10b981', emissiveIntensity: 0.9 });
+      box(0.75, 0.12, 0.04, '#38bdf8', 0, 1.15, 0.36, scGrp, { emissive: '#38bdf8', emissiveIntensity: 0.8 });
+      // Écran holographique central
+      box(1.1, 0.65, 0.05, '#0284c7', 0, 2.15, 0.1, scGrp, { emissive: '#38bdf8', emissiveIntensity: 0.7 });
+      if (stade >= 2) {
+        // Baies latérales (Stade 2+)
+        box(0.65, 1.6, 0.65, '#1e293b', -0.9, 0.8, -0.1, scGrp, { metalness: 0.6 });
+        box(0.65, 1.6, 0.65, '#1e293b', 0.9, 0.8, -0.1, scGrp, { metalness: 0.6 });
+        box(0.5, 0.1, 0.04, '#f59e0b', -0.9, 1.2, 0.24, scGrp, { emissive: '#f59e0b', emissiveIntensity: 0.8 });
+        box(0.5, 0.1, 0.04, '#f59e0b', 0.9, 1.2, 0.24, scGrp, { emissive: '#f59e0b', emissiveIntensity: 0.8 });
+      }
+      if (stade >= 3) {
+        // Cœur quantique supérieur (Stade 3)
+        ball(0.28, '#a855f7', 0, 2.75, 0, scGrp);
+      }
+
                                                                    
     }
       
