@@ -823,21 +823,20 @@ def enregistrer_api(app, get_bitou):
         if code.startswith("```"):
             lignes = [l for l in code.splitlines() if not l.strip().startswith("```")]
             code = "\n".join(lignes)
-            lignes_propres = [l for l in code.splitlines() if not l.lstrip().startswith(("import ", "from "))]
-            code = "\n".join(lignes_propres)
-    
+        def _import_sur(nom, *args, **kwargs):
+            autorises = {"math": math, "statistics": statistics, "random": p.rng}
+            if nom in autorises:
+                return autorises[nom]
+            raise ImportError(f"Module '{nom}' non autorisé")
 
-
-
-        # Sécurité : blocage des appels système dangereux (autorise les classes Python __init__)
-        interdits = ("import os", "import sys", "subprocess", "open(", "eval(", "exec(", "__import__", "__subclasses__", "__globals__")
+        interdits = ("import os", "import sys", "subprocess", "open(", "eval(", "exec(", "__subclasses__", "__globals__")
         if any(m in code for m in interdits):
             return jsonify({"ok": False, "sortie": "⛔ Sécurité : instruction système non autorisée dans le bac à sable."})
 
         sortie_buf = io.StringIO()
         env_sur = {
             "__builtins__": {
-                "__build_class__": __build_class__, "__name__": "__main__",
+                "__build_class__": __build_class__, "__import__": _import_sur, "__name__": "__main__",
                 "range": range, "len": len, "sum": sum, "min": min, "max": max,
                 "round": round, "abs": abs, "int": int, "float": float, "str": str,
                 "list": list, "dict": dict, "tuple": tuple, "set": set,
