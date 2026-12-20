@@ -135,6 +135,38 @@ def calculer_cursus(niveau, gagnes, totaux):
         return {"etape": "📙 DEUG Trading", "moyenne": moyenne}
     return {"etape": "🎒 Première Année", "moyenne": moyenne}
 
+import math, time
+
+JALONS_BTC_2020_2026 = [
+    (0, 7195.0, "Jan 2020"), (72, 4107.0, "Mar 2020 (Krach)"), (365, 29002.0, "Déc 2020"),
+    (469, 63500.0, "Avr 2021"), (567, 29800.0, "Juil 2021"), (679, 68789.0, "Nov 2021 (ATH)"),
+    (730, 46306.0, "Déc 2021"), (817, 48086.0, "Mar 2022"), (895, 18900.0, "Juin 2022"),
+    (1055, 15599.0, "Nov 2022 (Creux)"), (1095, 16548.0, "Déc 2022"), (1277, 30400.0, "Juil 2023"),
+    (1460, 42265.0, "Déc 2023"), (1483, 38522.0, "Jan 2024"), (1534, 73000.0, "Mar 2024"),
+    (1678, 53900.0, "Août 2024"), (1812, 108268.0, "Déc 2024"), (1826, 93425.0, "Jan 2025"),
+    (1923, 74437.0, "Avr 2025"), (2105, 126198.0, "Oct 2025 (ATH)"), (2191, 87509.0, "Déc 2025"),
+    (2205, 97861.0, "Jan 2026"), (2373, 57950.0, "Juil 2026"), (2530, 40864.0, "Déc 2026 (Creux)"),
+    (2556, 46962.0, "Fin Déc 2026"),
+]
+
+def prix_btc_prorata(timestamp_debut, maintenant=None):
+    """Simule 2020-2026 (600s = 1 jour), puis renvoie None pour basculer sur le marché réel."""
+    if maintenant is None:
+        maintenant = time.time()
+    jours_ecoules = (maintenant - timestamp_debut) / 600.0
+    if jours_ecoules >= 2557.0:
+        return None, "🌍 MARCHÉ RÉEL EN DIRECT"
+
+    jour_int = int(jours_ecoules)
+    for idx in range(len(JALONS_BTC_2020_2026) - 1):
+        j0, p0, lbl0 = JALONS_BTC_2020_2026[idx]
+        j1, p1, lbl1 = JALONS_BTC_2020_2026[idx + 1]
+        if j0 <= jours_ecoules <= j1:
+            ratio = (jours_ecoules - j0) / max(1.0, (j1 - j0))
+            prix_base = p0 * ((p1 / p0) ** ratio)
+            onde = math.sin(jour_int * 1.7) * 0.015 + math.cos(jour_int * 0.43) * 0.01
+            return round(prix_base * (1.0 + onde), 2), f"⏳ Simu {lbl0} → {lbl1} (J{jour_int}/2557)"
+    return None, "🌍 MARCHÉ RÉEL EN DIRECT"
 
 class Bitou:
     def __init__(self):
