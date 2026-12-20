@@ -825,6 +825,9 @@ def enregistrer_api(app, get_bitou):
             code = "\n".join(lignes)
             lignes_propres = [l for l in code.splitlines() if l.strip() not in ("import math", "import random", "import statistics")]
             code = "\n".join(lignes_propres)
+            lignes_propres = [l for l in code.splitlines() if not l.strip().startswith("import ")]
+            code = "\n".join(lignes_propres)
+
 
 
         # Sécurité : blocage des mots-clés système
