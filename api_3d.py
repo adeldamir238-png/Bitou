@@ -192,6 +192,12 @@ def enregistrer_api(app, get_bitou):
             "boissons": (bitou.boissons if hasattr(bitou, "boissons") else setattr(bitou, "boissons", __import__("boissons_chaudes").BarBoissons()) or bitou.boissons).exporter_dict(),
             "blocs_abri": list(getattr(p, "blocs_abri", [])),
             "materiaux_bruts": int(getattr(p, "materiaux_bruts", 0)),
+            "supercalculateur": {
+            "stade": 3 if p.v("intellect") >= 50 else (2 if p.v("intellect") >= 25 else 1),
+            "intellect": round(p.v("intellect"), 1),
+            "souvenirs": len(getattr(p.cerveau, "memoire", [])) if hasattr(p, "cerveau") else 0,
+        },
+            
             
             
         }
