@@ -811,6 +811,41 @@ def enregistrer_api(app, get_bitou):
             "code": code_genere,
         }
         return jsonify(d)
+    @app.route("/api/3d/executer_sandbox", methods=["POST"], endpoint="api3d_sandbox")
+    def api3d_sandbox():
+        import io, contextlib, math, statistics
+        b = get_bitou()
+        p = b.vie.p
+        code = str(corps().get("code", "")).strip()
+        # Nettoyage des balises markdown ```python ... ``` éventuelles
+        if code.startswith("```"):
+            lignes = [l for l in code.splitlines() if not l.strip().startswith("```")]
+            code = "\n".join(lignes)
+
+        # Sécurité : blocage des mots-clés système
+        interdits = ("import os", "import sys", "subprocess", "open(", "eval(", "exec(", "__")
+        if any(m in code for m in interdits):
+            return jsonify({"ok": False, "sortie": "⛔ Sécurité : instruction système non autorisée dans le bac à sable."})
+
+        sortie_buf = io.StringIO()
+        env_sur = {"__builtins__": {"range": range, "len": len, "sum": sum, "min": min, "max": max, "round": round, "abs": abs, "int": int, "float": float, "str": str, "list": list, "dict": dict, "print": print}, "math": math, "statistics": statistics, "random": p.rng}
+
+        try:
+            with contextlib.redirect_stdout(sortie_buf):
+                exec(code, env_sur, {})
+            res = sortie_buf.getvalue().strip() or "✅ Programme exécuté avec succès (aucun print)."
+            p.change("intellect", 2.0, "Code compilé & exécuté")
+            p.change("confiance", 1.5, "Programme réussi")
+            b.xp += 25
+            if hasattr(b, "soren"):
+                b.soren.log_recit(f"💻 Bitou a exécuté un programme avec succès sur son Supercalculateur !")
+            b.sauvegarder_memoire()
+            return jsonify({"ok": True, "sortie": res})
+        except Exception as e:
+            return jsonify({"ok": False, "sortie": f"❌ Erreur d'exécution : {e}"})
+
+
+
 
 
          
