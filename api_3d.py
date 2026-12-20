@@ -829,13 +829,23 @@ def enregistrer_api(app, get_bitou):
 
 
 
-        # Sécurité : blocage des mots-clés système
-        interdits = ("import os", "import sys", "subprocess", "open(", "eval(", "exec(", "__")
-        if any(m in code for m in interdits):
-            return jsonify({"ok": False, "sortie": "⛔ Sécurité : instruction système non autorisée dans le bac à sable."})
+    # Sécurité : blocage des appels système dangereux (autorise les classes Python __init__)
+    interdits = ("import os", "import sys", "subprocess", "open(", "eval(", "exec(", "__import__", "__subclasses__", "__globals__")
+    if any(m in code for m in interdits):
+        return jsonify({"ok": False, "sortie": "⛔ Sécurité : instruction système non autorisée dans le bac à sable."})
 
-        sortie_buf = io.StringIO()
-        env_sur = {"__builtins__": {"range": range, "len": len, "sum": sum, "min": min, "max": max, "round": round, "abs": abs, "int": int, "float": float, "str": str, "list": list, "dict": dict, "print": print}, "math": math, "statistics": statistics, "random": p.rng}
+    sortie_buf = io.StringIO()
+    env_sur = {
+        "__builtins__": {
+            "__build_class__": __build_class__, "__name__": "__main__",
+            "range": range, "len": len, "sum": sum, "min": min, "max": max,
+            "round": round, "abs": abs, "int": int, "float": float, "str": str,
+            "list": list, "dict": dict, "tuple": tuple, "set": set,
+            "enumerate": enumerate, "zip": zip, "sorted": sorted,
+            "print": print, "globals": globals, "locals": locals
+        },
+        "math": math, "statistics": statistics, "random": p.rng
+    }
 
         try:
             with contextlib.redirect_stdout(sortie_buf):
