@@ -845,21 +845,21 @@ def enregistrer_api(app, get_bitou):
             "print": print, "globals": globals, "locals": locals
         },
         "math": math, "statistics": statistics, "random": p.rng
-        }
+    }
 
-        try:
-            with contextlib.redirect_stdout(sortie_buf):
-                exec(code, env_sur, {})
-            res = sortie_buf.getvalue().strip() or "✅ Programme exécuté avec succès (aucun print)."
-            p.change("intellect", 2.0, "Code compilé & exécuté")
-            p.change("confiance", 1.5, "Programme réussi")
-            b.xp += 25
-            if hasattr(b, "soren"):
-                b.soren.log_recit(f"💻 Bitou a exécuté un programme avec succès sur son Supercalculateur !")
-            b.sauvegarder_memoire()
-            return jsonify({"ok": True, "sortie": res})
-        except Exception as e:
-            return jsonify({"ok": False, "sortie": f"❌ Erreur d'exécution : {e}"})
+    try:
+        with contextlib.redirect_stdout(sortie_buf):
+            exec(code, env_sur, {})
+        res = sortie_buf.getvalue().strip() or "✅ Programme exécuté avec succès (aucun print)."
+        p.change("intellect", 2.0, "Code compilé & exécuté")
+        p.change("confiance", 1.5, "Programme réussi")
+        b.xp += 25
+        if hasattr(b, "soren"):
+            b.soren.log_recit(f"💻 Bitou a exécuté un programme avec succès sur son Supercalculateur !")
+        b.sauvegarder_memoire()
+        return jsonify({"ok": True, "sortie": res})
+    except Exception as e:
+        return jsonify({"ok": False, "sortie": f"❌ Erreur d'exécution : {e}"})
 
 
 
