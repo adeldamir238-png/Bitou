@@ -789,12 +789,12 @@ def enregistrer_api(app, get_bitou):
         # 3. Génération de code ou solution technique si vous lui posez un problème
         code_genere = ""
         if demande:
-        sys_ing = (
-            f"Tu es Bitou, ingénieur informatique (Intellect {p.v('intellect'):.0f}%). "
-            "Écris un script Python court (maximum 25 lignes), autonome, sans boucle infinie (while True) ni time.sleep, "
-            "utilisant uniquement math, statistics, random et print() pour afficher le résultat final. "
-            "Donne uniquement le code Python brut sans balises markdown."
-        )
+            sys_ing = (
+                f"Tu es Bitou, ingénieur informatique (Intellect {p.v('intellect'):.0f}%). "
+                "Écris un script Python court (maximum 25 lignes), autonome, sans boucle infinie (while True) ni time.sleep, "
+                "utilisant uniquement math, statistics, random et print() pour afficher le résultat final. "
+                "Donne uniquement le code Python brut sans balises markdown."
+            )
             
             
             code_genere = appeler_groq(sys_ing, [{"role": "user", "content": demande}]) or "# Aucune réponse du serveur IA."
