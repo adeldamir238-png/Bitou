@@ -870,6 +870,38 @@ def enregistrer_api(app, get_bitou):
             return jsonify({"ok": True, "sortie": res})
         except Exception as e:
             return jsonify({"ok": False, "sortie": f"❌ Erreur d'exécution : {e}"})
+@app.route("/api/3d/exporter_json", methods=["GET"], endpoint="api3d_export")
+def api3d_export():
+    b = get_bitou()
+    p = b.vie.p
+    sauv = b.vie.exporter_dict()
+    sauv["jepa_w_ctx"] = p.cerveau.w_ctx
+    sauv["jepa_w_pred"] = p.cerveau.w_pred
+    sauv["jepa_w_val"] = p.cerveau.w_val
+    sauv["jepa_memoire"] = p.cerveau.memoire[-100:]
+    sauv["blocs_abri"] = getattr(p, "blocs_abri", [])
+    sauv["debut_simu_btc"] = getattr(b, "debut_simulation_btc", time.time())
+    return jsonify(sauv)
+
+@app.route("/api/3d/importer_json", methods=["POST"], endpoint="api3d_import")
+def api3d_import():
+    b = get_bitou()
+    p = b.vie.p
+    data = corps()
+    if "s" in data:
+        b.vie.importer_dict(data)
+    if "jepa_w_ctx" in data:
+        p.cerveau.w_ctx = data["jepa_w_ctx"]
+        p.cerveau.w_pred = data["jepa_w_pred"]
+        p.cerveau.w_val = data["jepa_w_val"]
+        p.cerveau.memoire = data.get("jepa_memoire", [])
+    if "blocs_abri" in data:
+        p.blocs_abri = data["blocs_abri"]
+    if "debut_simu_btc" in data:
+        b.debut_simulation_btc = data["debut_simu_btc"]
+    return jsonify({"ok": True, "souvenirs": len(p.cerveau.memoire)})
+
+            
 
 
 
