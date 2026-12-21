@@ -426,12 +426,19 @@ const PANELS={
   },
     supercalc: s => {
     const sc = s.supercalculateur || { stade: 1, intellect: 10, souvenirs: 0 };
+    const m = s.apercu_marches || {};
+    const cotations = Object.entries(m).map(([k, v]) => `<b>${k}</b>: ${v}`).join(' · ') || 'Initialisation des 100 marchés...';
     return `<h2>🖥 Terminal Supercalculateur (Stade ${sc.stade}/3)</h2>` +
       `<p>Intellect : <b>${sc.intellect}%</b> · Mémoire : <b>${sc.souvenirs} souvenirs</b></p>` +
-      `<textarea id="calcPrompt" rows="2" placeholder="Ex: Écris une fonction Python pour calculer les intérêts composés..." style="width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);box-sizing:border-box"></textarea>` +
-      `<div class="row"><button class="btn p" onclick="runSupercalc()">⚡ Exécuter & Générer</button></div>` +
+      `<div style="font-size:11px;background:var(--bg);padding:6px;border-radius:8px;margin-bottom:6px">📊 <b>Marchés (100 actifs) :</b><br>${cotations}</div>` +
+      `<textarea id="calcPrompt" rows="2" placeholder="Demande un script Python ou une analyse..." style="width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);box-sizing:border-box"></textarea>` +
+      `<div class="row"><button class="btn p" onclick="runSupercalc()">⚡ Exécuter & Générer</button>` +
+      `<button class="btn" onclick="sauverTel()">💾 Sauver</button>` +
+      `<button class="btn" onclick="document.getElementById('fileImp').click()">📂 Charger</button>` +
+      `<input type="file" id="fileImp" accept=".json" style="display:none" onchange="chargerTel(this)"></div>` +
       `<div id="calcOut" style="font-size:12px;margin-top:6px"></div>`;
   },
+
 
 
   soren: s=>{
@@ -909,6 +916,22 @@ function afficherPortailScolaire(sc, msg = '') {
   }
   box.innerHTML = html;
 }
+window.sauverTel = async () => {
+  const d = await (await fetch('/api/3d/exporter_json')).json();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], {type: 'application/json'}));
+  a.download = 'jumeau_bitou.json'; a.click();
+};
+window.chargerTel = inp => {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async e => {
+    const res = await (await fetch('/api/3d/importer_json', {method:'POST', headers:{'Content-Type':'application/json'}, body: e.target.result})).json();
+    alert('✅ Mémoire restaurée (' + res.souvenirs + ' souvenirs) !'); location.reload();
+  };
+  r.readAsText(f);
+};
+
 </script>
   
 
