@@ -167,7 +167,7 @@ def enregistrer_api(app, get_bitou):
                 
                 
                 "messages": list(vie._agenda_msgs),
-                "jumeau": b.jumeau.resume_dict(getattr(b, "marches_100", {})) if hasattr(b, "jumeau") else None,
+                
                 
                 
                 
@@ -181,6 +181,8 @@ def enregistrer_api(app, get_bitou):
                 "poids_tambour": vetements_bitou.poids_tambour(p),
                 "cible_saison": vetements_bitou.CIBLE_PIECES_SAISON.get(saison(p.jour), 5),
                 "bilan_brevet": bilan_vet,
+                "jumeau": get_bitou().jumeau.resume_dict(getattr(get_bitou(), "marches_100", {})) if hasattr(get_bitou(), "jumeau") else None,
+                
             },
             
                         
