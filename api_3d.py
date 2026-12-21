@@ -167,6 +167,8 @@ def enregistrer_api(app, get_bitou):
                 
                 
                 "messages": list(vie._agenda_msgs),
+                "jumeau": b.jumeau.resume_dict(getattr(b, "marches_100", {})) if hasattr(b, "jumeau") else None,
+                
                 
                 
             },
