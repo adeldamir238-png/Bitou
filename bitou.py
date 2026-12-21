@@ -223,6 +223,11 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
     return 'attendre'
     """
         self.charger_memoire()
+        try:
+            self.lire_marche()
+        except Exception:
+            pass
+            
 
     def reflechir_avec_son_code(self):
         bac_a_sable = {}
