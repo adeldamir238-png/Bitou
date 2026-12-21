@@ -193,7 +193,7 @@ def enregistrer_api(app, get_bitou):
                 "poids_tambour": vetements_bitou.poids_tambour(p),
                 "cible_saison": vetements_bitou.CIBLE_PIECES_SAISON.get(saison(p.jour), 5),
                 "bilan_brevet": bilan_vet,
-                "jumeau": get_bitou().jumeau.resume_dict(getattr(get_bitou(), "marches_100", {})) if hasattr(get_bitou(), "jumeau") else None,
+                
                 
             },
             
@@ -212,6 +212,9 @@ def enregistrer_api(app, get_bitou):
             "stade": 3 if p.v("intellect") >= 50 else (2 if p.v("intellect") >= 25 else 1),
             "intellect": round(p.v("intellect"), 1),
             "souvenirs": len(getattr(p.cerveau, "memoire", [])) if hasattr(p, "cerveau") else 0,
+            "apercu_marches": {k: v["prix"] for k, v in getattr(b_cur, "marches_100", {}).items() if k in ("BTC", "ETH", "XRP", "SOL", "QNT", "HYPE", "XAU", "WTI", "COPPER", "NVDA", "PLTR", "SPACEX", "OPENAI", "ANTHROPIC", "PM_AGI_2028")},
+            "jumeau": b_cur.jumeau.resume_dict(b_cur.marches_100) if hasattr(b_cur, "jumeau") else None,
+                
         },
             
             
