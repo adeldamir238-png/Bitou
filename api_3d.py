@@ -900,10 +900,19 @@ def enregistrer_api(app, get_bitou):
         sauv["jepa_memoire"] = p.cerveau.memoire[-100:]
         sauv["blocs_abri"] = getattr(p, "blocs_abri", [])
         sauv["debut_simu_btc"] = getattr(b, "debut_simulation_btc", time.time())
+        if hasattr(b, "jumeau"):
+            sauv["jumeau_data"] = b.jumeau.exporter_dict()
+        
         return jsonify(sauv)
 
     @app.route("/api/3d/importer_json", methods=["POST"], endpoint="api3d_import")
     def api3d_import():
+        if "jumeau_data" in data:
+            from jumeau_numerique import JumeauNumerique
+            if not hasattr(b, "jumeau"):
+                b.jumeau = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
+            b.jumeau.importer_dict(data["jumeau_data"])
+        
         b = get_bitou()
         p = b.vie.p
         data = corps()
