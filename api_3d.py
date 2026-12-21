@@ -121,6 +121,7 @@ def enregistrer_api(app, get_bitou):
             b_cur.jumeau = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
         b_cur.jumeau.cycle_decision(jour_s, b_cur.marches_100)
 
+
         
         
         
