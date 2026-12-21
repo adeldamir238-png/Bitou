@@ -109,6 +109,17 @@ def enregistrer_api(app, get_bitou):
         inventaire_bitou.init_inventaire(p)
         sport_bitou.init_sport(p)
         bilan_vet = vetements_bitou.calcul_bonus_brevet_annuel(p)
+        
+    b_cur = get_bitou()
+    if not hasattr(b_cur, "debut_simulation_btc"):
+        b_cur.debut_simulation_btc = time.time()
+    jour_s = int((time.time() - b_cur.debut_simulation_btc) / 600.0)
+    from marches_100 import simuler_marches_100
+    from jumeau_numerique import JumeauNumerique
+    b_cur.marches_100 = simuler_marches_100(jour_s, 0.0)
+    if not hasattr(b_cur, "jumeau"):
+        b_cur.jumeau = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
+    b_cur.jumeau.cycle_decision(jour_s, b_cur.marches_100)
 
         
         
