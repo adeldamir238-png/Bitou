@@ -473,6 +473,10 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                 self.rsi_btc = 50.0
             var_24h = ((self.prix_btc - ancien_prix) / max(1.0, ancien_prix)) * 100.0
             tendance = "HAUSSIÈRE" if var_24h >= 0 else "BAISSIÈRE"
+            from marches_100 import simuler_marches_100
+            jour_simu = int((time.time() - self.debut_simulation_btc) / 600.0)
+            self.marches_100 = simuler_marches_100(jour_simu, var_24h)
+            
             return {"prix": self.prix_btc, "rsi": self.rsi_btc, "var_24h": round(var_24h, 2), "tendance": tendance, "extras": [periode]}
 
         # Une fois les 7 ans terminés (2557 jours), il continue automatiquement ci-dessous sur Yahoo Finance en réel !
