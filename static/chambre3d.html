@@ -424,12 +424,21 @@ const PANELS={
       '<button class="btn p" onclick="sendBitou()">💬</button></div>' +
       '<div id="bitouRep" style="font-size:13px;margin:4px 0"></div>';
   },
-    supercalc: s => {
+  supercalc: s => {
     const sc = s.supercalculateur || { stade: 1, intellect: 10, souvenirs: 0 };
     const m = s.apercu_marches || {};
     const cotations = Object.entries(m).map(([k, v]) => `<b>${k}</b>: ${v}`).join(' · ') || 'Initialisation des 100 marchés...';
+    const j = s.jumeau;
+    const jumHtml = j
+      ? `<div style="font-size:11px;background:#0f172a;color:#e2e8f0;padding:8px;border-radius:8px;margin-bottom:6px;border:1px solid #334155">` +
+        `👤 <b>Mon Double (5 000 $) :</b> <b style="color:${j.perf_pct >= 0 ? '#4ade80' : '#f87171'}">${j.valeur} $ (${j.perf_pct >= 0 ? '+' : ''}${j.perf_pct}%)</b><br>` +
+        `Mode : <b>${j.mode}</b> · Cash : <b>${j.cash} $</b> · Drawdown : <b>${j.drawdown_pct}% / 30%</b><br>` +
+        `Positions : <b>${(j.positions && j.positions.length) ? j.positions.join(', ') : 'Aucune'}</b>` +
+        `</div>`
+      : '';
     return `<h2>🖥 Terminal Supercalculateur (Stade ${sc.stade}/3)</h2>` +
       `<p>Intellect : <b>${sc.intellect}%</b> · Mémoire : <b>${sc.souvenirs} souvenirs</b></p>` +
+      jumHtml +
       `<div style="font-size:11px;background:var(--bg);padding:6px;border-radius:8px;margin-bottom:6px">📊 <b>Marchés (100 actifs) :</b><br>${cotations}</div>` +
       `<textarea id="calcPrompt" rows="2" placeholder="Demande un script Python ou une analyse..." style="width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);box-sizing:border-box"></textarea>` +
       `<div class="row"><button class="btn p" onclick="runSupercalc()">⚡ Exécuter & Générer</button>` +
@@ -438,6 +447,7 @@ const PANELS={
       `<input type="file" id="fileImp" accept=".json" style="display:none" onchange="chargerTel(this)"></div>` +
       `<div id="calcOut" style="font-size:12px;margin-top:6px"></div>`;
   },
+
 
 
 
