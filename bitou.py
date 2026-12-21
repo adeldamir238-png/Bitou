@@ -478,6 +478,12 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
             from marches_100 import simuler_marches_100
             jour_simu = int((time.time() - self.debut_simulation_btc) / 600.0)
             self.marches_100 = simuler_marches_100(jour_simu, var_24h)
+            if not hasattr(self, "jumeau"):
+                from jumeau_numerique import JumeauNumerique
+                self.jumeau = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
+            self.jumeau.cycle_decision(jour_simu, self.marches_100)
+            
+            
             
             return {"prix": self.prix_btc, "rsi": self.rsi_btc, "var_24h": round(var_24h, 2), "tendance": tendance, "extras": [periode]}
 
