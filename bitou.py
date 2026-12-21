@@ -183,6 +183,8 @@ class Bitou:
         self.vie = MoteurVie()
         self.ado = MoteurAdo()
         self.agenda = GestionnaireAgenda()
+        self.portefeuille_100 = {}  # ex: {"NVDA": {"qte": 2.0, "pru": 138.0}, "XAU": {...}}
+        
 
         self.ouverture_active = "londres"
         self.ouvertures_debloquees = ["carokann", "londres"]
@@ -646,6 +648,32 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
         if not GEMINI_API_KEY or self.prix_btc == 0:
             self.pensee = "En attente de connexion API..."
             return
+                    # --- TRADING MULTI-ACTIFS SUR LES 100 MARCHÉS ---
+        if not hasattr(self, "portefeuille_100"):
+            self.portefeuille_100 = {}  # {sym: {"qte": float, "pru": float}}
+        if getattr(self, "marches_100", None):
+            # 1. Surveillance Take-Profit (+8%) et Stop-Loss (-5%) sur les positions ouvertes
+            for sym in list(self.portefeuille_100.keys()):
+                pos = self.portefeuille_100[sym]
+                px_actuel = self.marches_100.get(sym, {}).get("prix", pos["pru"])
+                var_pos = ((px_actuel - pos["pru"]) / max(1e-6, pos["pru"])) * 100.0
+                if var_pos >= 8.0 or var_pos <= -5.0:
+                    gain_usd = pos["qte"] * px_actuel
+                    self.solde_usdt += gain_usd
+                    del self.portefeuille_100[sym]
+                    self.journal_actions.insert(0, f"📊 Vente {sym} ({var_pos:+.1f}%) → +{gain_usd:.2f}$")
+
+            # 2. Ouverture d'une nouvelle position (max 4 actifs simultanés, 10% du cash par actif)
+            if len(self.portefeuille_100) < 4 and self.solde_usdt >= 25.0:
+                candidats = [s for s in self.marches_100 if s != "BTC" and s not in self.portefeuille_100]
+                if candidats:
+                    choix = self.vie.p.rng.choice(candidats)
+                    px_achat = self.marches_100[choix]["prix"]
+                    mise = round(self.solde_usdt * 0.10, 2)
+                    self.solde_usdt -= mise
+                    self.portefeuille_100[choix] = {"qte": mise / px_achat, "pru": px_achat}
+                    self.journal_actions.insert(0, f"🛒 Achat {choix} à {px_achat}$ (mise {mise}$)")
+
         if self.position_levier:
             pnl_pct = (self.calculer_pnl_levier() / self.position_levier["marge"]) * 100
             if pnl_pct >= 12.0 or pnl_pct <= -15.0:
@@ -661,6 +689,8 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
         urgence = "URGENCE FAMINE (Énergie <= 20%) : cherche une opportunité cohérente pour te nourrir !" if self.satiete <= 20 else ""
         strat = OUVERTURES_ECHECS.get(self.ouverture_active, OUVERTURES_ECHECS["carokann"])
         arch = ARCHETYPES_BITOU.get(self.archetype, ARCHETYPES_BITOU["audacieux"])
+        resume_100 = ", ".join(f"{k}({round(((self.marches_100.get(k,{}).get('prix',v['pru'])-v['pru'])/v['pru'])*100,1):+.1f}%)" for k, v in getattr(self, "portefeuille_100", {}).items()) or "aucune"
+        
         prompt = (
             f"Tu es BITOU (Niv.{self.niveau}, Santé:{self.sante}%, Énergie:{self.satiete}%). {urgence} "
             f"ARCHÉTYPE ({arch['nom']}) : {arch['style']} "
