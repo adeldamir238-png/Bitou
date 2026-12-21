@@ -29,7 +29,8 @@ class JumeauNumerique:
         self.rng = random.Random(2026)
 
         # Cerveau JEPA dédié au trading (8 variables d'état -> 4 stratégies)
-        self.cerveau = BitouJEPA(dim_etat=8, dim_latente=8, nb_actions=4, lr=0.05)
+        self.cerveau = BitouJEPA(8, 4)
+        
         self.dernier_etat = None
         self.derniere_action = 0
 
