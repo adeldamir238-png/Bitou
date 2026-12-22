@@ -443,7 +443,7 @@ const PANELS={
       `<textarea id="calcPrompt" rows="2" placeholder="Demande un script Python ou une analyse..." style="width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);box-sizing:border-box"></textarea>` +
       `<div class="row"><button class="btn p" onclick="runSupercalc()">⚡ Exécuter & Générer</button>` +
       `<button class="btn" onclick="sauverTel()">💾 Sauver</button>`+
-      `<button class="btn" onclick="fetch('/api/3d/avancer_jour',{method:'POST'}).then(()=>rafraichir())">⏩ +1 Jour</button>` +
+      `<button class="btn" onclick="fetch('/api/3d/avancer_jour',{method:'POST'}).then(()=>refresh())">⏩ +1 Jour</button>` +
       
       `<button class="btn" onclick="document.getElementById('fileImp').click()">📂 Charger</button>` +
       `<input type="file" id="fileImp" accept=".json" style="display:none" onchange="chargerTel(this)"></div>` +
