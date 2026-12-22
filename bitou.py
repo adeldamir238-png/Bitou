@@ -670,18 +670,18 @@ def decider_action(prix, rsi, solde_usd, solde_btc, position_levier):
                 var_pos = ((px_actuel - pos["pru"]) / max(1e-6, pos["pru"])) * 100.0
                 if var_pos >= 8.0 or var_pos <= -5.0:
                     gain_usd = pos["qte"] * px_actuel
-                    self.solde_usdt += gain_usd
+                    self.solde_usd += gain_usd
                     del self.portefeuille_100[sym]
                     self.journal_actions.insert(0, f"📊 Vente {sym} ({var_pos:+.1f}%) → +{gain_usd:.2f}$")
 
             # 2. Ouverture d'une nouvelle position (max 4 actifs simultanés, 10% du cash par actif)
-            if len(self.portefeuille_100) < 4 and self.solde_usdt >= 25.0:
+            if len(self.portefeuille_100) < 4 and self.solde_usd >= 25.0:
                 candidats = [s for s in self.marches_100 if s != "BTC" and s not in self.portefeuille_100]
                 if candidats:
                     choix = self.vie.p.rng.choice(candidats)
                     px_achat = self.marches_100[choix]["prix"]
-                    mise = round(self.solde_usdt * 0.10, 2)
-                    self.solde_usdt -= mise
+                    mise = round(self.solde_usd * 0.10, 2)
+                    self.solde_usd -= mise
                     self.portefeuille_100[choix] = {"qte": mise / px_achat, "pru": px_achat}
                     self.journal_actions.insert(0, f"🛒 Achat {choix} à {px_achat}$ (mise {mise}$)")
 
