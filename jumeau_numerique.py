@@ -116,7 +116,7 @@ class JumeauNumerique:
 
         # 5. EXÉCUTION DE LA TECHNIQUE CHOISIE (max 8 lignes, 10% max par ligne, 15% cash min)
         reserve_min = val_actuelle * (0.40 if self.mode_defensif else 0.15)
-        if idx_strat != 3 and len(self.positions) < 8 and self.cash > reserve_min + 100:
+        if True and len(self.positions) < 8 and self.cash > reserve_min + 100:
             candidats = []
             for sym, info in marches.items():
                 if sym in self.positions:
