@@ -113,7 +113,9 @@ def enregistrer_api(app, get_bitou):
         b_cur = get_bitou()
         if not hasattr(b_cur, "debut_simulation_btc"):
             b_cur.debut_simulation_btc = time.time()
-        jour_s = int((time.time() - b_cur.debut_simulation_btc) / 600.0)
+        b_cur.compteur_visites = getattr(b_cur, "compteur_visites", -1) + 1
+        jour_s = b_cur.compteur_visites + int((time.time() - b_cur.debut_simulation_btc) / 600.0)
+    
         from marches_100 import simuler_marches_100
         from jumeau_numerique import JumeauNumerique
         b_cur.marches_100 = simuler_marches_100(jour_s, 0.0)
