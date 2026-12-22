@@ -928,4 +928,12 @@ def enregistrer_api(app, get_bitou):
         if "debut_simu_btc" in data:
             b.debut_simulation_btc = data["debut_simu_btc"]
         return jsonify({"ok": True, "souvenirs": len(p.cerveau.memoire)})
+    @app.route("/api/3d/avancer_jour", methods=["POST"], endpoint="api3d_avancer_jour")
+    def api3d_avancer_jour():
+        b = get_bitou()
+        if not hasattr(b, "debut_simulation_btc"):
+            b.debut_simulation_btc = time.time()
+        b.debut_simulation_btc -= 600.0
+        return jsonify({"ok": True})
+    
 
