@@ -86,6 +86,10 @@ def enregistrer_api(app, get_bitou):
     def sim_semaine_restant(p):
         fin = getattr(p, "_sim_semaine_unlock_ts", 0.0)
         return max(0, int(fin - time.time()))
+JUMEAU_GLOBAL = None
+JOUR_MARCHE_GLOBAL = 0
+
+
     
 
     def etat():
