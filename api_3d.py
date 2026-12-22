@@ -9,6 +9,9 @@ Branchement dans bitou.py, après la création de `app` et de l’objet `bitou`
 Prérequis : agenda.py (v2, celui qui contient UNITE_H) à côté de bitou.py,
 et chambre3d.html dans static/. Ouvre ensuite /chambre.
 """
+JUMEAU_GLOBAL = None
+JOUR_MARCHE_GLOBAL = 0
+
 from flask import jsonify, request
 
 
