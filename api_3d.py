@@ -114,14 +114,14 @@ def enregistrer_api(app, get_bitou):
         sport_bitou.init_sport(p)
         bilan_vet = vetements_bitou.calcul_bonus_brevet_annuel(p)
         
-    global JUMEAU_GLOBAL, JOUR_MARCHE_GLOBAL
-    JOUR_MARCHE_GLOBAL += 1
-    from marches_100 import simuler_marches_100
-    from jumeau_numerique import JumeauNumerique
-    marches_actuels = simuler_marches_100(JOUR_MARCHE_GLOBAL, 0.0)
-    if JUMEAU_GLOBAL is None:
-        JUMEAU_GLOBAL = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
-    JUMEAU_GLOBAL.cycle_decision(JOUR_MARCHE_GLOBAL, marches_actuels)
+        global JUMEAU_GLOBAL, JOUR_MARCHE_GLOBAL
+        JOUR_MARCHE_GLOBAL += 1
+        from marches_100 import simuler_marches_100
+        from jumeau_numerique import JumeauNumerique
+        marches_actuels = simuler_marches_100(JOUR_MARCHE_GLOBAL, 0.0)
+        if JUMEAU_GLOBAL is None:
+            JUMEAU_GLOBAL = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
+        JUMEAU_GLOBAL.cycle_decision(JOUR_MARCHE_GLOBAL, marches_actuels)
     
 
         
