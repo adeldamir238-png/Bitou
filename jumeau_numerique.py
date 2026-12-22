@@ -107,7 +107,13 @@ class JumeauNumerique:
                 self.historique_decisions.insert(0, f"{tag} J{jour_int} : Vente {sym} ({perf*100:+.1f}%)")
 
         # 4. DÉCISION STRATÉGIQUE PAR LE CERVEAU JEPA
-        idx_strat, scores = self.cerveau.choisir_action(etat_t, epsilon=0.15)
+        if hasattr(self.cerveau, "decider"):
+            idx_strat = self.cerveau.decider(etat_t, epsilon=0.15)
+        elif hasattr(self.cerveau, "choisir_action"):
+            idx_strat, _ = self.cerveau.choisir_action(etat_t, epsilon=0.15)
+        else:
+            idx_strat = self.rng.randint(0, 3)
+            
         if self.mode_defensif:
             idx_strat = 2  # Force la rotation défensive tant que le coupe-circuit est actif
         self.strategie_actuelle = STRATEGIES_JUMEAU[idx_strat]
