@@ -114,19 +114,15 @@ def enregistrer_api(app, get_bitou):
         sport_bitou.init_sport(p)
         bilan_vet = vetements_bitou.calcul_bonus_brevet_annuel(p)
         
-        b_cur = get_bitou()
-        if not hasattr(b_cur, "debut_simulation_btc"):
-            b_cur.debut_simulation_btc = time.time()
-        b_cur.compteur_visites = getattr(b_cur, "compteur_visites", -1) + 1
-        jour_s = b_cur.compteur_visites + int((time.time() - b_cur.debut_simulation_btc) / 600.0)
+    global JUMEAU_GLOBAL, JOUR_MARCHE_GLOBAL
+    JOUR_MARCHE_GLOBAL += 1
+    from marches_100 import simuler_marches_100
+    from jumeau_numerique import JumeauNumerique
+    marches_actuels = simuler_marches_100(JOUR_MARCHE_GLOBAL, 0.0)
+    if JUMEAU_GLOBAL is None:
+        JUMEAU_GLOBAL = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
+    JUMEAU_GLOBAL.cycle_decision(JOUR_MARCHE_GLOBAL, marches_actuels)
     
-        from marches_100 import simuler_marches_100
-        from jumeau_numerique import JumeauNumerique
-        b_cur.marches_100 = simuler_marches_100(jour_s, 0.0)
-        if not hasattr(b_cur, "jumeau"):
-            b_cur.jumeau = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
-        b_cur.jumeau.cycle_decision(jour_s, b_cur.marches_100)
-
 
         
         
@@ -221,9 +217,9 @@ def enregistrer_api(app, get_bitou):
             
                 
         },
+            "apercu_marches": {k: v["prix"] for k, v in marches_actuels.items() if k in ("BTC", "ETH", "XRP", "SOL", "QNT", "HYPE", "XAU", "WTI", "COPPER", "NVDA", "PLTR", "SPACEX", "OPENAI", "ANTHROPIC", "PM_AGI_2028")},
+            "jumeau": JUMEAU_GLOBAL.resume_dict(marches_actuels),
             
-            "apercu_marches": {k: v["prix"] for k, v in getattr(b_cur, "marches_100", {}).items() if k in ("BTC", "ETH", "XRP", "SOL", "QNT", "HYPE", "XAU", "WTI", "COPPER", "NVDA", "PLTR", "SPACEX", "OPENAI", "ANTHROPIC", "PM_AGI_2028")},
-            "jumeau": b_cur.jumeau.resume_dict(b_cur.marches_100) if hasattr(b_cur, "jumeau") else None,
             
         }
         
