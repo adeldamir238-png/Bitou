@@ -1,10 +1,9 @@
 """Double Numérique Financier Hybride (JEPA Apprenant + Garde-Fous -30%).
 
-Apprend à choisir la meilleure technique (Momentum, Repli, Rotation Or/Matières, Cash)
-sur les 100 marchés tout en respectant strictement la limite de perte de 30%.
+100% compatible avec BitouJEPA (24 dimensions) et les 100 marchés.
 """
 import random
-from jepa_bitou import BitouJEPA
+from jepa_bitou import BitouJEPA, STATS_OBSERVEES
 
 STRATEGIES_JUMEAU = [
     "momentum_tech_crypto",  # 0 : Acheter les leaders en tendance haussière
@@ -21,16 +20,15 @@ class JumeauNumerique:
         self.drawdown_max = drawdown_max
         self.pic_historique = capital_init
         self.mode_defensif = False
-        self.positions = {}  # {sym: {"qte": float, "pru": float, "cat": str}}
+        self.positions = {}
         self.prix_precedents = {}
         self.historique_decisions = []
         self.dernier_jour_traite = -1
         self.strategie_actuelle = "momentum_tech_crypto"
         self.rng = random.Random(2026)
 
-        # Cerveau JEPA dédié au trading (8 variables d'état -> 4 stratégies)
-        self.cerveau = BitouJEPA(8, 4)
-        
+        # Cerveau JEPA compatible nativement avec STATS_OBSERVEES (24 dimensions)
+        self.cerveau = BitouJEPA(nb_stats=len(STATS_OBSERVEES), nb_actions=4, dim_latente=8, lr=0.04)
         self.dernier_etat = None
         self.derniere_action = 0
 
@@ -41,8 +39,8 @@ class JumeauNumerique:
         )
         return round(self.cash + val_pos, 2)
 
-    def _observer_etat(self, marches, val_actuelle, drawdown):
-        """Construit le vecteur d'état normalisé [0..1] pour JEPA."""
+    def _observer_etat_24(self, marches, val_actuelle, drawdown):
+        """Construit un vecteur 24D compatible avec BitouJEPA._calculer_score_ambition."""
         vars_tech, vars_crypto, vars_mat = [], [], []
         for sym, info in marches.items():
             p_prec = self.prix_precedents.get(sym, info["prix"])
@@ -55,11 +53,26 @@ class JumeauNumerique:
         moy_crypto = max(0.0, min(1.0, 0.5 + (sum(vars_crypto) / max(1, len(vars_crypto))) * 4.0))
         moy_mat = max(0.0, min(1.0, 0.5 + (sum(vars_mat) / max(1, len(vars_mat))) * 6.0))
         ratio_cash = max(0.0, min(1.0, self.cash / max(1.0, val_actuelle)))
-        ratio_dd = max(0.0, min(1.0, drawdown / max(0.01, self.drawdown_max)))
-        perf_glob = max(0.0, min(1.0, 0.5 + ((val_actuelle - self.capital_init) / self.capital_init)))
-        nb_pos = len(self.positions) / 8.0
-        regime = 0.0 if self.mode_defensif else 1.0
-        return [ratio_cash, 1.0 - ratio_dd, perf_glob, moy_tech, moy_crypto, moy_mat, nb_pos, regime]
+        securite = max(0.0, min(1.0, 1.0 - (drawdown / max(0.01, self.drawdown_max))))
+        perf = max(0.0, min(1.0, 0.5 + ((val_actuelle - self.capital_init) / self.capital_init)))
+
+        vec = [0.65] * len(STATS_OBSERVEES)
+        mapping = {
+            "intellect": perf,
+            "social": moy_tech,
+            "manuel": moy_crypto,
+            "sens": securite,
+            "ecrans": 0.80,
+            "mental": securite,
+            "confiance": perf,
+            "energie": ratio_cash,
+            "stress": securite,
+            "confort": moy_mat,
+        }
+        for k, val in mapping.items():
+            if k in STATS_OBSERVEES:
+                vec[STATS_OBSERVEES.index(k)] = val
+        return vec
 
     def cycle_decision(self, jour_int, marches):
         if jour_int == self.dernier_jour_traite or not marches:
@@ -71,12 +84,10 @@ class JumeauNumerique:
             self.pic_historique = val_actuelle
         drawdown = (self.pic_historique - val_actuelle) / max(1.0, self.pic_historique)
 
-        # 1. APPRENTISSAGE JEPA : comparer l'état actuel avec la prédiction précédente
-        etat_t = self._observer_etat(marches, val_actuelle, drawdown)
+        # 1. APPRENTISSAGE JEPA
+        etat_t = self._observer_etat_24(marches, val_actuelle, drawdown)
         if self.dernier_etat is not None:
-            # Récompense : croissance du capital + préservation face au drawdown
-            score_bien_etre = max(0.0, min(1.0, 0.5 + ((val_actuelle - self.capital_init) / self.capital_init) - drawdown))
-            self.cerveau.apprendre_transition(self.dernier_etat, self.derniere_action, etat_t, score_bien_etre)
+            self.cerveau.apprendre_transition(self.dernier_etat, self.derniere_action, etat_t)
 
         # 2. GARDE-FOU INVIOLABLE : Coupe-circuit à -30% de drawdown
         if drawdown >= self.drawdown_max and not self.mode_defensif:
@@ -106,24 +117,22 @@ class JumeauNumerique:
                 tag = "🎯 TP" if perf >= 0.18 else "✂️ SL"
                 self.historique_decisions.insert(0, f"{tag} J{jour_int} : Vente {sym} ({perf*100:+.1f}%)")
 
-        # 4. DÉCISION STRATÉGIQUE PAR LE CERVEAU JEPA
-        if hasattr(self.cerveau, "decider"):
-            idx_strat = self.cerveau.decider(etat_t, epsilon=0.15)
-        elif hasattr(self.cerveau, "choisir_action"):
-            idx_strat, _ = self.cerveau.choisir_action(etat_t, epsilon=0.15)
-        else:
-            idx_strat = self.rng.randint(0, 3)
-            
+        # 4. CHOIX DE STRATÉGIE VIA simuler_action() DE BitouJEPA
         if self.mode_defensif:
-            idx_strat = 2  # Force la rotation défensive tant que le coupe-circuit est actif
+            idx_strat = 2
+        elif self.rng.random() < 0.20:
+            idx_strat = self.rng.randint(0, 3)
+        else:
+            scores = [self.cerveau.simuler_action(etat_t, a)[1] for a in range(4)]
+            idx_strat = scores.index(max(scores))
+
         self.strategie_actuelle = STRATEGIES_JUMEAU[idx_strat]
         self.dernier_etat = etat_t
         self.derniere_action = idx_strat
 
-        # 5. EXÉCUTION DE LA TECHNIQUE CHOISIE (max 8 lignes, 10% max par ligne, 15% cash min)
+        # 5. EXÉCUTION DE LA TECHNIQUE CHOISIE
         reserve_min = val_actuelle * (0.40 if self.mode_defensif else 0.15)
         if (idx_strat != 3 or len(self.positions) == 0) and len(self.positions) < 8 and self.cash > reserve_min + 100:
-                    
             candidats = []
             for sym, info in marches.items():
                 if sym in self.positions:
