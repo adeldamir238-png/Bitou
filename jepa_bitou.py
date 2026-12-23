@@ -1,134 +1,200 @@
-"""Cerveau JEPA v2 pour Bitou avec Mémoire Épisodique et Moteur d'Ambition.
+"""Double Numérique Financier Hybride (JEPA Apprenant + Garde-Fous -30%).
 
-100% Python pur (ultra-léger pour Render). Consolide ses souvenirs passés
-pour orienter Bitou vers l'ingénierie, le commerce et la maîtrise de soi.
+100% compatible avec BitouJEPA (24 dimensions) et les 100 marchés.
 """
-import math
 import random
-from vases import bon
+from jepa_bitou import BitouJEPA, STATS_OBSERVEES
 
-STATS_OBSERVEES = [
-    "sante", "energie", "immunite", "forme", "hygiene", "stress",
-    "sommeil", "faim", "physique", "mental", "plaisir", "confiance",
-    "motivation", "sens", "ecrans", "reputation", "social", "niveau",
-    "amis", "famille", "confort", "intellect", "creativite", "manuel"
+STRATEGIES_JUMEAU = [
+    "momentum_tech_crypto",  # 0 : Acheter les leaders en tendance haussière
+    "achat_sur_repli",       # 1 : Acheter les actifs solides en baisse récente
+    "rotation_defensive",    # 2 : Sécuriser sur Or / Cuivre / Matières premières
+    "attente_cash",          # 3 : Préserver les liquidités et observer
 ]
 
-def extraire_vecteur_etat(p):
-    """Convertit l'état des vases de p en liste normalisée [0.0, 1.0]."""
-    return [bon(p, s) / 100.0 if s in p.s else 0.5 for s in STATS_OBSERVEES]
+class JumeauNumerique:
+    def __init__(self, capital_init=5000.0, apport_mensuel=0.0, drawdown_max=0.30):
+        self.capital_init = capital_init
+        self.cash = capital_init
+        self.apport_mensuel = apport_mensuel
+        self.drawdown_max = drawdown_max
+        self.pic_historique = capital_init
+        self.mode_defensif = False
+        self.positions = {}
+        self.prix_precedents = {}
+        self.historique_decisions = []
+        self.dernier_jour_traite = -1
+        self.strategie_actuelle = "momentum_tech_crypto"
+        self.rng = random.Random(2026)
 
-def _tanh(x):
-    return math.tanh(max(-20.0, min(20.0, x)))
+        # Cerveau JEPA compatible nativement avec STATS_OBSERVEES (24 dimensions)
+        self.cerveau = BitouJEPA(nb_stats=len(STATS_OBSERVEES), nb_actions=4, dim_latente=8, lr=0.04)
+        self.dernier_etat = None
+        self.derniere_action = 0
 
-def _sigmoid(x):
-    return 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, x))))
+    def valeur_totale(self, marches):
+        val_pos = sum(
+            pos["qte"] * marches.get(sym, {}).get("prix", pos["pru"])
+            for sym, pos in self.positions.items()
+        )
+        return round(self.cash + val_pos, 2)
 
-class BitouJEPA:
-    def __init__(self, nb_stats=len(STATS_OBSERVEES), nb_actions=20, dim_latente=12, lr=0.015, capacite_memoire=250):
-        self.nb_stats = nb_stats
-        self.nb_actions = nb_actions
-        self.dim_latente = dim_latente
-        self.lr = lr
-        self.capacite_memoire = capacite_memoire
-        self.memoire = []  # Mémoire épisodique : liste de tuples (etat_t, idx_action, etat_t1)
-        self.rng = random.Random(42)
+    def _observer_etat_24(self, marches, val_actuelle, drawdown):
+        """Construit un vecteur 24D compatible avec BitouJEPA._calculer_score_ambition."""
+        vars_tech, vars_crypto, vars_mat = [], [], []
+        for sym, info in marches.items():
+            p_prec = self.prix_precedents.get(sym, info["prix"])
+            v = (info["prix"] - p_prec) / max(1e-6, p_prec)
+            if info["cat"] == "tech": vars_tech.append(v)
+            elif info["cat"] == "crypto": vars_crypto.append(v)
+            elif info["cat"] == "matieres": vars_mat.append(v)
 
-        # 1. Encodeur de contexte
-        self.w_ctx = [[self.rng.uniform(-0.2, 0.2) for _ in range(nb_stats)] for _ in range(dim_latente)]
-        self.b_ctx = [0.0] * dim_latente
+        moy_tech = max(0.0, min(1.0, 0.5 + (sum(vars_tech) / max(1, len(vars_tech))) * 5.0))
+        moy_crypto = max(0.0, min(1.0, 0.5 + (sum(vars_crypto) / max(1, len(vars_crypto))) * 4.0))
+        moy_mat = max(0.0, min(1.0, 0.5 + (sum(vars_mat) / max(1, len(vars_mat))) * 6.0))
+        ratio_cash = max(0.0, min(1.0, self.cash / max(1.0, val_actuelle)))
+        securite = max(0.0, min(1.0, 1.0 - (drawdown / max(0.01, self.drawdown_max))))
+        perf = max(0.0, min(1.0, 0.5 + ((val_actuelle - self.capital_init) / self.capital_init)))
 
-        # 2. Encodeur cible (EMA - copie lente pour la stabilité)
-        self.w_cib = [ligne[:] for ligne in self.w_ctx]
-        self.b_cib = self.b_ctx[:]
+        vec = [0.65] * len(STATS_OBSERVEES)
+        mapping = {
+            "intellect": perf,
+            "social": moy_tech,
+            "manuel": moy_crypto,
+            "sens": securite,
+            "ecrans": 0.80,
+            "mental": securite,
+            "confiance": perf,
+            "energie": ratio_cash,
+            "stress": securite,
+            "confort": moy_mat,
+        }
+        for k, val in mapping.items():
+            if k in STATS_OBSERVEES:
+                vec[STATS_OBSERVEES.index(k)] = val
+        return vec
 
-        # 3. Prédicteur : imagine le futur état latent selon l'action choisie
-        entree_pred = dim_latente + nb_actions
-        self.w_pred = [[self.rng.uniform(-0.2, 0.2) for _ in range(entree_pred)] for _ in range(dim_latente)]
-        self.b_pred = [0.0] * dim_latente
+    def cycle_decision(self, jour_int, marches):
+        if jour_int == self.dernier_jour_traite or not marches:
+            return
+        self.dernier_jour_traite = jour_int
 
-        # 4. Évaluateur d'ambition et d'harmonie
-        self.w_val = [self.rng.uniform(-0.2, 0.2) for _ in range(dim_latente)]
-        self.b_val = 0.0
+        val_actuelle = self.valeur_totale(marches)
+        if val_actuelle > self.pic_historique:
+            self.pic_historique = val_actuelle
+        drawdown = (self.pic_historique - val_actuelle) / max(1.0, self.pic_historique)
 
-    def _encoder(self, etat, w, b):
-        return [_tanh(sum(w[i][j] * etat[j] for j in range(self.nb_stats)) + b[i]) for i in range(self.dim_latente)]
+        # 1. APPRENTISSAGE JEPA
+        etat_t = self._observer_etat_24(marches, val_actuelle, drawdown)
+        if self.dernier_etat is not None:
+            self.cerveau.apprendre_transition(self.dernier_etat, self.derniere_action, etat_t)
 
-    def _predire(self, z, idx_action):
-        entree = z + [1.0 if k == idx_action else 0.0 for k in range(self.nb_actions)]
-        return [_tanh(sum(self.w_pred[i][j] * entree[j] for j in range(len(entree))) + self.b_pred[i]) for i in range(self.dim_latente)]
+        # 2. GARDE-FOU INVIOLABLE : Coupe-circuit à -30% de drawdown
+        if drawdown >= self.drawdown_max and not self.mode_defensif:
+            self.mode_defensif = True
+            for sym in list(self.positions.keys()):
+                if self.positions[sym]["cat"] in ("crypto", "tech"):
+                    px = marches.get(sym, {}).get("prix", self.positions[sym]["pru"])
+                    self.cash += self.positions[sym]["qte"] * px
+                    del self.positions[sym]
+            self.historique_decisions.insert(0, f"🛡 J{jour_int} : Coupe-circuit -30% activé → Cash ${self.cash:.0f}")
+            self.prix_precedents = {s: i["prix"] for s, i in marches.items()}
+            return
 
-    def simuler_action(self, etat_actuel, idx_action):
-        """Permet à Bitou d'imaginer les conséquences d'une action avant d'agir."""
-        z_t = self._encoder(etat_actuel, self.w_ctx, self.b_ctx)
-        z_futur = self._predire(z_t, idx_action)
-        score = _sigmoid(sum(self.w_val[i] * z_futur[i] for i in range(self.dim_latente)) + self.b_val)
-        return z_futur, score
+        if self.mode_defensif and drawdown < 0.18:
+            self.mode_defensif = False
+            self.historique_decisions.insert(0, f"✅ J{jour_int} : Fin alerte, retour mode Offensif")
 
-    def _calculer_score_ambition(self, etat_t1):
-        """Évalue la qualité d'un état : équilibre vital + ambition (ingénierie/commerce)."""
-        idx_intellect = STATS_OBSERVEES.index("intellect")
-        idx_social = STATS_OBSERVEES.index("social")
-        idx_manuel = STATS_OBSERVEES.index("manuel")
-        idx_sens = STATS_OBSERVEES.index("sens")
-        idx_ecrans = STATS_OBSERVEES.index("ecrans")
+        # 3. PRISE DE PROFITS (+18%) ET STOP DISCIPLINÉ (-12%)
+        for sym in list(self.positions.keys()):
+            pos = self.positions[sym]
+            px = marches.get(sym, {}).get("prix", pos["pru"])
+            perf = (px - pos["pru"]) / max(1e-6, pos["pru"])
+            if perf >= 0.18 or perf <= -0.12:
+                montant = pos["qte"] * px
+                self.cash += montant
+                del self.positions[sym]
+                tag = "🎯 TP" if perf >= 0.18 else "✂️ SL"
+                self.historique_decisions.insert(0, f"{tag} J{jour_int} : Vente {sym} ({perf*100:+.1f}%)")
 
-        progres_ambition = (etat_t1[idx_intellect] + etat_t1[idx_social] + etat_t1[idx_manuel] + etat_t1[idx_sens]) / 4.0
-        moyenne = sum(etat_t1) / len(etat_t1)
-        penalite_crise = sum(max(0.0, 0.15 - v) for v in etat_t1) * 0.5
-        penalite_distraction = max(0.0, 0.45 - etat_t1[idx_ecrans]) * 0.4
+        # 4. CHOIX DE STRATÉGIE VIA simuler_action() DE BitouJEPA
+        if self.mode_defensif:
+            idx_strat = 2
+        elif self.rng.random() < 0.20:
+            idx_strat = self.rng.randint(0, 3)
+        else:
+            scores = [self.cerveau.simuler_action(etat_t, a)[1] for a in range(4)]
+            idx_strat = scores.index(max(scores))
 
-        return max(0.0, min(1.0, 0.45 * moyenne + 0.55 * progres_ambition - penalite_crise - penalite_distraction))
+        self.strategie_actuelle = STRATEGIES_JUMEAU[idx_strat]
+        self.dernier_etat = etat_t
+        self.derniere_action = idx_strat
 
-    def _entrainer_sur_un_souvenir(self, etat_t, idx_action, etat_t1):
-        """Met à jour les poids du cerveau à partir d'une transition (réelle ou remémorée)."""
-        z_t = self._encoder(etat_t, self.w_ctx, self.b_ctx)
-        z_pred = self._predire(z_t, idx_action)
-        z_cible = self._encoder(etat_t1, self.w_cib, self.b_cib)
+        # 5. EXÉCUTION DE LA TECHNIQUE CHOISIE
+        reserve_min = val_actuelle * (0.40 if self.mode_defensif else 0.15)
+        if (idx_strat != 3 or len(self.positions) == 0) and len(self.positions) < 8 and self.cash > reserve_min + 100:
+            candidats = []
+            for sym, info in marches.items():
+                if sym in self.positions:
+                    continue
+                p_prec = self.prix_precedents.get(sym, info["prix"])
+                var_j = (info["prix"] - p_prec) / max(1e-6, p_prec)
+                if idx_strat == 0 and info["cat"] in ("tech", "crypto", "prive") and var_j >= 0:
+                    candidats.append((sym, info, 1.0 + var_j * 10))
+                elif idx_strat == 1 and info["cat"] in ("tech", "crypto") and var_j < 0:
+                    candidats.append((sym, info, 1.0 + abs(var_j) * 10))
+                elif idx_strat == 2 and info["cat"] in ("matieres", "macro"):
+                    candidats.append((sym, info, 1.0))
 
-        entree = z_t + [1.0 if k == idx_action else 0.0 for k in range(self.nb_actions)]
-        perte_totale = 0.0
-        for i in range(self.dim_latente):
-            err = z_cible[i] - z_pred[i]
-            perte_totale += err * err
-            grad = err * (1.0 - z_pred[i] ** 2) * self.lr
-            self.b_pred[i] += grad
-            for j in range(len(entree)):
-                self.w_pred[i][j] += grad * entree[j]
-            grad_ctx = grad * (1.0 - z_t[i] ** 2) * 0.5
-            self.b_ctx[i] += grad_ctx
-            for j in range(self.nb_stats):
-                self.w_ctx[i][j] += grad_ctx * etat_t[j]
+            if candidats:
+                poids = [max(0.1, c[2]) for c in candidats]
+                sym_c, info_c, _ = self.rng.choices(candidats, weights=poids, k=1)[0]
+                mise = min(val_actuelle * 0.10, self.cash - reserve_min)
+                if mise >= 50:
+                    px = info_c["prix"]
+                    self.cash -= mise
+                    self.positions[sym_c] = {"qte": mise / px, "pru": px, "cat": info_c["cat"]}
+                    self.historique_decisions.insert(0, f"🧠 J{jour_int} [{self.strategie_actuelle}] : Achat {sym_c} (${mise:.0f})")
 
-        harmonie_reelle = self._calculer_score_ambition(etat_t1)
-        val_pred = _sigmoid(sum(self.w_val[i] * z_t[i] for i in range(self.dim_latente)) + self.b_val)
-        err_val = (harmonie_reelle - val_pred) * self.lr
-        self.b_val += err_val
-        for i in range(self.dim_latente):
-            self.w_val[i] += err_val * z_t[i]
+        self.prix_precedents = {s: i["prix"] for s, i in marches.items()}
+        self.historique_decisions = self.historique_decisions[:15]
 
-        return perte_totale / self.dim_latente
+    def exporter_dict(self):
+        return {
+            "cash": self.cash, "pic": self.pic_historique, "defensif": self.mode_defensif,
+            "positions": self.positions, "jour": self.dernier_jour_traite,
+            "w_ctx": self.cerveau.w_ctx, "w_pred": self.cerveau.w_pred, "w_val": self.cerveau.w_val,
+            "memoire": self.cerveau.memoire[-100:]
+        }
 
-    def apprendre_transition(self, etat_t, idx_action, etat_t1, tau=0.98, taille_lot=12):
-        """Enregistre le souvenir dans la mémoire épisodique et révise un lot d'expériences."""
-        # 1. Stockage du nouvel épisode
-        if len(self.memoire) >= self.capacite_memoire:
-            self.memoire.pop(0)
-        self.memoire.append((etat_t[:], idx_action, etat_t1[:]))
+    def importer_dict(self, d):
+        if not d: return
+        self.cash = d.get("cash", self.cash)
+        self.pic_historique = d.get("pic", self.pic_historique)
+        self.mode_defensif = d.get("defensif", False)
+        self.positions = d.get("positions", {})
+        self.dernier_jour_traite = d.get("jour", -1)
+        if "w_ctx" in d:
+            self.cerveau.w_ctx = d["w_ctx"]
+            self.cerveau.w_pred = d["w_pred"]
+            self.cerveau.w_val = d["w_val"]
+            self.cerveau.memoire = d.get("memoire", [])
 
-        # 2. Apprentissage sur l'événement immédiat
-        perte = self._entrainer_sur_un_souvenir(etat_t, idx_action, etat_t1)
-
-        # 3. Rejeu épisodique : Bitou révise jusqu'à 12 souvenirs passés pour consolider sa maturité
-        if len(self.memoire) > 4:
-            echantillon = self.rng.sample(self.memoire, min(taille_lot, len(self.memoire)))
-            for s_t, s_act, s_t1 in echantillon:
-                self._entrainer_sur_un_souvenir(s_t, s_act, s_t1)
-
-        # 4. Mise à jour lente EMA de l'encodeur cible
-        for i in range(self.dim_latente):
-            self.b_cib[i] = tau * self.b_cib[i] + (1.0 - tau) * self.b_ctx[i]
-            for j in range(self.nb_stats):
-                self.w_cib[i][j] = tau * self.w_cib[i][j] + (1.0 - tau) * self.w_ctx[i][j]
-
-        return perte
+    def resume_dict(self, marches):
+        val = self.valeur_totale(marches)
+        perf_pct = ((val - self.capital_init) / self.capital_init) * 100.0
+        dd_pct = ((self.pic_historique - val) / max(1.0, self.pic_historique)) * 100.0
+        lignes = [
+            f"{sym} ({((marches.get(sym, {}).get('prix', p['pru']) - p['pru']) / p['pru']) * 100:+.1f}%)"
+            for sym, p in self.positions.items()
+        ]
+        nb_souv = len(self.cerveau.memoire)
+        return {
+            "valeur": val,
+            "cash": round(self.cash, 2),
+            "perf_pct": round(perf_pct, 2),
+            "drawdown_pct": round(dd_pct, 1),
+            "mode": f"🛡 Défensif" if self.mode_defensif else f"🧠 {self.strategie_actuelle} ({nb_souv} leçons)",
+            "positions": lignes,
+            "journal": self.historique_decisions[:5],
+        }
