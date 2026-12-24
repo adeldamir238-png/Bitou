@@ -1,0 +1,187 @@
+import json, random, time, urllib.request
+from jepa_bitou import BitouJEPA, STATS_OBSERVEES
+
+URLS_ESPN = {
+    "PREMIER LEAGUE": "https://espn.com",
+    "NBA": "https://espn.com",
+}
+class AnalyseurSportJEPA:
+    def __init__(self, bankroll_init=100.0):
+        self.bankroll = bankroll_init
+        self.jauge_analyse = 50.0
+        self.jauge_intuition = 50.0
+        self.cerveau = BitouJEPA(nb_stats=len(STATS_OBSERVEES), nb_actions=3, dim_latente=8, lr=0.05)
+        self.grilles_actives = []
+        self.historique = []
+        self.dernier_check_espn = 0.0
+        self.rng = random.Random(2026)
+
+    def _lire_espn(self, ligue):
+        """Récupère les vrais matchs et scores réels depuis l'API publique ESPN."""
+        url = URLS_ESPN.get(ligue)
+        if not url:
+            return []
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            matchs = []
+            for ev in data.get("events", []):
+                comp = (ev.get("competitions") or [{}])[0]
+                etat = comp.get("status", {}).get("type", {}).get("name", "")
+                equipes = comp.get("competitors", [])
+                if len(equipes) < 2:
+                    continue
+                dom = next((e for e in equipes if e.get("homeAway") == "home"), equipes[0])
+                ext = next((e for e in equipes if e.get("homeAway") == "away"), equipes[1])
+                nom_dom = dom.get("team", {}).get("shortDisplayName", "Dom")
+                nom_ext = ext.get("team", {}).get("shortDisplayName", "Ext")
+                # Cotes réelles si présentes dans ESPN, sinon estimées depuis le bilan
+                odds = (comp.get("odds") or [{}])[0]
+                spread = float(odds.get("spread") or 0.0)
+                cd = round(max(1.25, min(4.50, 1.95 + spread * 0.08)), 2)
+                ce = round(max(1.25, min(5.50, 2.05 - spread * 0.08)), 2)
+                cn = 3.40 if ligue == "PREMIER LEAGUE" else 1.0
+                matchs.append({
+                    "id": str(ev.get("id")),
+                    "ligue": ligue,
+                    "affiche": f"{nom_dom} vs {nom_ext}",
+                    "etat": etat,
+                    "score_dom": int(dom.get("score") or 0),
+                    "score_ext": int(ext.get("score") or 0),
+                    "cd": cd, "cn": cn, "ce": ce,
+                })
+            return matchs
+        except Exception:
+            return []
+
+    def _vecteur_match(self, ligue, cd, ce, contrariant=False):
+        vec = [0.60] * len(STATS_OBSERVEES)
+        p_dom = 1.0 / max(1.10, cd)
+        p_ext = 1.0 / max(1.10, ce)
+        mapping = {
+            "intellect": p_dom,
+            "social": p_ext,
+            "manuel": 0.85 if contrariant else 0.40,
+            "sens": 0.75,
+            "ecrans": 1.0 if ligue == "NBA" else 0.45,
+        }
+        for k, v in mapping.items():
+            if k in STATS_OBSERVEES:
+                vec[STATS_OBSERVEES.index(k)] = v
+        return vec
+
+    def generer_grille_1pt(self, ligue="PREMIER LEAGUE"):
+        """Construit une grille combinée réelle de 3 matchs à 1 pt virtuel (avec variante contrariante JEPA)."""
+        ligue = "NBA" if "NBA" in ligue.upper() else "PREMIER LEAGUE"
+        matchs = [m for m in self._lire_espn(ligue) if m["etat"] != "STATUS_FINAL"]
+        if not matchs:
+            matchs = self._lire_espn(ligue)
+        if not matchs:
+            return {"erreur": f"Aucun match {ligue} disponible actuellement sur ESPN."}
+
+        selection_matchs = matchs[:3]
+        selections = []
+        cote_totale = 1.0
+        nb_contrariants = 0
+
+        for m in selection_matchs:
+            vec = self._vecteur_match(ligue, m["cd"], m["ce"])
+            scores = [self.cerveau.simuler_action(vec, a)[1] for a in range(3)]
+            idx = scores.index(max(scores))
+            if ligue == "NBA" and idx == 1:
+                idx = 0 if m["cd"] <= m["ce"] else 2
+
+            # Variante contrariante JEPA : si le favori est trop écrasé (<1.55), JEPA tente l'écart/nul
+            contrariant = False
+            if min(m["cd"], m["ce"]) < 1.55 and max(scores) > 0.58:
+                contrariant = True
+                nb_contrariants += 1
+                idx = 1 if ligue == "PREMIER LEAGUE" else (2 if m["cd"] < m["ce"] else 0)
+
+            choix_txt = ["1", "N", "2"][idx]
+            cote_choix = [m["cd"], m["cn"], m["ce"]][idx]
+            cote_totale = round(cote_totale * cote_choix, 2)
+            selections.append({
+                "id": m["id"], "affiche": m["affiche"], "choix": choix_txt,
+                "cote": cote_choix, "contrariant": contrariant, "vec": vec, "act": idx, "statut": "EN_COURS"
+            })
+
+        self.jauge_analyse = round(min(97.0, 52.0 + len(selections) * 9.5), 1)
+        self.jauge_intuition = round(min(96.0, 48.0 + nb_contrariants * 16.0 + len(self.cerveau.memoire) * 0.12), 1)
+
+        if self.bankroll >= 1.0:
+            self.bankroll = round(self.bankroll - 1.0, 2)
+
+        grille = {
+            "id_grille": f"G{int(time.time()) % 100000}",
+            "ligue": ligue,
+            "mise": 1.0,
+            "cote_totale": cote_totale,
+            "gain_potentiel": round(1.0 * cote_totale, 2),
+            "contrariants": nb_contrariants,
+            "statut": "EN_ATTENTE",
+            "selections": selections,
+        }
+        self.grilles_actives.insert(0, grille)
+        self.grilles_actives = self.grilles_actives[:8]
+        return grille
+
+    def verifier_resultats_reels(self):
+        """Vérifie automatiquement les scores finaux ESPN et crédite les grilles gagnantes."""
+        if time.time() - self.dernier_check_espn < 300 or not self.grilles_actives:
+            return
+        self.dernier_check_espn = time.time()
+        termines = {}
+        for ligue in ("PREMIER LEAGUE", "NBA"):
+            for m in self._lire_espn(ligue):
+                if m["etat"] == "STATUS_FINAL":
+                    res_reel = "1" if m["score_dom"] > m["score_ext"] else ("2" if m["score_ext"] > m["score_dom"] else "N")
+                    termines[m["id"]] = res_reel
+
+        for g in list(self.grilles_actives):
+            if g["statut"] != "EN_ATTENTE":
+                continue
+            tout_fini = True
+            tout_juste = True
+            for s in g["selections"]:
+                if s["id"] in termines:
+                    ok = (s["choix"] == termines[s["id"]])
+                    s["statut"] = "OK" if ok else "KO"
+                    vec_t1 = [min(1.0, max(0.0, v + (0.08 if ok else -0.08))) for v in s["vec"]]
+                    self.cerveau.apprendre_transition(s["vec"], s["act"], vec_t1)
+                    if not ok:
+                        tout_juste = False
+                else:
+                    tout_fini = False
+
+            if tout_fini:
+                if tout_juste:
+                    g["statut"] = f"GAGNÉ (+{g['gain_potentiel']} pts)"
+                    self.bankroll = round(self.bankroll + g["gain_potentiel"], 2)
+                else:
+                    g["statut"] = "PERDU (-1 pt)"
+                self.historique.insert(0, g)
+                self.grilles_actives.remove(g)
+        self.historique = self.historique[:10]
+
+    def exporter_dict(self):
+        return {
+            "bankroll": self.bankroll, "analyse": self.jauge_analyse, "intuition": self.jauge_intuition,
+            "grilles": self.grilles_actives, "historique": self.historique,
+            "w_ctx": self.cerveau.w_ctx, "w_pred": self.cerveau.w_pred,
+            "w_val": self.cerveau.w_val, "memoire": self.cerveau.memoire[-600:]
+        }
+
+    def importer_dict(self, d):
+        if not d: return
+        self.bankroll = d.get("bankroll", self.bankroll)
+        self.jauge_analyse = d.get("analyse", 50.0)
+        self.jauge_intuition = d.get("intuition", 50.0)
+        self.grilles_actives = d.get("grilles", [])
+        self.historique = d.get("historique", [])
+        if "w_ctx" in d:
+            self.cerveau.w_ctx = d["w_ctx"]
+            self.cerveau.w_pred = d["w_pred"]
+            self.cerveau.w_val = d["w_val"]
+            self.cerveau.memoire = d.get("memoire", [])
