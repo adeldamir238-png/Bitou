@@ -81,22 +81,32 @@ class AnalyseurSportJEPA:
         matchs = [m for m in self._lire_espn(ligue) if m["etat"] != "STATUS_FINAL"]
         if not matchs:
             secours = [
-                ("M1", "Liverpool vs Leicester", 1.25, 6.20, 11.0),
-                ("M2", "Chelsea vs Fulham", 1.48, 4.60, 6.00),
-                ("M3", "Newcastle vs Aston Villa", 1.95, 3.70, 3.60),
+                ("PL1", "Liverpool vs Leicester", 1.25, 6.20, 11.0),
+                ("PL2", "Chelsea vs Fulham", 1.48, 4.60, 6.00),
+                ("PL3", "Newcastle vs Aston Villa", 1.95, 3.70, 3.60),
+                ("PL4", "Man City vs Everton", 1.32, 5.40, 8.80),
+                ("PL5", "Arsenal vs Ipswich", 1.20, 6.80, 13.0),
+                ("PL6", "Nottingham vs Tottenham", 2.65, 3.55, 2.50),
+                ("PL7", "Bournemouth vs Crystal Palace", 2.05, 3.50, 3.45),
+                ("PL8", "Southampton vs West Ham", 3.10, 3.50, 2.20),
+                ("PL9", "Wolves vs Man United", 3.40, 3.60, 2.05),
+                ("PL10", "Brighton vs Brentford", 1.85, 3.80, 3.90),
             ] if ligue == "PREMIER LEAGUE" else [
-                ("B1", "Celtics vs 76ers", 1.38, 1.0, 3.10),
-                ("B2", "Warriors vs Lakers", 1.72, 1.0, 2.15),
-                ("B3", "Suns vs Nuggets", 1.88, 1.0, 1.95),
+                ("NBA1", "Celtics vs 76ers", 1.38, 1.0, 3.10),
+                ("NBA2", "Warriors vs Lakers", 1.72, 1.0, 2.15),
+                ("NBA3", "Suns vs Nuggets", 1.88, 1.0, 1.95),
+                ("NBA4", "Knicks vs Spurs", 1.45, 1.0, 2.80),
+                ("NBA5", "Mavericks vs Timberwolves", 1.90, 1.0, 1.92),
+                ("NBA6", "Cavaliers vs Bucks", 1.65, 1.0, 2.25),
+                ("NBA7", "Thunder vs Grizzlies", 1.52, 1.0, 2.55),
+                ("NBA8", "Heat vs Magic", 1.95, 1.0, 1.88),
+                ("NBA9", "Pacers vs Kings", 1.82, 1.0, 2.02),
+                ("NBA10", "Clippers vs Rockets", 1.86, 1.0, 1.98),
             ]
             matchs = [{"id": x[0], "ligue": ligue, "affiche": x[1], "etat": "PRE", "score_dom": 0, "score_ext": 0, "cd": x[2], "cn": x[3], "ce": x[4]} for x in secours]
 
+        selection_matchs = matchs[:10]
 
-            
-        if not matchs:
-            return {"erreur": f"Aucun match {ligue} disponible actuellement sur ESPN."}
-
-        selection_matchs = matchs[:3]
         selections = []
         cote_totale = 1.0
         nb_contrariants = 0
