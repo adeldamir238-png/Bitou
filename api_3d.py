@@ -922,7 +922,12 @@ def enregistrer_api(app, get_bitou):
         sauv["jepa_memoire"] = p.cerveau.memoire[-100:]
         sauv["blocs_abri"] = getattr(p, "blocs_abri", [])
         sauv["debut_simu_btc"] = getattr(b, "debut_simulation_btc", time.time())
-        if hasattr(b, "jumeau"):
+        global JUMEAU_GLOBAL, JOUR_MARCHE_GLOBAL, SPORT_GLOBAL
+        if JUMEAU_GLOBAL is not None:
+            d_jum = JUMEAU_GLOBAL.exporter_dict()
+            d_jum["jour"] = JOUR_MARCHE_GLOBAL
+            sauv["jumeau_data"] = d_jum
+        elif hasattr(b, "jumeau"):
             sauv["jumeau_data"] = b.jumeau.exporter_dict()
         if SPORT_GLOBAL is not None:
             sauv["sport_data"] = SPORT_GLOBAL.exporter_dict()
