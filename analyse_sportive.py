@@ -80,6 +80,18 @@ class AnalyseurSportJEPA:
         ligue = "NBA" if "NBA" in ligue.upper() else "PREMIER LEAGUE"
         matchs = [m for m in self._lire_espn(ligue) if m["etat"] != "STATUS_FINAL"]
         if not matchs:
+            matchs = (
+                [
+                    {"id": "PL_BD1", "ligue": "PREMIER LEAGUE", "affiche": "Liverpool vs Leicester", "etat": "PRE", "score_dom": 0, "score_ext": 0, "cd": 1.25, "cn": 6.20, "ce": 11.0},
+                    {"id": "PL_BD2", "ligue": "PREMIER LEAGUE", "affiche": "Chelsea vs Fulham", "etat": "PRE", "score_dom": 1.48, "cn": 4.60, "ce": 6.00},
+                    {"id": "PL_BD3", "ligue": "PREMIER LEAGUE", "affiche": "Newcastle vs Aston Villa", "etat": "PRE", "score_dom": 1.95, "cn": 3.70, "ce": 3.60},
+                ] if ligue == "PREMIER LEAGUE" else [
+                    {"id": "NBA_CD1", "ligue": "NBA", "affiche": "Celtics vs 76ers", "etat": "PRE", "score_dom": 1.38, "cn": 1.0, "ce": 3.10},
+                    {"id": "NBA_CD2", "ligue": "NBA", "affiche": "Warriors vs Lakers", "etat": "PRE", "score_dom": 1.72, "cn": 1.0, "ce": 2.15},
+                    {"id": "NBA_CD3", "ligue": "NBA", "affiche": "Suns vs Nuggets", "etat": "PRE", "score_dom": 1.88, "cn": 1.0, "ce": 1.95},
+                ]
+            )
+
             matchs = self._lire_espn(ligue)
         if not matchs:
             return {"erreur": f"Aucun match {ligue} disponible actuellement sur ESPN."}
