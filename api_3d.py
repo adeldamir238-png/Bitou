@@ -127,11 +127,11 @@ def enregistrer_api(app, get_bitou):
         if JUMEAU_GLOBAL is None:
             JUMEAU_GLOBAL = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
         JUMEAU_GLOBAL.cycle_decision(JOUR_MARCHE_GLOBAL, marches_actuels)
-       global SPORT_GLOBAL
-       if SPORT_GLOBAL is None:
-           from analyse_sportive import AnalyseurSportJEPA
-           SPORT_GLOBAL = AnalyseurSportJEPA()
-       SPORT_GLOBAL.verifier_resultats_reels()
+        global SPORT_GLOBAL
+        if SPORT_GLOBAL is None:
+            from analyse_sportive import AnalyseurSportJEPA
+            SPORT_GLOBAL = AnalyseurSportJEPA()
+        SPORT_GLOBAL.verifier_resultats_reels()
     
     
 
