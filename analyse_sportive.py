@@ -5,6 +5,7 @@ URLS_ESPN = {
     "PREMIER LEAGUE": "https://espn.com",
     "NBA": "https://espn.com",
 }
+
 class AnalyseurSportJEPA:
     def __init__(self, bankroll_init=100.0):
         self.bankroll = bankroll_init
@@ -13,18 +14,21 @@ class AnalyseurSportJEPA:
         self.cerveau = BitouJEPA(nb_stats=len(STATS_OBSERVEES), nb_actions=3, dim_latente=8, lr=0.05)
         self.grilles_actives = []
         self.historique = []
+        self.dernier_message = ""
         self.dernier_check_espn = 0.0
         self.rng = random.Random(2026)
 
     def _lire_espn(self, ligue):
-        """Récupère les vrais matchs et scores réels depuis l'API publique ESPN."""
+        """Récupère les vrais matchs des 7 prochains jours et scores réels depuis ESPN."""
         url = URLS_ESPN.get(ligue)
         if not url:
             return []
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=4) as resp:
+            url_semaine = f"{url}?dates=20261224-20261231"
+            req = urllib.request.Request(url_semaine, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
+
             matchs = []
             for ev in data.get("events", []):
                 comp = (ev.get("competitions") or [{}])[0]
