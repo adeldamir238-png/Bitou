@@ -434,7 +434,8 @@ const PANELS={
         `👤 <b>Mon Double (5 000 $) :</b> <b style="color:${j.perf_pct >= 0 ? '#4ade80' : '#f87171'}">${j.valeur} $ (${j.perf_pct >= 0 ? '+' : ''}${j.perf_pct}%)</b><br>` +
         `Mode : <b>${j.mode}</b> · Cash : <b>${j.cash} $</b> · Drawdown : <b>${j.drawdown_pct}% / 30%</b><br>` +
         `Positions : <b>${(j.positions && j.positions.length) ? j.positions.join(', ') : 'Aucune'}</b>` +
-        `</div>`+
+        `</div>` : '';
+    
     const sportHtml = s.sport_ia ? `<div style="font-size:11px;background:#0f172a;color:#f8fafc;padding:8px;border-radius:8px;margin-bottom:6px;border:1px solid #334155">` +
       `⚽🏀 <b>JEPA Sport Réel (${s.sport_ia.bankroll} pts · ${s.sport_ia.lecons} leçons)</b><br>` +
       `📊 Analyse sportive : <b>${s.sport_ia.analyse}%</b> <div style="background:#334155;height:5px;border-radius:3px;margin:2px 0"><div style="background:#38bdf8;width:${s.sport_ia.analyse}%;height:5px;border-radius:3px"></div></div>` +
@@ -446,10 +447,11 @@ const PANELS={
       `</div></div>` : ``;
  
 
-      : '';
+      
     return `<h2>🖥 Terminal Supercalculateur (Stade ${sc.stade}/3)</h2>` +
       `<p>Intellect : <b>${sc.intellect}%</b> · Mémoire : <b>${sc.souvenirs} souvenirs</b></p>` +
-      jumHtml +
+       jumHtml + sportHtml +
+      
       `<div style="font-size:11px;background:var(--bg);padding:6px;border-radius:8px;margin-bottom:6px">📊 <b>Marchés (100 actifs) :</b><br>${cotations}</div>` +
       `<textarea id="calcPrompt" rows="2" placeholder="Demande un script Python ou une analyse..." style="width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);box-sizing:border-box"></textarea>` +
       `<div class="row"><button class="btn p" onclick="runSupercalc()">⚡ Exécuter & Générer</button>` +
