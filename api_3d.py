@@ -922,7 +922,7 @@ def enregistrer_api(app, get_bitou):
         sauv["jepa_w_ctx"] = p.cerveau.w_ctx
         sauv["jepa_w_pred"] = p.cerveau.w_pred
         sauv["jepa_w_val"] = p.cerveau.w_val
-        sauv["jepa_memoire"] = p.cerveau.memoire[-100:]
+        sauv["jepa_memoire"] = p.cerveau.memoire[-600:]
         sauv["blocs_abri"] = getattr(p, "blocs_abri", [])
         sauv["debut_simu_btc"] = getattr(b, "debut_simulation_btc", time.time())
         global JUMEAU_GLOBAL, JOUR_MARCHE_GLOBAL, SPORT_GLOBAL
