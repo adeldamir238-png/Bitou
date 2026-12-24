@@ -142,7 +142,7 @@ class AnalyseurSportJEPA:
         self.jauge_analyse = round(min(92.0, max(22.0, moy_prob - malus_taille + 18.0)), 1)
         self.jauge_intuition = round(min(95.0, 50.0 + nb_contrariants * 14.0 + len(self.cerveau.memoire) * 0.15), 1)
 
-            self.bankroll = round(self.bankroll - 1.0, 2)
+            
 
         grille = {
             "id_grille": f"G{int(time.time()) % 100000}",
