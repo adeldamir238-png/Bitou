@@ -11,6 +11,8 @@ et chambre3d.html dans static/. Ouvre ensuite /chambre.
 """
 JUMEAU_GLOBAL = None
 JOUR_MARCHE_GLOBAL = 0
+SPORT_GLOBAL = None
+
 
 from flask import jsonify, request
 
@@ -125,6 +127,12 @@ def enregistrer_api(app, get_bitou):
         if JUMEAU_GLOBAL is None:
             JUMEAU_GLOBAL = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
         JUMEAU_GLOBAL.cycle_decision(JOUR_MARCHE_GLOBAL, marches_actuels)
+       global SPORT_GLOBAL
+       if SPORT_GLOBAL is None:
+           from analyse_sportive import AnalyseurSportJEPA
+           SPORT_GLOBAL = AnalyseurSportJEPA()
+       SPORT_GLOBAL.verifier_resultats_reels()
+    
     
 
         
@@ -222,6 +230,15 @@ def enregistrer_api(app, get_bitou):
         },
             "apercu_marches": {k: v["prix"] for k, v in marches_actuels.items() if k in ("BTC", "ETH", "XRP", "SOL", "QNT", "HYPE", "XAU", "WTI", "COPPER", "NVDA", "PLTR", "SPACEX", "OPENAI", "ANTHROPIC", "PM_AGI_2028")},
             "jumeau": JUMEAU_GLOBAL.resume_dict(marches_actuels),
+            "sport_ia": {
+            "bankroll": SPORT_GLOBAL.bankroll,
+            "analyse": SPORT_GLOBAL.jauge_analyse,
+            "intuition": SPORT_GLOBAL.jauge_intuition,
+            "lecons": len(SPORT_GLOBAL.cerveau.memoire),
+            "grilles": SPORT_GLOBAL.grilles_actives[:2],
+            "historique": SPORT_GLOBAL.historique[:2],
+        },
+            
             
             
         }
@@ -907,6 +924,9 @@ def enregistrer_api(app, get_bitou):
         sauv["debut_simu_btc"] = getattr(b, "debut_simulation_btc", time.time())
         if hasattr(b, "jumeau"):
             sauv["jumeau_data"] = b.jumeau.exporter_dict()
+        if SPORT_GLOBAL is not None:
+            sauv["sport_data"] = SPORT_GLOBAL.exporter_dict()
+        
         
         return jsonify(sauv)
 
@@ -932,6 +952,15 @@ def enregistrer_api(app, get_bitou):
             p.blocs_abri = data["blocs_abri"]
         if "debut_simu_btc" in data:
             b.debut_simulation_btc = data["debut_simu_btc"]
+        global JOUR_MARCHE_GLOBAL, SPORT_GLOBAL
+        if "jumeau_data" in data:
+            JOUR_MARCHE_GLOBAL = data["jumeau_data"].get("jour", JOUR_MARCHE_GLOBAL)
+        if "sport_data" in data:
+            from analyse_sportive import AnalyseurSportJEPA
+            if SPORT_GLOBAL is None:
+                SPORT_GLOBAL = AnalyseurSportJEPA()
+            SPORT_GLOBAL.importer_dict(data["sport_data"])
+        
         return jsonify({"ok": True, "souvenirs": len(p.cerveau.memoire)})
     @app.route("/api/3d/avancer_jour", methods=["POST"], endpoint="api3d_avancer_jour")
     def api3d_avancer_jour():
@@ -940,5 +969,15 @@ def enregistrer_api(app, get_bitou):
             b.debut_simulation_btc = time.time()
         b.debut_simulation_btc -= 600.0
         return jsonify({"ok": True})
+    @app.route("/api/3d/sport_grille", methods=["POST"], endpoint="api3d_sport_grille")
+    def api3d_sport_grille():
+        global SPORT_GLOBAL
+        if SPORT_GLOBAL is None:
+            from analyse_sportive import AnalyseurSportJEPA
+            SPORT_GLOBAL = AnalyseurSportJEPA()
+        data = request.get_json(silent=True) or {}
+        g = SPORT_GLOBAL.generer_grille_1pt(data.get("ligue", "PREMIER LEAGUE"))
+        return jsonify({"ok": True, "grille": g})
+
     
 
