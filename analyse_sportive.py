@@ -92,7 +92,7 @@ class AnalyseurSportJEPA:
                 ]
             )
 
-            matchs = self._lire_espn(ligue)
+            
         if not matchs:
             return {"erreur": f"Aucun match {ligue} disponible actuellement sur ESPN."}
 
