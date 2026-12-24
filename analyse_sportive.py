@@ -111,16 +111,18 @@ class AnalyseurSportJEPA:
         cote_totale = 1.0
         nb_contrariants = 0
 
-        for m in selection_matchs:
+        probs_estimees = []
+        for i, m in enumerate(selection_matchs):
             vec = self._vecteur_match(ligue, m["cd"], m["ce"])
             scores = [self.cerveau.simuler_action(vec, a)[1] for a in range(3)]
-            idx = scores.index(max(scores))
-            if ligue == "NBA" and idx == 1:
-                idx = 0 if m["cd"] <= m["ce"] else 2
+            # Pondération : favori logique selon cote + signal latent JEPA
+            p1, pn, p2 = 1.0 / m["cd"], (1.0 / m["cn"] if ligue == "PREMIER LEAGUE" else 0.0), 1.0 / m["ce"]
+            scores_pond = [p1 + scores[0] * 0.25, pn + scores[1] * 0.25, p2 + scores[2] * 0.25]
+            idx = scores_pond.index(max(scores_pond))
 
-            # Variante contrariante JEPA : si le favori est trop écrasé (<1.55), JEPA tente l'écart/nul
+            # Variante contrariante JEPA : maximum 1 ou 2 coups audacieux par grille de 10
             contrariant = False
-            if min(m["cd"], m["ce"]) < 1.55 and max(scores) > 0.58:
+            if nb_contrariants < 2 and min(m["cd"], m["ce"]) < 1.55 and (i % 4 == 1):
                 contrariant = True
                 nb_contrariants += 1
                 idx = 1 if ligue == "PREMIER LEAGUE" else (2 if m["cd"] < m["ce"] else 0)
@@ -128,15 +130,18 @@ class AnalyseurSportJEPA:
             choix_txt = ["1", "N", "2"][idx]
             cote_choix = [m["cd"], m["cn"], m["ce"]][idx]
             cote_totale = round(cote_totale * cote_choix, 2)
+            probs_estimees.append(min(0.85, 1.0 / max(1.10, cote_choix)))
             selections.append({
                 "id": m["id"], "affiche": m["affiche"], "choix": choix_txt,
                 "cote": cote_choix, "contrariant": contrariant, "vec": vec, "act": idx, "statut": "EN_COURS"
             })
 
-        self.jauge_analyse = round(min(97.0, 52.0 + len(selections) * 9.5), 1)
-        self.jauge_intuition = round(min(96.0, 48.0 + nb_contrariants * 16.0 + len(self.cerveau.memoire) * 0.12), 1)
+        # Jauge Analyse réaliste : moyenne des probabilités ajustée au nombre de matchs
+        moy_prob = (sum(probs_estimees) / max(1, len(probs_estimees))) * 100.0
+        malus_taille = max(0.0, (len(selections) - 3) * 2.5)
+        self.jauge_analyse = round(min(92.0, max(22.0, moy_prob - malus_taille + 18.0)), 1)
+        self.jauge_intuition = round(min(95.0, 50.0 + nb_contrariants * 14.0 + len(self.cerveau.memoire) * 0.15), 1)
 
-        if self.bankroll >= 1.0:
             self.bankroll = round(self.bankroll - 1.0, 2)
 
         grille = {
