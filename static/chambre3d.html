@@ -444,7 +444,7 @@ const PANELS={
       `<button class="btn" onclick="fetch('/api/etat?grille=PREMIER').then(()=>location.reload())">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (1 pt)</button>` +
       `<button class="btn" onclick="fetch('/api/etat?grille=NBA').then(()=>location.reload())">🏀 NBA (1 pt)</button>` +
       
-      `<button class="btn" onclick="fetch('/api/3d/sport_grille',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ligue:'NBA'})}).then(()=>fetch('/api/etat')).then(r=>r.json()).then(d=>{state=d;renderPanel();})">🏀 NBA (1 pt)</button>` +
+      
       `</div></div>` : ``;
  
 
