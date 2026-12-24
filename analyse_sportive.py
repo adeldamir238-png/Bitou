@@ -80,17 +80,17 @@ class AnalyseurSportJEPA:
         ligue = "NBA" if "NBA" in ligue.upper() else "PREMIER LEAGUE"
         matchs = [m for m in self._lire_espn(ligue) if m["etat"] != "STATUS_FINAL"]
         if not matchs:
-            matchs = (
-                [
-                    {"id": "PL_BD1", "ligue": "PREMIER LEAGUE", "affiche": "Liverpool vs Leicester", "etat": "PRE", "score_dom": 0, "score_ext": 0, "cd": 1.25, "cn": 6.20, "ce": 11.0},
-                    {"id": "PL_BD2", "ligue": "PREMIER LEAGUE", "affiche": "Chelsea vs Fulham", "etat": "PRE", "score_dom": 1.48, "cn": 4.60, "ce": 6.00},
-                    {"id": "PL_BD3", "ligue": "PREMIER LEAGUE", "affiche": "Newcastle vs Aston Villa", "etat": "PRE", "score_dom": 1.95, "cn": 3.70, "ce": 3.60},
-                ] if ligue == "PREMIER LEAGUE" else [
-                    {"id": "NBA_CD1", "ligue": "NBA", "affiche": "Celtics vs 76ers", "etat": "PRE", "score_dom": 1.38, "cn": 1.0, "ce": 3.10},
-                    {"id": "NBA_CD2", "ligue": "NBA", "affiche": "Warriors vs Lakers", "etat": "PRE", "score_dom": 1.72, "cn": 1.0, "ce": 2.15},
-                    {"id": "NBA_CD3", "ligue": "NBA", "affiche": "Suns vs Nuggets", "etat": "PRE", "score_dom": 1.88, "cn": 1.0, "ce": 1.95},
-                ]
-            )
+            secours = [
+                ("M1", "Liverpool vs Leicester", 1.25, 6.20, 11.0),
+                ("M2", "Chelsea vs Fulham", 1.48, 4.60, 6.00),
+                ("M3", "Newcastle vs Aston Villa", 1.95, 3.70, 3.60),
+            ] if ligue == "PREMIER LEAGUE" else [
+                ("B1", "Celtics vs 76ers", 1.38, 1.0, 3.10),
+                ("B2", "Warriors vs Lakers", 1.72, 1.0, 2.15),
+                ("B3", "Suns vs Nuggets", 1.88, 1.0, 1.95),
+            ]
+            matchs = [{"id": x[0], "ligue": ligue, "affiche": x[1], "etat": "PRE", "score_dom": 0, "score_ext": 0, "cd": x[2], "cn": x[3], "ce": x[4]} for x in secours]
+
 
             
         if not matchs:
