@@ -441,8 +441,9 @@ const PANELS={
       `📊 Analyse sportive : <b>${s.sport_ia.analyse}%</b> <div style="background:#334155;height:5px;border-radius:3px;margin:2px 0"><div style="background:#38bdf8;width:${s.sport_ia.analyse}%;height:5px;border-radius:3px"></div></div>` +
       `⚡ Intuition JEPA : <b>${s.sport_ia.intuition}%</b> <div style="background:#334155;height:5px;border-radius:3px;margin:2px 0"><div style="background:#c084fc;width:${s.sport_ia.intuition}%;height:5px;border-radius:3px"></div></div>` +
       (s.sport_ia.grilles && s.sport_ia.grilles.length ? `<div style="margin-top:4px;background:#1e293b;padding:5px;border-radius:6px"><b>🎟 Grille ${s.sport_ia.grilles[0].ligue} (1 pt → ${s.sport_ia.grilles[0].gain_potentiel} pts, cote @${s.sport_ia.grilles[0].cote_totale})</b><br>` + s.sport_ia.grilles[0].selections.map(m => `• ${m.affiche} : <b style="color:#4ade80">${m.choix}</b> (@${m.cote}) ${m.contrariant ? '⚡Contrariant' : ''}`).join('<br>') + `</div>` : `<div style="margin-top:4px;color:#94a3b8">📅 Aucune grille active (cliquez ci-dessous pour scanner ESPN)</div>`) +
-      `<div class="row" style="margin-top:5px">` +
-      `<button class="btn" onclick="fetch('/api/3d/sport_grille',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ligue:'PREMIER LEAGUE'})}).then(()=>fetch('/api/etat')).then(r=>r.json()).then(d=>{state=d;renderPanel();})">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (1 pt)</button>` +
+      `<button class="btn" onclick="fetch('/api/3d/sport_grille?ligue=PREMIER').then(()=>fetch('/api/etat')).then(r=>r.json()).then(d=>{state=d;renderPanel();})">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (1 pt)</button>` +
+      `<button class="btn" onclick="fetch('/api/3d/sport_grille?ligue=NBA').then(()=>fetch('/api/etat')).then(r=>r.json()).then(d=>{state=d;renderPanel();})">🏀 NBA (1 pt)</button>` +
+      
       `<button class="btn" onclick="fetch('/api/3d/sport_grille',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ligue:'NBA'})}).then(()=>fetch('/api/etat')).then(r=>r.json()).then(d=>{state=d;renderPanel();})">🏀 NBA (1 pt)</button>` +
       `</div></div>` : ``;
  
