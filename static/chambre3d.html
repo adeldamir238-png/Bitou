@@ -435,7 +435,7 @@ const PANELS={
         `Mode : <b>${j.mode}</b> · Cash : <b>${j.cash} $</b> · Drawdown : <b>${j.drawdown_pct}% / 30%</b><br>` +
         `Positions : <b>${(j.positions && j.positions.length) ? j.positions.join(', ') : 'Aucune'}</b>` +
         `</div>`+
-      (s.sport_ia ? `<div style="font-size:11px;background:#0f172a;color:#f8fafc;padding:8px;border-radius:8px;margin-bottom:6px;border:1px solid #334155">` +
+      const sportHtml = s.sport_ia ? `<div style="font-size:11px;background:#0f172a;color:#f8fafc;padding:8px;border-radius:8px;margin-bottom:6px;border:1px solid #334155">` +
         `⚽🏀 <b>JEPA Sport Réel (${s.sport_ia.bankroll} pts · ${s.sport_ia.lecons} leçons)</b><br>` +
         `📊 Analyse sportive : <b>${s.sport_ia.analyse}%</b> <div style="background:#334155;height:5px;border-radius:3px;margin:2px 0"><div style="background:#38bdf8;width:${s.sport_ia.analyse}%;height:5px;border-radius:3px"></div></div>` +
         `⚡ Intuition JEPA : <b>${s.sport_ia.intuition}%</b> <div style="background:#334155;height:5px;border-radius:3px;margin:2px 0"><div style="background:#c084fc;width:${s.sport_ia.intuition}%;height:5px;border-radius:3px"></div></div>` +
