@@ -955,11 +955,7 @@ def enregistrer_api(app, get_bitou):
                 JUMEAU_GLOBAL = JumeauNumerique(capital_init=5000.0, drawdown_max=0.30)
             JUMEAU_GLOBAL.importer_dict(data["jumeau_data"])
             JOUR_MARCHE_GLOBAL = data["jumeau_data"].get("jour", JOUR_MARCHE_GLOBAL)
-        if "sport_data" in data:
-            from analyse_sportive import AnalyseurSportJEPA
-            if SPORT_GLOBAL is None:
-                SPORT_GLOBAL = AnalyseurSportJEPA()
-            SPORT_GLOBAL.importer_dict(data["sport_data"])
+        
 
             p.cerveau.memoire = data.get("jepa_memoire", [])
         if "blocs_abri" in data:
