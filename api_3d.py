@@ -962,9 +962,8 @@ def enregistrer_api(app, get_bitou):
             p.blocs_abri = data["blocs_abri"]
         if "debut_simu_btc" in data:
             b.debut_simulation_btc = data["debut_simu_btc"]
-        global JOUR_MARCHE_GLOBAL, SPORT_GLOBAL
-        if "jumeau_data" in data:
-            JOUR_MARCHE_GLOBAL = data["jumeau_data"].get("jour", JOUR_MARCHE_GLOBAL)
+        global SPORT_GLOBAL
+                
         if "sport_data" in data:
             from analyse_sportive import AnalyseurSportJEPA
             if SPORT_GLOBAL is None:
