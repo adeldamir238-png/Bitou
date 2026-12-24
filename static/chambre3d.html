@@ -959,13 +959,16 @@ window.chargerTel = inp => {
   r.readAsText(f);
 };
 window.lancerGrille = async ligue => {
-  const r = await fetch('/api/etat?grille=' + encodeURIComponent(ligue));
-  const d = await r.json();
-  if (d && window.setState) {
-    window.setState(d);
-    if (window.renderPanel) window.renderPanel();
+  try {
+    const r = await fetch('/api/etat?grille=' + encodeURIComponent(ligue));
+    const d = await r.json();
+    alert('Réponse serveur : ' + JSON.stringify(d.sport_ia || d));
+    if (d && window.setState) { window.setState(d); if (window.renderPanel) window.renderPanel(); }
+  } catch (e) {
+    alert('Erreur : ' + e);
   }
 };
+  
   
   
 </script>
