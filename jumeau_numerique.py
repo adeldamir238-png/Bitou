@@ -164,7 +164,8 @@ class JumeauNumerique:
             "cash": self.cash, "pic": self.pic_historique, "defensif": self.mode_defensif,
             "positions": self.positions, "jour": self.dernier_jour_traite,
             "w_ctx": self.cerveau.w_ctx, "w_pred": self.cerveau.w_pred, "w_val": self.cerveau.w_val,
-            "memoire": self.cerveau.memoire[-100:]
+            "memoire": self.cerveau.memoire[-600:]
+            
         }
 
     def importer_dict(self, d):
