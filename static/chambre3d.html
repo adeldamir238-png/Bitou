@@ -434,7 +434,17 @@ const PANELS={
         `👤 <b>Mon Double (5 000 $) :</b> <b style="color:${j.perf_pct >= 0 ? '#4ade80' : '#f87171'}">${j.valeur} $ (${j.perf_pct >= 0 ? '+' : ''}${j.perf_pct}%)</b><br>` +
         `Mode : <b>${j.mode}</b> · Cash : <b>${j.cash} $</b> · Drawdown : <b>${j.drawdown_pct}% / 30%</b><br>` +
         `Positions : <b>${(j.positions && j.positions.length) ? j.positions.join(', ') : 'Aucune'}</b>` +
-        `</div>`
+        `</div>`+
+      (s.sport_ia ? `<div style="font-size:11px;background:#0f172a;color:#f8fafc;padding:8px;border-radius:8px;margin-bottom:6px;border:1px solid #334155">` +
+        `⚽🏀 <b>JEPA Sport Réel (${s.sport_ia.bankroll} pts · ${s.sport_ia.lecons} leçons)</b><br>` +
+        `📊 Analyse sportive : <b>${s.sport_ia.analyse}%</b> <div style="background:#334155;height:5px;border-radius:3px;margin:2px 0"><div style="background:#38bdf8;width:${s.sport_ia.analyse}%;height:5px;border-radius:3px"></div></div>` +
+        `⚡ Intuition JEPA : <b>${s.sport_ia.intuition}%</b> <div style="background:#334155;height:5px;border-radius:3px;margin:2px 0"><div style="background:#c084fc;width:${s.sport_ia.intuition}%;height:5px;border-radius:3px"></div></div>` +
+        (s.sport_ia.grilles && s.sport_ia.grilles.length ? `<div style="margin-top:4px;background:#1e293b;padding:5px;border-radius:6px"><b>🎟 Grille ${s.sport_ia.grilles[0].ligue} (1 pt → ${s.sport_ia.grilles[0].gain_potentiel} pts, cote @${s.sport_ia.grilles[0].cote_totale})</b><br>` + s.sport_ia.grilles[0].selections.map(m => `• ${m.affiche} : <b style="color:#4ade80">${m.choix}</b> (@${m.cote}) ${m.contrariant ? '⚡Contrariant' : ''}`).join('<br>') + `</div>` : ``) +
+        `<div class="row" style="margin-top:5px">` +
+        `<button class="btn" onclick="fetch('/api/3d/sport_grille',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ligue:'PREMIER LEAGUE'})}).then(()=>fetch('/api/etat')).then(r=>r.json()).then(d=>{state=d;renderPanel();})">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Grille Premier League (1 pt)</button>` +
+        `<button class="btn" onclick="fetch('/api/3d/sport_grille',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ligue:'NBA'})}).then(()=>fetch('/api/etat')).then(r=>r.json()).then(d=>{state=d;renderPanel();})">🏀 Grille NBA (1 pt)</button>` +
+        `</div></div>` : ``) 
+
       : '';
     return `<h2>🖥 Terminal Supercalculateur (Stade ${sc.stade}/3)</h2>` +
       `<p>Intellect : <b>${sc.intellect}%</b> · Mémoire : <b>${sc.souvenirs} souvenirs</b></p>` +
