@@ -961,11 +961,12 @@ window.chargerTel = inp => {
 window.lancerGrille = async ligue => {
   const r = await fetch('/api/etat?grille=' + encodeURIComponent(ligue));
   const d = await r.json();
-  if (d && d.sport_ia) {
-    state = d;
-    openPanel('supercalc');
+  if (d && window.setState) {
+    window.setState(d);
+    if (window.renderPanel) window.renderPanel();
   }
 };
+  
   
 </script>
   
