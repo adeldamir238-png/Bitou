@@ -112,8 +112,13 @@ class BitouJEPA:
     def apprendre_transition(self, etat_t, idx_action, etat_t1, tau=0.98, taille_lot=12):
         """Enregistre le souvenir dans la mémoire épisodique et révise un lot d'expériences."""
         # 1. Stockage du nouvel épisode
-        if len(self.memoire) >= self.capacite_memoire:
-            self.memoire.pop(0)
+        if not hasattr(self, "memoire_crise"):
+            self.memoire_crise = []
+        if len(self.memoire) >= 600:
+            ancien = self.memoire.pop(0)
+            if self._calculer_score_ambition(ancien[2]) < 0.42 and len(self.memoire_crise) < 100:
+                self.memoire_crise.append(ancien)
+                
         self.memoire.append((etat_t[:], idx_action, etat_t1[:]))
 
         # 2. Apprentissage sur l'événement immédiat
