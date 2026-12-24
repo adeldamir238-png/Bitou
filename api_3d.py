@@ -133,7 +133,7 @@ def enregistrer_api(app, get_bitou):
             SPORT_GLOBAL = AnalyseurSportJEPA()
         SPORT_GLOBAL.verifier_resultats_reels()
         if request.args.get("grille"):
-        SPORT_GLOBAL.generer_grille_1pt(request.args.get("grille"))
+            SPORT_GLOBAL.generer_grille_1pt(request.args.get("grille"))
         
     
     
