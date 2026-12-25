@@ -970,6 +970,11 @@ window.lancerGrille = async ligue => {
     alert('Erreur : ' + e);
   }
 };
+window.lancerTrainSport = async () => {
+  const r = await fetch('/api/etat?train_sport_7ans=1');
+  const d = await r.json();
+  if (d && window.setState) { window.setState(d); if (window.renderPanel) window.renderPanel(); }
+};
   
   
   
