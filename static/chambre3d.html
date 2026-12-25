@@ -443,6 +443,8 @@ const PANELS={
       (s.sport_ia.grilles && s.sport_ia.grilles.length ? `<div style="margin-top:4px;background:#1e293b;padding:5px;border-radius:6px"><b>🎟 Grille ${s.sport_ia.grilles[0].ligue} (1 pt → ${s.sport_ia.grilles[0].gain_potentiel} pts, cote @${s.sport_ia.grilles[0].cote_totale})</b><br>` + s.sport_ia.grilles[0].selections.map(m => `• ${m.affiche} : <b style="color:#4ade80">${m.choix}</b> (@${m.cote}) ${m.contrariant ? '⚡Contrariant' : ''}`).join('<br>') + `</div>` : `<div style="margin-top:4px;color:#94a3b8">📅 Aucune grille active (cliquez ci-dessous pour scanner ESPN)</div>`) +
       `<button class="btn" onclick="lancerGrille('PREMIER LEAGUE')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (1 pt)</button>` +
       `<button class="btn" onclick="lancerGrille('NBA')">🏀 NBA (1 pt)</button>` +
+      `<button class="btn p" onclick="lancerTrainSport()">⚡ Entraîner 7 ans</button>` +
+      
       
       
       `</div></div>` : ``;
