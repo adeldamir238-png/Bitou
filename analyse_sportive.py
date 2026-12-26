@@ -95,7 +95,7 @@ class AnalyseurSportJEPA:
            ]
 
                 
-            ] if ligue == "PREMIER LEAGUE" else [
+             if ligue == "PREMIER LEAGUE" else [
                 ("NBA1", "Celtics vs 76ers", 1.38, 1.0, 3.10),
                 ("NBA2", "Warriors vs Lakers", 1.72, 1.0, 2.15),
                 ("NBA3", "Suns vs Nuggets", 1.88, 1.0, 1.95),
