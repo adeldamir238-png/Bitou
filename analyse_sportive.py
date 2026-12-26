@@ -24,8 +24,9 @@ class AnalyseurSportJEPA:
         if not url:
             return []
         try:
-            url_semaine = f"{url}?dates=20261224-20261231"
-            req = urllib.request.Request(url_semaine, headers={"User-Agent": "Mozilla/5.0"})
+        
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            
             with urllib.request.urlopen(req, timeout=8) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
 
@@ -80,17 +81,20 @@ class AnalyseurSportJEPA:
         ligue = "NBA" if "NBA" in ligue.upper() else "PREMIER LEAGUE"
         matchs = [m for m in self._lire_espn(ligue) if m["etat"] != "STATUS_FINAL"]
         if not matchs:
-            secours = [
-                ("PL1", "Liverpool vs Leicester", 1.25, 6.20, 11.0),
-                ("PL2", "Chelsea vs Fulham", 1.48, 4.60, 6.00),
-                ("PL3", "Newcastle vs Aston Villa", 1.95, 3.70, 3.60),
-                ("PL4", "Man City vs Everton", 1.32, 5.40, 8.80),
-                ("PL5", "Arsenal vs Ipswich", 1.20, 6.80, 13.0),
-                ("PL6", "Nottingham vs Tottenham", 2.65, 3.55, 2.50),
-                ("PL7", "Bournemouth vs Crystal Palace", 2.05, 3.50, 3.45),
-                ("PL8", "Southampton vs West Ham", 3.10, 3.50, 2.20),
-                ("PL9", "Wolves vs Man United", 3.40, 3.60, 2.05),
-                ("PL10", "Brighton vs Brentford", 1.85, 3.80, 3.90),
+            secours_pl = [
+                ("PL1", "Aston Villa vs Leeds", 2.05, 3.50, 3.45),
+                ("PL2", "Everton vs Sunderland", 1.95, 3.35, 4.10),
+                ("PL3", "Fulham vs Brighton", 3.60, 3.55, 1.98),
+                ("PL4", "Ipswich vs Brentford", 4.30, 3.70, 1.78),
+                ("PL5", "Tottenham vs Bournemouth", 2.25, 3.50, 3.00),
+                ("PL6", "Hull City vs Liverpool", 6.20, 4.40, 1.48),
+                ("PL7", "Newcastle vs Man City", 3.80, 3.75, 1.88),
+                ("PL8", "Coventry vs Chelsea", 4.90, 3.90, 1.65),
+                ("PL9", "Man United vs Nottm Forest", 2.15, 3.45, 3.25),
+                ("PL10", "Crystal Palace vs Arsenal", 6.00, 4.20, 1.50),
+           ]
+
+                
             ] if ligue == "PREMIER LEAGUE" else [
                 ("NBA1", "Celtics vs 76ers", 1.38, 1.0, 3.10),
                 ("NBA2", "Warriors vs Lakers", 1.72, 1.0, 2.15),
