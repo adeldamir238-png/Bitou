@@ -80,8 +80,9 @@ class AnalyseurSportJEPA:
         """Construit une grille combinée réelle de 3 matchs à 1 pt virtuel (avec variante contrariante JEPA)."""
         ligue = "NBA" if "NBA" in ligue.upper() else "PREMIER LEAGUE"
         matchs = [m for m in self._lire_espn(ligue) if m["etat"] != "STATUS_FINAL"]
+        
         if not matchs:
-            secours_pl = [
+            secours = [
                 ("PL1", "Aston Villa vs Leeds", 2.05, 3.50, 3.45),
                 ("PL2", "Everton vs Sunderland", 1.95, 3.35, 4.10),
                 ("PL3", "Fulham vs Brighton", 3.60, 3.55, 1.98),
@@ -92,10 +93,7 @@ class AnalyseurSportJEPA:
                 ("PL8", "Coventry vs Chelsea", 4.90, 3.90, 1.65),
                 ("PL9", "Man United vs Nottm Forest", 2.15, 3.45, 3.25),
                 ("PL10", "Crystal Palace vs Arsenal", 6.00, 4.20, 1.50),
-           ]
-
-                
-             if ligue == "PREMIER LEAGUE" else [
+            ] if ligue == "PREMIER LEAGUE" else [
                 ("NBA1", "Celtics vs 76ers", 1.38, 1.0, 3.10),
                 ("NBA2", "Warriors vs Lakers", 1.72, 1.0, 2.15),
                 ("NBA3", "Suns vs Nuggets", 1.88, 1.0, 1.95),
@@ -110,6 +108,7 @@ class AnalyseurSportJEPA:
             matchs = [{"id": x[0], "ligue": ligue, "affiche": x[1], "etat": "PRE", "score_dom": 0, "score_ext": 0, "cd": x[2], "cn": x[3], "ce": x[4]} for x in secours]
 
         selection_matchs = matchs[:10]
+
 
         selections = []
         cote_totale = 1.0
